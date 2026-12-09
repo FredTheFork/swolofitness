@@ -54,7 +54,7 @@ public struct VenuesView: View {
                         HStack(alignment: .top) {
                             Text(message)
                                 .font(.footnote)
-                                .foregroundStyle(model.error == nil ? .primary : .red)
+                                .foregroundStyle(model.error == nil ? Color.primary : Color.red)
                             Spacer()
                             Button("Dismiss") { model.dismissMessages() }
                                 .font(.footnote)
@@ -87,7 +87,12 @@ public struct VenuesView: View {
                 if model.loading { ProgressView() }
             }
             .task { await model.load() }
-            .sheet(item: $model.selected) { venue in
+            .sheet(
+                item: Binding(
+                    get: { model.selected },
+                    set: { value in if value == nil { model.closeDetail() } }
+                )
+            ) { venue in
                 VenueDetailView(venue: venue, model: model)
             }
         }
