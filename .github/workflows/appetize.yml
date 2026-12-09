@@ -287,12 +287,11 @@ jobs:
           RUN_URL="$GITHUB_SERVER_URL/$REPO/actions/runs/$GITHUB_RUN_ID"
           API_SHOWN="${API_INPUT:-http://localhost:3000 (local only; Appetize cannot reach it)}"
           REALTIME_SHOWN="${REALTIME_INPUT:-ws://localhost:3001 (local only; Appetize cannot reach it)}"
-          LOCAL_ONLY=""
+          NOTES=$(printf 'Test builds for Appetize from commit %s, built %s.\n\nWorkflow run: %s\n\n| Platform | File |\n|---|---|\n| iOS | SwoloApp-ios-simulator.zip |\n| Android | SwoloApp-debug.apk |\n\nThe iOS file is an unsigned Simulator .app. The Android file is a debug APK. Upload one file at https://appetize.io/upload, choose a device and press Tap to play.\n\nAPI in these builds: %s\nRealtime in these builds: %s\n\nFor a build that can sign in, start the backend, run ./scripts/dev-tunnel, then run this workflow again with the two printed origins. Guide: docs/APPETIZE_TESTING.md' \
+            "$GITHUB_SHA" "$(date -u +%FT%TZ)" "$RUN_URL" "$API_SHOWN" "$REALTIME_SHOWN")
           if [ -z "$API_INPUT" ]; then
-            LOCAL_ONLY=$(printf '**LOCAL ONLY BUILD.** These files point at localhost, so Appetize cannot sign in. Run the workflow with the two origins printed by ./scripts/dev-tunnel for a usable pair.\n\n')
+            NOTES=$(printf '**LOCAL ONLY BUILD.** These files point at localhost, so Appetize cannot sign in. Run the workflow with the two origins printed by ./scripts/dev-tunnel for a usable pair.\n\n%s' "$NOTES")
           fi
-          NOTES=$(printf '%sTest builds for Appetize from commit %s, built %s.\n\nWorkflow run: %s\n\n| Platform | File |\n|---|---|\n| iOS | SwoloApp-ios-simulator.zip |\n| Android | SwoloApp-debug.apk |\n\nThe iOS file is an unsigned Simulator .app. The Android file is a debug APK. Upload one file at https://appetize.io/upload, choose a device and press Tap to play.\n\nAPI in these builds: %s\nRealtime in these builds: %s\n\nFor a build that can sign in, start the backend, run ./scripts/dev-tunnel, then run this workflow again with the two printed origins. Guide: docs/APPETIZE_TESTING.md' \
-            "$LOCAL_ONLY" "$GITHUB_SHA" "$(date -u +%FT%TZ)" "$RUN_URL" "$API_SHOWN" "$REALTIME_SHOWN")
           if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
             gh release edit "$TAG" --repo "$REPO" --notes "$NOTES"
           else
