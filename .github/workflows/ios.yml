@@ -89,7 +89,7 @@ jobs:
         run: |
           LOG="$RUNNER_TEMP/xcodebuild.log"
           if [ ! -f "$LOG" ]; then
-            echo "::error title=Xcode::The Xcode log was not created"
+            echo "The Xcode log was not created; the build step did not run."
             exit 0
           fi
           {

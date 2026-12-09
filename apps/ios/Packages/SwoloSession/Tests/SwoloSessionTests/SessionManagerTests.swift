@@ -149,7 +149,7 @@ final class SessionManagerTests: XCTestCase {
             device: device
         )
 
-        let later = Date(timeIntervalSince1970: 1_000_000)
+        let later = Date(timeIntervalSince1970: 2_000_000_000)
         let restored = SessionManager(api: api, store: store, now: { later })
         await restored.restore()
 
@@ -169,7 +169,7 @@ final class SessionManagerTests: XCTestCase {
             device: device
         )
 
-        let later = Date(timeIntervalSince1970: 1_000_000)
+        let later = Date(timeIntervalSince1970: 2_000_000_000)
         let restored = SessionManager(api: api, store: store, now: { later })
         await restored.restore()
 
