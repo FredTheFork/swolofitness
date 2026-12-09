@@ -13,8 +13,9 @@
 > passed the local-stack job, so `./scripts/dev-up`, `./scripts/dev-health`, the
 > database integration suite and `./scripts/dev-down` now run on a Docker host.
 > GitHub Codespaces support was added in the same change
-> ([`../CODESPACE_BACKEND.md`](../CODESPACE_BACKEND.md)); no Codespace session has
-> been run. iOS XCTest, Android device runs and the tunnel remain unrun. The
+> ([`../CODESPACE_BACKEND.md`](../CODESPACE_BACKEND.md)); the dev container built
+> and passed its tool checks in hosted run 48360210708, but no Codespace session
+> has been run. iOS XCTest, Android device runs and the tunnel remain unrun. The
 > 2026-12-07 findings below are kept as the record of that session.
 
 ---

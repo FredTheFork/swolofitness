@@ -32,6 +32,7 @@ This is the "what actually happened" record — intent, decisions, surprises, lo
 - Added `./scripts/dev-codespace`. It runs `dev-up`, makes only the API and realtime ports public through `gh`, and prints the two Appetize inputs. `./scripts/dev-codespace private` makes them private again.
 - `dev-up` now detects `CODESPACE_NAME`/`GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN`, writes `APP_ORIGIN` and `REALTIME_URL` as the forwarded HTTPS/WSS origins, and prints them. New shared helpers: `is_codespace`, `codespace_url`, `codespace_ws_url` and `set_env_value`.
 - Added `scripts/check-devcontainer.mjs` (`pnpm check:devcontainer`) and wired it into `pnpm check` and the backend quality job. The backend workflow now also triggers on `.devcontainer/**`.
+- Added `.github/workflows/devcontainer.yml`. It builds the container with the Dev Container CLI, runs the post-create install, and checks Node, pnpm, Docker-in-Docker, Compose and `pnpm check:devcontainer` inside it.
 - Documented the path in `docs/CODESPACE_BACKEND.md`, linked from the index, local infrastructure, Appetize, deployment and the root README.
 - Corrected records that still said the Compose stack was unrun: hosted run 48338632440 (2026-12-09) passed the `backend.yml` local-stack job, including `dev-up`, `dev-health` and the integration suite.
 
@@ -41,7 +42,7 @@ This is the "what actually happened" record — intent, decisions, surprises, lo
 
 **Left undone**: the first real Codespace session, port forwarding, Docker-in-Docker and the WSS upgrade through the GitHub proxy; an Appetize session against a Codespace URL; public ports under an organisation policy.
 
-**Verification**: `pnpm check:devcontainer` passes; `bash -n` passes on the new and changed scripts; `./scripts/dev-codespace` refuses outside Codespaces with a clear message; documentation links checked.
+**Verification**: `pnpm check:devcontainer` passes; `bash -n` passes on the new and changed scripts; `./scripts/dev-codespace` refuses outside Codespaces with a clear message; documentation links checked. Hosted runs 48360210708 (`devcontainer`), 48360210680 (`backend`) and 48360210650 (`security`) all passed. The devcontainer run built the image, completed the post-create install and passed the in-container tool checks; the backend local-stack job again ran `dev-up`, health and the integration suite. No Codespace session has been opened, so GitHub port forwarding, the WSS upgrade and an Appetize launch against a Codespaces origin remain unverified.
 
 ### 2026-12-09 — Appetize build and upload path
 

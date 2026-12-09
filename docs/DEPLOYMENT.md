@@ -84,8 +84,8 @@ the same stack; see [`CODESPACE_BACKEND.md`](CODESPACE_BACKEND.md).
 **`devcontainer.yml`:** builds the GitHub Codespaces dev container with the Dev
 Container CLI, runs its post-create install, then checks Node 24, pnpm,
 Docker-in-Docker, Compose and `pnpm check:devcontainer` inside the container. It
-runs only when `.devcontainer/` changes, or on manual dispatch. It does not open
-a Codespace.
+runs only when `.devcontainer/` changes, or on manual dispatch; first run
+48360210708 passed. It does not open a Codespace.
 
 **`android.yml`:** JDK 17 and API 36; debug, closed-test and unsigned release
 builds; six unit tests; lint; module-boundary check.

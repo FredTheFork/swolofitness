@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Implemented. The dev container, the start command and the origin helpers are checked by `pnpm check:devcontainer`; the same stack scripts pass in the hosted `backend.yml` local-stack job. No Codespace session has been run yet |
+| Status | Implemented. The dev container builds and checks in hosted CI (run 48360210708), `pnpm check:devcontainer` passes, and the stack scripts pass in the hosted `backend.yml` local-stack job. No Codespace session has been run yet |
 | Last reviewed | 2026-12-09 |
 | Authority | The GitHub Codespaces path for the backend: create, start, ports, public origins, Appetize, limits |
 | Companions | [`LOCAL_DEV_INFRASTRUCTURE.md`](LOCAL_DEV_INFRASTRUCTURE.md), [`APPETIZE_TESTING.md`](APPETIZE_TESTING.md), [`DEPLOYMENT.md`](DEPLOYMENT.md) |
@@ -199,6 +199,11 @@ Checked on 2026-12-09:
   Docker-in-Docker are declared, only 3000/3001/8025 are forwarded, the admin
   and data ports are ignored, the post-create file exists, and the Codespaces
   origin helpers and env-file rewrite pass.
+- `devcontainer` workflow run
+  [48360210708](https://github.com/FredTheFork/swolofitness/actions/runs/48360210708)
+  built the container with the Dev Container CLI, ran the post-create install,
+  and passed the Node 24, pnpm, Docker-in-Docker, Compose and
+  `pnpm check:devcontainer` checks inside it.
 - `bash -n` on `dev-up`, `dev-codespace`, `post-create.sh` and `common.sh`.
 - Hosted `backend.yml` local-stack job
   [48338632440](https://github.com/FredTheFork/swolofitness/actions/runs/48338632440)
@@ -210,8 +215,9 @@ Checked on 2026-12-09:
 
 Not checked:
 
-- A real Codespace: the container build, Docker-in-Docker startup, GitHub port
-  forwarding and the WebSocket upgrade through the GitHub proxy.
+- A real Codespace: GitHub port forwarding and the WebSocket upgrade through
+  the GitHub proxy. The image build and Docker-in-Docker startup are now checked
+  in CI.
 - An Appetize session against a Codespace origin.
 - Public-port visibility under an organisation policy.
 
