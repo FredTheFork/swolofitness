@@ -29,6 +29,7 @@ Start here, then follow the path that matches your role.
 | [`STORE_COMPLIANCE.md`](STORE_COMPLIANCE.md) | Apple/Google obligations mapped to features, permissions, metadata, billing | Any store-facing feature, permission or product change | 4, 5, 10–13, 15, 18A/18B |
 | [`TESTING.md`](TESTING.md) | What "verified" means, test layers, gates, evidence, load targets | Any strategy, tooling or gate change | 2–19 |
 | [`DEPLOYMENT.md`](DEPLOYMENT.md) | Environment classes, local/closed-test/production, free CI/CD, migrations, releases, rollback, DR, monitoring | Any environment, pipeline or release change | 2, 3, 14, 18A–C, 19 |
+| [`APPETIZE_TESTING.md`](APPETIZE_TESTING.md) | The Appetize test path: the two upload files, workflow inputs, tunnel-backed builds, account verification, limits | The Appetize workflow, file names or steps change | 2, 18A |
 | [`COST_ZERO_DEVELOPMENT_PLAN.md`](COST_ZERO_DEVELOPMENT_PLAN.md) | Zero-upfront-cost strategy, three environment classes, spend rules, free/deferred register | Any cost, environment-class or activation-timing change | All |
 | [`LOCAL_DEV_INFRASTRUCTURE.md`](LOCAL_DEV_INFRASTRUCTURE.md) | Local services, ports, data, commands, device networking, tunnel runbook, local security | Any local stack or developer-workflow change | 2–17 |
 | [`PROVIDER_ADAPTERS.md`](PROVIDER_ADAPTERS.md) | Provider ports, local/production adapters, configuration matrix, contract tests, startup guards | Any external service or adapter change | 2–14, 18C |

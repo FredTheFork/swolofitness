@@ -54,6 +54,17 @@ With an emulator or connected device:
 The instrumentation test starts `MainActivity` through the real app process and
 asserts that the native shell renders. It does not call a backend.
 
+## Test in Appetize
+
+The `appetize` workflow builds this debug APK and the iOS Simulator app in one
+run, then publishes both to the
+[`appetize-latest` release](https://github.com/FredTheFork/swolofitness/releases/tag/appetize-latest).
+Upload `SwoloApp-debug.apk` at <https://appetize.io/upload>. Appetize runs the
+app in its own cloud, so a build that points at `10.0.2.2` or `localhost`
+cannot reach your API. Run the workflow with the two origins printed by
+`./scripts/dev-tunnel`. Full steps, account verification and limits:
+[`docs/APPETIZE_TESTING.md`](../../docs/APPETIZE_TESTING.md).
+
 ## Build variants and endpoints
 
 | Variant | Application ID | Default API / realtime |

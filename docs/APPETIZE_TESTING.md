@@ -1,0 +1,210 @@
+# SWOLO — Testing in Appetize
+
+| | |
+|---|---|
+| Status | Implemented in `.github/workflows/appetize.yml`; first hosted run not yet recorded |
+| Last reviewed | 2026-12-09 |
+| Authority | How to build, upload and run SWOLO in Appetize, and what Appetize can and cannot prove |
+| Companions | [`TESTING.md`](TESTING.md), [`LOCAL_DEV_INFRASTRUCTURE.md`](LOCAL_DEV_INFRASTRUCTURE.md), [`DEPLOYMENT.md`](DEPLOYMENT.md) |
+
+---
+
+## 1. What Appetize does
+
+Appetize runs a mobile app in a web browser. You upload a build, choose a phone,
+and the app runs on a hosted simulator (iOS) or emulator (Android). You do not
+need a Mac, a phone or an Apple account.
+
+Appetize is a test tool. It is not a store, not TestFlight, and not a device.
+
+## 2. The two files
+
+| Platform | File | What it is |
+|---|---|---|
+| iOS | `SwoloApp-ios-simulator.zip` | The `SwoloApp.app` Simulator bundle, zipped |
+| Android | `SwoloApp-debug.apk` | The debug APK |
+
+Appetize does **not** accept an `.ipa` or an `.aab`. Do not unzip the iOS file
+before upload. Upload the zip as it is.
+
+Both files come from one workflow:
+
+- **Workflow**: `.github/workflows/appetize.yml`
+- **Release**: [appetize-latest](https://github.com/FredTheFork/swolofitness/releases/tag/appetize-latest)
+- **Actions tab**: **appetize** → **Run workflow**
+
+## 3. The one rule that matters
+
+Appetize runs the app in its own cloud. The app cannot reach `localhost:3000`
+on your computer. In an Appetize session, `localhost` is the hosted phone.
+
+So:
+
+- A build made with no inputs opens the sign-in screen, but cannot reach the
+  API, cannot sign in and cannot load data. Use it only to look at the shell.
+- For a working test, give the workflow a public API and realtime origin. The
+  project already has a free way to make those: a Cloudflare Quick Tunnel.
+
+## 4. Build a working pair of files
+
+Do this on the computer that runs the backend.
+
+1. Start the local stack:
+
+   ```bash
+   ./scripts/dev-up
+   ./scripts/dev-health
+   ```
+
+2. Start the two tunnels:
+
+   ```bash
+   ./scripts/dev-tunnel
+   ```
+
+   It prints two temporary public origins, for example:
+
+   ```text
+   API       https://quiet-sky-1234.trycloudflare.com
+   Realtime  wss://slow-river-5678.trycloudflare.com
+   ```
+
+   `cloudflared` must be installed (see the prerequisites in
+   [`LOCAL_DEV_INFRASTRUCTURE.md`](LOCAL_DEV_INFRASTRUCTURE.md) §2). The tunnel
+   runs in the background and stays up after you close the terminal. Stop it
+   with `./scripts/dev-tunnel stop`.
+
+3. Open the repository on GitHub, then **Actions** → **appetize** →
+   **Run workflow**.
+   - Branch: `main`
+   - `api_base_url`: the API origin, starting with `https://`
+   - `realtime_url`: the realtime origin, starting with `wss://`
+
+4. Wait for the run. It builds both apps, publishes the two files and writes
+   the endpoints into the release notes.
+
+If you leave the inputs empty, the workflow still builds and publishes, but the
+app points at `http://localhost:3000` and cannot sign in from Appetize.
+
+## 5. Upload and run
+
+1. Open [the release](https://github.com/FredTheFork/swolofitness/releases/tag/appetize-latest).
+2. Download `SwoloApp-ios-simulator.zip` and `SwoloApp-debug.apk`.
+3. Open <https://appetize.io/upload>.
+4. Upload the iOS zip. Choose an iPhone and iOS 17.2 or newer. Press
+   **Tap to play**.
+5. Upload the Android APK. Choose a Pixel and Android 10 or newer. Press
+   **Tap to play**.
+
+If your project secret `APPETIZE_TOKEN` is set (see §7), the release notes and
+the run summary already hold two links:
+
+```text
+https://appetize.io/app/<publicKey>
+```
+
+Open them directly. No upload is needed.
+
+## 6. Verify the account inside Appetize
+
+Registration sends a `swolo://auth/verify-email?token=...` link. A browser on
+your desk cannot open that link, and neither can the Appetize page.
+
+Do this instead:
+
+1. Register in the Appetize app. The app shows **Verify your email**.
+2. Open Mailpit at <http://127.0.0.1:8025>. Open **Verify your SWOLO email** and
+   copy the whole `swolo://auth/verify-email?token=...` link.
+3. Take the token from the link and call the API through your tunnel:
+
+   ```bash
+   API=https://quiet-sky-1234.trycloudflare.com
+   TOKEN=PASTE_TOKEN_HERE
+   curl -X POST "$API/v1/auth/verify-email" \
+     -H 'content-type: application/json' \
+     -d "{\"token\":\"$TOKEN\"}"
+   ```
+
+   A `200` response with `{"verified":true}` confirms it.
+4. Return to the app and press **I've verified — check again**.
+
+The app unlocks. Sign out and sign in again to test the real login path.
+
+Appetize also accepts a `launchUrl` deep link when a session starts. If your
+plan supports it, open the session URL with the encoded link:
+
+```text
+https://appetize.io/app/<publicKey>?launchUrl=swolo%3A%2F%2Fauth%2Fverify-email%3Ftoken%3DPASTE_TOKEN
+```
+
+The curl method in step 3 works on every plan and is the documented path.
+
+## 7. Optional: let the workflow upload for you
+
+This needs an Appetize account and one repository secret.
+
+1. Sign in to Appetize. Open **Organization** → **API Token** and create a
+   token. Only an organisation admin can do this.
+2. In GitHub, open the repository → **Settings** → **Secrets and variables** →
+   **Actions** → **New repository secret**.
+3. Name: `APPETIZE_TOKEN`. Value: the token. Save it.
+4. Run the **appetize** workflow.
+
+The publish job then (only when `api_base_url` is also set):
+
+- creates two Appetize apps on the first run;
+- updates the same two apps on later runs, so the links do not change;
+- writes the two links into the `appetize-latest` release notes and the run
+  summary;
+- keeps the app keys in a small `appetize-apps.json` release asset.
+
+A localhost build never overwrites a working Appetize app. When `api_base_url`
+is empty, the workflow publishes the files and skips the upload, even if the
+token is set.
+
+If the token is wrong or Appetize rejects the upload, the job fails with the
+Appetize response. The two files are still published, so the manual path in §5
+still works. To force fresh app records, delete `appetize-apps.json` from the
+release and run again.
+
+## 8. What Appetize does not prove
+
+Appetize is useful and limited. It does not replace:
+
+- a physical iPhone or Android phone;
+- signing, TestFlight, the App Store or Google Play;
+- APNs and FCM push delivery (the app uses the log push driver locally);
+- camera, microphone and location behaviour, which depend on the browser and
+  the Appetize plan;
+- performance, battery, memory and cold-start measurements;
+- the iOS XCTest and Android instrumentation suites;
+- the real visual design on a real screen.
+
+Use Appetize to check that the app launches, navigates, calls the API, and shows
+real data from the local backend. Record any device-only gap as unverified in
+[`TESTING.md`](TESTING.md) and [`KNOWN_ISSUES.md`](KNOWN_ISSUES.md).
+
+## 9. Troubleshooting
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| App opens but every request fails | The build points at `localhost` | Re-run the workflow with the tunnel origins |
+| App opens, then closes | Wrong OS version | Choose iOS 17.2+ or Android 8.0+ |
+| Upload rejected | Wrong file type | Upload the zip for iOS, the APK for Android; do not upload the `.app` folder or the `.aab` |
+| "No connection" after a working start | The tunnel stopped or the URL changed | Start `./scripts/dev-tunnel` again and re-run the workflow |
+| Session ends after a short time | Appetize ends inactive sessions | Press **Tap to play** again |
+| Camera or location does nothing | Browser permission or plan limit | Use a real device for those checks |
+| Android shows a cleartext error | A non-HTTPS API origin was used | Use the `https://` tunnel origin; the debug build allows cleartext only for `10.0.2.2`, `localhost` and `127.0.0.1` |
+| Workflow stops at "API did not answer" | The tunnel is down or the URL is wrong | Run `./scripts/dev-health`, then `./scripts/dev-tunnel` again and re-run the workflow |
+
+## 10. Security rules
+
+- The tunnel exposes the API and realtime ports to the public internet. The
+  script prints the exposure matrix and leaves the admin listener, Mailpit,
+  PostgreSQL and Redis private.
+- Use test accounts only. Never put real member data through the tunnel.
+- Stop the tunnel when the test ends: `./scripts/dev-tunnel stop`.
+- Do not commit a tunnel URL. The workflow build is temporary; rebuild it when
+  the tunnel changes.
+- The iOS build is unsigned and the Android build is a debug APK. Neither is a
+  release artifact.

@@ -1,0 +1,421 @@
+name: appetize
+
+# Builds the two files Appetize needs and publishes them in one rolling release:
+#
+#   SwoloApp-ios-simulator.zip   iOS Simulator .app (upload the zip as-is)
+#   SwoloApp-debug.apk           Android debug APK (upload the apk as-is)
+#
+# Appetize runs the app in its own cloud, so a build that points at
+# http://localhost:3000 cannot reach a developer machine. Run this workflow with
+# the two origins printed by ./scripts/dev-tunnel to get a build that can sign in.
+#
+# If the APPETIZE_TOKEN secret exists, the workflow also uploads both apps
+# through the Appetize API and writes the share links into the release notes.
+# Without the secret, download the two files and upload them at
+# https://appetize.io/upload. Guide: docs/APPETIZE_TESTING.md
+on:
+  workflow_dispatch:
+    inputs:
+      api_base_url:
+        description: 'Public API origin, for example https://abc.trycloudflare.com. Leave empty for a local-only build.'
+        required: false
+        default: ''
+      realtime_url:
+        description: 'Public realtime origin, for example wss://def.trycloudflare.com. Required when api_base_url is set.'
+        required: false
+        default: ''
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/appetize.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: appetize-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ios:
+    name: Build iOS simulator app
+    runs-on: macos-26-intel
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        env:
+          API_INPUT: ${{ github.event.inputs.api_base_url }}
+          REALTIME_INPUT: ${{ github.event.inputs.realtime_url }}
+        run: |
+          set -euo pipefail
+          API_INPUT="${API_INPUT%/}"
+          REALTIME_INPUT="${REALTIME_INPUT%/}"
+          if [ -n "${API_INPUT}" ] && [ -z "${REALTIME_INPUT}" ]; then
+            echo "::error title=Input::realtime_url is required when api_base_url is set"
+            exit 1
+          fi
+          if [ -n "${API_INPUT}" ]; then
+            for attempt in 1 2 3; do
+              if curl -fsS --max-time 10 "${API_INPUT}/health/ready" >/dev/null; then
+                break
+              fi
+              if [ "$attempt" = 3 ]; then
+                echo "::error title=API::${API_INPUT}/health/ready did not answer; check ./scripts/dev-up and ./scripts/dev-tunnel"
+                exit 1
+              fi
+              sleep 5
+            done
+          fi
+
+          settings=()
+          if [ -n "${API_INPUT}" ]; then
+            case "${API_INPUT}" in
+              https://*) settings+=("API_BASE_URL=${API_INPUT}") ;;
+              *) echo "::error title=Input::api_base_url must start with https://"; exit 1 ;;
+            esac
+          fi
+          if [ -n "${REALTIME_INPUT}" ]; then
+            case "${REALTIME_INPUT}" in
+              wss://*) settings+=("REALTIME_URL=${REALTIME_INPUT}") ;;
+              *) echo "::error title=Input::realtime_url must start with wss://"; exit 1 ;;
+            esac
+          fi
+
+          xcodebuild \
+            -workspace apps/ios/Swolo.xcworkspace \
+            -scheme SwoloApp \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            ${settings[@]+"${settings[@]}"} \
+            CODE_SIGNING_ALLOWED=NO \
+            build 2>&1 | tee "$RUNNER_TEMP/xcodebuild.log"
+
+          APP_PATH=$(find "$RUNNER_TEMP/DerivedData/Build/Products/Debug-iphonesimulator" \
+            -maxdepth 1 -type d -name '*.app' -print -quit)
+          test -n "$APP_PATH"
+          echo "APP_PATH=$APP_PATH" >> "$GITHUB_ENV"
+          echo "Built $APP_PATH"
+      - name: Verify the app and its endpoints
+        env:
+          API_INPUT: ${{ github.event.inputs.api_base_url }}
+          REALTIME_INPUT: ${{ github.event.inputs.realtime_url }}
+        run: |
+          set -euo pipefail
+          API_INPUT="${API_INPUT%/}"
+          REALTIME_INPUT="${REALTIME_INPUT%/}"
+          APP="$APP_PATH"
+          test -x "$APP/SwoloApp"
+          file "$APP/SwoloApp" | tee "$RUNNER_TEMP/architectures.txt"
+          grep -q 'arm64' "$RUNNER_TEMP/architectures.txt"
+          grep -q 'x86_64' "$RUNNER_TEMP/architectures.txt"
+
+          built_api=$(/usr/libexec/PlistBuddy -c 'Print :SwoloAPIBaseURL' "$APP/Info.plist")
+          built_realtime=$(/usr/libexec/PlistBuddy -c 'Print :SwoloRealtimeURL' "$APP/Info.plist")
+          minimum_os=$(/usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$APP/Info.plist")
+          echo "API: $built_api"
+          echo "Realtime: $built_realtime"
+          echo "MinimumOSVersion: $minimum_os"
+          if [ -n "${API_INPUT}" ]; then
+            test "$built_api" = "${API_INPUT}"
+            test "$built_realtime" = "${REALTIME_INPUT}"
+          fi
+      - name: Package simulator app
+        run: |
+          set -euo pipefail
+          ditto -c -k --sequesterRsrc --keepParent \
+            "$APP_PATH" "$RUNNER_TEMP/SwoloApp-ios-simulator.zip"
+          ls -lh "$RUNNER_TEMP/SwoloApp-ios-simulator.zip"
+      - name: Upload simulator app
+        uses: actions/upload-artifact@v4
+        with:
+          name: appetize-ios
+          path: ${{ runner.temp }}/SwoloApp-ios-simulator.zip
+          retention-days: 14
+          if-no-files-found: error
+      - name: Upload Xcode log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: appetize-ios-xcode-log
+          path: ${{ runner.temp }}/xcodebuild.log
+          retention-days: 14
+          if-no-files-found: warn
+      - name: Report Xcode errors
+        if: failure()
+        run: |
+          LOG="$RUNNER_TEMP/xcodebuild.log"
+          [ -f "$LOG" ] || exit 0
+          grep -E 'error:|fatal error:|The following build commands failed|xcodebuild: error:' "$LOG" | head -20 | while IFS= read -r line; do
+            line="${line//'%'/'%25'}"
+            line="${line//$'\r'/}"
+            echo "::error title=Xcode::$line"
+          done
+
+  android:
+    name: Build Android debug APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v4
+      - name: Install pinned SDK components
+        run: sdkmanager --install "platforms;android-36" "build-tools;36.0.0"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build
+        working-directory: apps/android
+        env:
+          API_INPUT: ${{ github.event.inputs.api_base_url }}
+          REALTIME_INPUT: ${{ github.event.inputs.realtime_url }}
+        run: |
+          set -euo pipefail
+          API_INPUT="${API_INPUT%/}"
+          REALTIME_INPUT="${REALTIME_INPUT%/}"
+          if [ -n "${API_INPUT}" ] && [ -z "${REALTIME_INPUT}" ]; then
+            echo "::error title=Input::realtime_url is required when api_base_url is set"
+            exit 1
+          fi
+          if [ -n "${API_INPUT}" ]; then
+            for attempt in 1 2 3; do
+              if curl -fsS --max-time 10 "${API_INPUT}/health/ready" >/dev/null; then
+                break
+              fi
+              if [ "$attempt" = 3 ]; then
+                echo "::error title=API::${API_INPUT}/health/ready did not answer; check ./scripts/dev-up and ./scripts/dev-tunnel"
+                exit 1
+              fi
+              sleep 5
+            done
+          fi
+
+          args=()
+          if [ -n "${API_INPUT}" ]; then
+            case "${API_INPUT}" in
+              https://*) args+=("-Pswolo.debugApiBaseUrl=${API_INPUT}") ;;
+              *) echo "::error title=Input::api_base_url must start with https://"; exit 1 ;;
+            esac
+          fi
+          if [ -n "${REALTIME_INPUT}" ]; then
+            case "${REALTIME_INPUT}" in
+              wss://*) args+=("-Pswolo.debugRealtimeUrl=${REALTIME_INPUT}") ;;
+              *) echo "::error title=Input::realtime_url must start with wss://"; exit 1 ;;
+            esac
+          fi
+
+          ./gradlew --no-daemon --console=plain \
+            :app:assembleDebug ${args[@]+"${args[@]}"}
+      - name: Verify the APK and its endpoint
+        working-directory: apps/android
+        env:
+          API_INPUT: ${{ github.event.inputs.api_base_url }}
+        run: |
+          set -euo pipefail
+          API_INPUT="${API_INPUT%/}"
+          apk=app/build/outputs/apk/debug/app-debug.apk
+          test -s "$apk"
+          expected="${API_INPUT:-http://10.0.2.2:3000}"
+          for dex in $(unzip -Z1 "$apk" | grep -E '^classes[0-9]*\.dex$'); do
+            unzip -p "$apk" "$dex"
+          done | strings | grep -F "$expected" > "$RUNNER_TEMP/api-match.txt"
+          test -s "$RUNNER_TEMP/api-match.txt"
+          ls -lh "$apk"
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: appetize-android
+          path: apps/android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 14
+          if-no-files-found: error
+      - name: Report Gradle errors
+        if: failure()
+        run: |
+          echo "::error title=Gradle::The Android build failed; see the Build step log."
+          echo 'Job summary: the Android build or APK verification failed.' >> "$GITHUB_STEP_SUMMARY"
+
+  publish:
+    name: Publish Appetize files
+    needs: [ios, android]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - name: Download both builds
+        uses: actions/download-artifact@v4
+        with:
+          path: ${{ runner.temp }}/artifacts
+      - name: Stage the two files
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/stage"
+          cp "$RUNNER_TEMP/artifacts/appetize-ios/SwoloApp-ios-simulator.zip" "$RUNNER_TEMP/stage/"
+          cp "$RUNNER_TEMP/artifacts/appetize-android/app-debug.apk" "$RUNNER_TEMP/stage/SwoloApp-debug.apk"
+          ls -lh "$RUNNER_TEMP/stage"
+          unzip -Z1 "$RUNNER_TEMP/stage/SwoloApp-ios-simulator.zip" \
+            | grep -Fx 'SwoloApp.app/Info.plist' >/dev/null
+          unzip -Z1 "$RUNNER_TEMP/stage/SwoloApp-debug.apk" \
+            | grep -Fx 'AndroidManifest.xml' >/dev/null
+      - name: Check the Appetize token
+        id: token
+        env:
+          TOKEN: ${{ secrets.APPETIZE_TOKEN }}
+          API_INPUT: ${{ github.event.inputs.api_base_url }}
+        run: |
+          # A localhost build must never replace a working Appetize app.
+          if [ -n "$TOKEN" ] && [ -n "$API_INPUT" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Publish the downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+          API_INPUT: ${{ github.event.inputs.api_base_url }}
+          REALTIME_INPUT: ${{ github.event.inputs.realtime_url }}
+        run: |
+          set -euo pipefail
+          TAG=appetize-latest
+          REPO="$GITHUB_REPOSITORY"
+          STAGE="$RUNNER_TEMP/stage"
+          RUN_URL="$GITHUB_SERVER_URL/$REPO/actions/runs/$GITHUB_RUN_ID"
+          API_SHOWN="${API_INPUT:-http://localhost:3000 (local only; Appetize cannot reach it)}"
+          REALTIME_SHOWN="${REALTIME_INPUT:-ws://localhost:3001 (local only; Appetize cannot reach it)}"
+          LOCAL_ONLY=""
+          if [ -z "$API_INPUT" ]; then
+            LOCAL_ONLY=$(printf '**LOCAL ONLY BUILD.** These files point at localhost, so Appetize cannot sign in. Run the workflow with the two origins printed by ./scripts/dev-tunnel for a usable pair.\n\n')
+          fi
+          NOTES=$(printf '%sTest builds for Appetize from commit %s, built %s.\n\nWorkflow run: %s\n\n| Platform | File |\n|---|---|\n| iOS | SwoloApp-ios-simulator.zip |\n| Android | SwoloApp-debug.apk |\n\nThe iOS file is an unsigned Simulator .app. The Android file is a debug APK. Upload one file at https://appetize.io/upload, choose a device and press Tap to play.\n\nAPI in these builds: %s\nRealtime in these builds: %s\n\nFor a build that can sign in, start the backend, run ./scripts/dev-tunnel, then run this workflow again with the two printed origins. Guide: docs/APPETIZE_TESTING.md' \
+            "$LOCAL_ONLY" "$GITHUB_SHA" "$(date -u +%FT%TZ)" "$RUN_URL" "$API_SHOWN" "$REALTIME_SHOWN")
+          if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
+            gh release edit "$TAG" --repo "$REPO" --notes "$NOTES"
+          else
+            gh release create "$TAG" --repo "$REPO" \
+              --target "$GITHUB_SHA" \
+              --title "SWOLO Appetize test builds (latest)" \
+              --notes "$NOTES"
+          fi
+          gh release upload "$TAG" \
+            "$STAGE/SwoloApp-ios-simulator.zip" \
+            "$STAGE/SwoloApp-debug.apk" \
+            --repo "$REPO" --clobber
+          mkdir -p "$RUNNER_TEMP/verify"
+          gh release download "$TAG" --repo "$REPO" --pattern 'SwoloApp-*' --dir "$RUNNER_TEMP/verify"
+          test -s "$RUNNER_TEMP/verify/SwoloApp-ios-simulator.zip"
+          test -s "$RUNNER_TEMP/verify/SwoloApp-debug.apk"
+      - name: Upload both apps to Appetize
+        id: appetize
+        if: steps.token.outputs.enabled == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APPETIZE_TOKEN: ${{ secrets.APPETIZE_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG=appetize-latest
+          REPO="$GITHUB_REPOSITORY"
+          STAGE="$RUNNER_TEMP/stage"
+          KEYS="$RUNNER_TEMP/appetize-apps.json"
+          mkdir -p "$RUNNER_TEMP/keys"
+          if gh release download "$TAG" --repo "$REPO" --pattern appetize-apps.json --dir "$RUNNER_TEMP/keys" --clobber 2>/dev/null; then
+            cp "$RUNNER_TEMP/keys/appetize-apps.json" "$KEYS"
+          else
+            printf '{}\n' > "$KEYS"
+          fi
+
+          json_key() {
+            python3 -c 'import json,os,sys; p=sys.argv[1]; d=json.load(open(p)) if os.path.exists(p) else {}; print(d.get(sys.argv[2], ""))' "$1" "$2"
+          }
+          post() {
+            curl -fsS --max-time 600 -X POST "$1" \
+              -H "X-API-KEY: ${APPETIZE_TOKEN}" \
+              -F "file=@$2" \
+              -F "platform=$3" \
+              -F "note=SWOLO $3 ${GITHUB_SHA}"
+          }
+          upload_app() {
+            platform="$1"
+            file="$2"
+            existing="$3"
+            response=""
+            key=""
+            if [ -n "$existing" ]; then
+              if response=$(post "https://api.appetize.io/v1/apps/${existing}" "$file" "$platform"); then
+                key=$(printf '%s' "$response" \
+                  | python3 -c 'import json,sys; print(json.load(sys.stdin).get("publicKey", ""))')
+                [ -n "$key" ] || key="$existing"
+              fi
+            fi
+            if [ -z "$key" ]; then
+              if ! response=$(post "https://api.appetize.io/v1/apps" "$file" "$platform"); then
+                echo "Appetize rejected the ${platform} upload:" >&2
+                echo "$response" >&2
+                return 1
+              fi
+              key=$(printf '%s' "$response" \
+                | python3 -c 'import json,sys; print(json.load(sys.stdin).get("publicKey", ""))')
+            fi
+            if [ -z "$key" ]; then
+              echo "Appetize returned no publicKey for ${platform}:" >&2
+              echo "$response" >&2
+              return 1
+            fi
+            printf '%s' "$key"
+          }
+
+          ios_existing=$(json_key "$KEYS" ios)
+          android_existing=$(json_key "$KEYS" android)
+          ios_key=$(upload_app ios "$STAGE/SwoloApp-ios-simulator.zip" "$ios_existing")
+          android_key=$(upload_app android "$STAGE/SwoloApp-debug.apk" "$android_existing")
+
+          IOS_KEY="$ios_key" ANDROID_KEY="$android_key" python3 -c 'import json,os,sys; p=sys.argv[1]; d=json.load(open(p)) if os.path.exists(p) else {}; d.update({k: v for k, v in (("ios", os.environ.get("IOS_KEY")), ("android", os.environ.get("ANDROID_KEY"))) if v}); json.dump(d, open(p, "w"), indent=2)' "$KEYS"
+          gh release upload "$TAG" "$KEYS" --repo "$REPO" --clobber
+          echo "ios=$ios_key" >> "$GITHUB_OUTPUT"
+          echo "android=$android_key" >> "$GITHUB_OUTPUT"
+      - name: Add the Appetize links to the release
+        if: steps.appetize.outputs.ios != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IOS_KEY: ${{ steps.appetize.outputs.ios }}
+          ANDROID_KEY: ${{ steps.appetize.outputs.android }}
+        run: |
+          set -euo pipefail
+          TAG=appetize-latest
+          REPO="$GITHUB_REPOSITORY"
+          gh release view "$TAG" --repo "$REPO" --json body --jq .body > "$RUNNER_TEMP/notes.md"
+          python3 -c 'import sys; p=sys.argv[1]; t=open(p).read(); open(p, "w").write(t.split("\n## Appetize links for these builds")[0].rstrip() + "\n")' "$RUNNER_TEMP/notes.md"
+          {
+            echo
+            echo "## Appetize links for these builds"
+            echo
+            echo "- iOS: https://appetize.io/app/$IOS_KEY"
+            echo "- Android: https://appetize.io/app/$ANDROID_KEY"
+          } >> "$RUNNER_TEMP/notes.md"
+          gh release edit "$TAG" --repo "$REPO" --notes-file "$RUNNER_TEMP/notes.md"
+          {
+            echo "### Appetize"
+            echo "- iOS: https://appetize.io/app/$IOS_KEY"
+            echo "- Android: https://appetize.io/app/$ANDROID_KEY"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Explain why the automatic upload did not run
+        if: steps.token.outputs.enabled != 'true'
+        env:
+          TOKEN: ${{ secrets.APPETIZE_TOKEN }}
+          API_INPUT: ${{ github.event.inputs.api_base_url }}
+        run: |
+          {
+            echo "### Appetize"
+            if [ -z "$TOKEN" ]; then
+              echo "No APPETIZE_TOKEN secret is set, so this run did not upload to Appetize."
+            elif [ -z "$API_INPUT" ]; then
+              echo "APPETIZE_TOKEN is set, but api_base_url is empty, so the upload was skipped."
+              echo "A localhost build must not replace a working Appetize app."
+            fi
+            echo "Download SwoloApp-ios-simulator.zip and SwoloApp-debug.apk from the appetize-latest release."
+            echo "Upload them at https://appetize.io/upload."
+          } >> "$GITHUB_STEP_SUMMARY"

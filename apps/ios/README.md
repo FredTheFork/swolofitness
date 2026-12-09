@@ -102,6 +102,17 @@ onto a booted iOS Simulator or upload the zip to Appetize. The screenshot is in
 the run's **Artifacts**, not in the release. This is **not** a signed iPhone build
 and cannot be installed on a physical iPhone or uploaded to TestFlight.
 
+## Test in Appetize
+
+The `appetize` workflow builds this Simulator zip and the Android debug APK in
+one run, then publishes both to the
+[`appetize-latest` release](https://github.com/FredTheFork/swolofitness/releases/tag/appetize-latest).
+Upload `SwoloApp-ios-simulator.zip` at <https://appetize.io/upload>. Appetize
+runs the app in its own cloud, so a build that points at `localhost` cannot
+reach your API. Run the workflow with the two origins printed by
+`./scripts/dev-tunnel`. Full steps, account verification and limits:
+[`docs/APPETIZE_TESTING.md`](../../docs/APPETIZE_TESTING.md).
+
 ## Configurations and transport
 
 | Configuration | Bundle id | API | Use |

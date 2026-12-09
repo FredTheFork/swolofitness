@@ -23,6 +23,24 @@ This is the "what actually happened" record — intent, decisions, surprises, lo
 
 ## 1. Entries
 
+### 2026-12-09 — Appetize build and upload path
+
+**Intended**: let the owner upload one iOS file and one Android file to Appetize and run both without a Mac, a phone or a paid account.
+
+**Done**:
+- Added `.github/workflows/appetize.yml`. It builds the Simulator `.app` on the hosted Intel macOS runner and the debug APK on Ubuntu, checks the binary architectures, the embedded API endpoint and both archive layouts, and publishes `SwoloApp-ios-simulator.zip` and `SwoloApp-debug.apk` to one rolling `appetize-latest` release.
+- Added optional `api_base_url` and `realtime_url` inputs. The iOS build overrides `API_BASE_URL`/`REALTIME_URL`; the Android build passes `swolo.debugApiBaseUrl`/`swolo.debugRealtimeUrl`. This is required because Appetize cannot reach a developer machine, and the local Quick Tunnel is the project's free public origin.
+- Added optional Appetize API upload when the `APPETIZE_TOKEN` repository secret exists. The workflow keeps the same two Appetize apps (keys in `appetize-apps.json`) and writes their links into the release notes and run summary. Without the secret, the two files are downloaded and uploaded by hand.
+- Documented the full path, account verification, limits and troubleshooting in `docs/APPETIZE_TESTING.md`, and linked it from the index and both app READMEs.
+
+**Decisions**: keep both platforms in one workflow and one release so the owner has one place to download from. Use the Appetize REST API behind an optional secret instead of hard-coding a token or a public link. Do not add a mock backend: the build must point at the real local API through the documented tunnel.
+
+**Surprises**: the existing Debug build already produces a universal Simulator binary (`arm64` + `x86_64`), which is the architecture Appetize recommends. The only missing piece was a public API origin and one place that publishes both files.
+
+**Left undone**: a hosted run of the new workflow and a manual Appetize session; the Appetize upload itself needs the owner's token or a manual upload.
+
+**Verification**: workflow YAML parsed; documentation links checked. Run evidence is appended here after the first hosted run.
+
 ### 2026-12-09 — Hosted iOS simulator build and first green GitHub Actions run
 
 **Intended**: make the full project available on GitHub and produce a free iOS Simulator build without a Mac.

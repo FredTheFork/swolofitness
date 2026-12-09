@@ -91,6 +91,14 @@ then a Simulator install, launch and screenshot. It runs on iOS changes and manu
 dispatch. The XCTest targets are not part of this workflow. Run 48305517948 passed
 on 2026-12-09.
 
+**`appetize.yml`:** builds the iOS Simulator `.app` zip and the Android debug APK
+in one run, verifies both binaries, and publishes them to the rolling
+`appetize-latest` release. Optional `api_base_url`/`realtime_url` inputs point the
+build at a public tunnel, because Appetize cannot reach a developer machine. When
+the `APPETIZE_TOKEN` secret exists, the workflow also creates or updates the two
+Appetize apps and writes their links into the release. It runs on manual dispatch
+and on changes to its own file. Guide: [`APPETIZE_TESTING.md`](APPETIZE_TESTING.md).
+
 **`security.yml`:** Gitleaks secret scan plus `pnpm audit --prod --audit-level high`.
 The Gitleaks action needs its own licence for organisations; if absent, that job is
 replaced with the free CLI in the repository before it can be considered passing.
