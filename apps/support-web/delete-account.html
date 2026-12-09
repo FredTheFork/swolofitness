@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Delete your SWOLO account</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header>
+    <strong>SWOLO</strong>
+    <nav aria-label="Support pages">
+      <a href="index.html">Home</a>
+      <a href="privacy.html">Privacy</a>
+      <a href="community-guidelines.html">Community guidelines</a>
+      <a href="support.html">Support</a>
+    </nav>
+  </header>
+  <main>
+    <h1>Delete your SWOLO account</h1>
+    <p>You can permanently delete your account inside the application: <strong>Settings → Account → Delete account</strong>. This is the fastest route and takes effect after the disclosed recovery period (30 days by default, cancellable by signing in during that period).</p>
+
+    <h2>If you cannot sign in</h2>
+    <p>Submit the form below using the email address on your account. We may ask you to verify control of that address before acting. Do not enter your password.</p>
+    <form data-privacy-form data-kind="erasure">
+      <label for="contact_email">Account email address</label>
+      <input id="contact_email" name="contact_email" type="email" autocomplete="email" required maxlength="254">
+      <label for="body">Confirm the account and why you cannot use the in-app route</label>
+      <textarea id="body" name="body" required minlength="10" maxlength="8000" placeholder="Username (if remembered) and the email address used for the account. Do not include a password or identity document."></textarea>
+      <p class="notice">Deletion removes your profile, content and personal data, except records we must retain for tax, fraud prevention or an active safety investigation. Messages may remain visible to other participants without your identity where technically feasible.</p>
+      <button type="submit">Request deletion</button>
+      <p data-form-status role="status" aria-live="polite"></p>
+    </form>
+
+    <h2>What is deleted</h2>
+    <ul>
+      <li>Profile, photographs, biography, activity interests, availability and privacy settings.</li>
+      <li>Your posts, Moments, comments, reactions, check-ins and uploaded media.</li>
+      <li>Follows, connections, invitations and club or crew memberships you own or hold, subject to transferring or closing a community you own.</li>
+      <li>Device push tokens and notification preferences.</li>
+      <li>Account credentials and sessions.</li>
+    </ul>
+    <p>If you own a club with other members, transfer ownership in the app before deleting or tell us in the request so the community is not left without an owner.</p>
+
+    <h2>Data requests</h2>
+    <p>For access, correction or a copy of your data, use <a href="privacy.html">the privacy page</a> or email <a data-privacy-email href="mailto:privacy@swolo.app">privacy@swolo.app</a>.</p>
+  </main>
+  <footer>
+    <p>SWOLO · <a href="support.html">Support</a> · <a href="privacy.html">Privacy</a></p>
+  </footer>
+  <script src="config.js"></script>
+  <script src="support.js"></script>
+</body>
+</html>

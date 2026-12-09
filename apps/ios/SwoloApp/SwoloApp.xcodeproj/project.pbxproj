@@ -1,0 +1,984 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		000000000000000000000020 /* SwoloApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000010 /* SwoloApp.swift */; };
+		000000000000000000000021 /* AppConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000011 /* AppConfiguration.swift */; };
+		000000000000000000000022 /* AppRootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000012 /* AppRootView.swift */; };
+		000000000000000000000023 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000015 /* Assets.xcassets */; };
+		000000000000000000000024 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000016 /* PrivacyInfo.xcprivacy */; };
+		000000000000000000000025 /* AppConfigurationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000017 /* AppConfigurationTests.swift */; };
+		000000000000000000000026 /* SwoloAppUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000018 /* SwoloAppUITests.swift */; };
+		000000000000000000000027 /* SwoloCore in Frameworks */ = {isa = PBXBuildFile; productRef = 000000000000000000000080 /* SwoloCore */; };
+		000000000000000000000028 /* SwoloUI in Frameworks */ = {isa = PBXBuildFile; productRef = 000000000000000000000087 /* SwoloUI */; };
+		00000000000000000000002A /* SwoloSession in Frameworks */ = {isa = PBXBuildFile; productRef = 000000000000000000000086 /* SwoloSession */; };
+		00000000000000000000002B /* SwoloNetworking in Frameworks */ = {isa = PBXBuildFile; productRef = 000000000000000000000083 /* SwoloNetworking */; };
+		00000000000000000000002C /* SessionModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000001E /* SessionModel.swift */; };
+		000000000000000000000029 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000001D /* Localizable.xcstrings */; };
+		000000000000000000000090 /* AccountAPIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0000000000000000000000A0 /* AccountAPIClient.swift */; };
+		000000000000000000000091 /* AuthFlowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0000000000000000000000A1 /* AuthFlowView.swift */; };
+		000000000000000000000092 /* OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0000000000000000000000A2 /* OnboardingView.swift */; };
+		000000000000000000000093 /* ProfileView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0000000000000000000000A3 /* ProfileView.swift */; };
+		000000000000000000000094 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0000000000000000000000A4 /* SettingsView.swift */; };
+		000000000000000000000095 /* SignedInView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0000000000000000000000A5 /* SignedInView.swift */; };
+		000000000000000000000096 /* FeatureVenues in Frameworks */ = {isa = PBXBuildFile; productRef = 00000000000000000000008A /* FeatureVenues */; };
+		000000000000000000000097 /* FeatureDiscover in Frameworks */ = {isa = PBXBuildFile; productRef = 00000000000000000000008B /* FeatureDiscover */; };
+		000000000000000000000098 /* FeatureCommunities in Frameworks */ = {isa = PBXBuildFile; productRef = 00000000000000000000008C /* FeatureCommunities */; };
+		000000000000000000000099 /* FeatureEvents in Frameworks */ = {isa = PBXBuildFile; productRef = 00000000000000000000008D /* FeatureEvents */; };
+		0000000000000000000000C8 /* FeatureMessages in Frameworks */ = {isa = PBXBuildFile; productRef = 0000000000000000000000C4 /* FeatureMessages */; };
+		0000000000000000000000C9 /* FeatureFeed in Frameworks */ = {isa = PBXBuildFile; productRef = 0000000000000000000000C5 /* FeatureFeed */; };
+		0000000000000000000000CA /* FeatureCheckIns in Frameworks */ = {isa = PBXBuildFile; productRef = 0000000000000000000000C6 /* FeatureCheckIns */; };
+		0000000000000000000000CB /* FeatureMoments in Frameworks */ = {isa = PBXBuildFile; productRef = 0000000000000000000000C7 /* FeatureMoments */; };
+		0000000000000000000000CE /* FeatureTrainers in Frameworks */ = {isa = PBXBuildFile; productRef = 0000000000000000000000CD /* FeatureTrainers */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		000000000000000000000045 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 000000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 000000000000000000000040;
+			remoteInfo = SwoloApp;
+		};
+		000000000000000000000046 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 000000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 000000000000000000000040;
+			remoteInfo = SwoloApp;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		000000000000000000000010 /* SwoloApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SwoloApp.swift; sourceTree = "<group>"; };
+		000000000000000000000011 /* AppConfiguration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppConfiguration.swift; sourceTree = "<group>"; };
+		000000000000000000000012 /* AppRootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppRootView.swift; sourceTree = "<group>"; };
+		000000000000000000000013 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		000000000000000000000014 /* SwoloApp.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = SwoloApp.entitlements; sourceTree = "<group>"; };
+		000000000000000000000015 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		000000000000000000000016 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		000000000000000000000017 /* AppConfigurationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppConfigurationTests.swift; sourceTree = "<group>"; };
+		000000000000000000000018 /* SwoloAppUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SwoloAppUITests.swift; sourceTree = "<group>"; };
+		000000000000000000000019 /* Base.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Base.xcconfig; sourceTree = "<group>"; };
+		00000000000000000000001A /* Debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Debug.xcconfig; sourceTree = "<group>"; };
+		00000000000000000000001B /* ClosedTest.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = ClosedTest.xcconfig; sourceTree = "<group>"; };
+		00000000000000000000001C /* Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Release.xcconfig; sourceTree = "<group>"; };
+		00000000000000000000001D /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
+		00000000000000000000001E /* SessionModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionModel.swift; sourceTree = "<group>"; };
+		0000000000000000000000A0 /* AccountAPIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountAPIClient.swift; sourceTree = "<group>"; };
+		0000000000000000000000A1 /* AuthFlowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthFlowView.swift; sourceTree = "<group>"; };
+		0000000000000000000000A2 /* OnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingView.swift; sourceTree = "<group>"; };
+		0000000000000000000000A3 /* ProfileView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileView.swift; sourceTree = "<group>"; };
+		0000000000000000000000A4 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		0000000000000000000000A5 /* SignedInView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SignedInView.swift; sourceTree = "<group>"; };
+		00000000000000000000000B /* SwoloApp.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SwoloApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		00000000000000000000000C /* SwoloAppTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SwoloAppTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		00000000000000000000000D /* SwoloAppUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SwoloAppUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		000000000000000000000031 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				000000000000000000000027 /* SwoloCore in Frameworks */,
+				000000000000000000000028 /* SwoloUI in Frameworks */,
+				00000000000000000000002A /* SwoloSession in Frameworks */,
+				00000000000000000000002B /* SwoloNetworking in Frameworks */,
+				000000000000000000000096 /* FeatureVenues in Frameworks */,
+				000000000000000000000097 /* FeatureDiscover in Frameworks */,
+				000000000000000000000098 /* FeatureCommunities in Frameworks */,
+				000000000000000000000099 /* FeatureEvents in Frameworks */,
+				0000000000000000000000C8 /* FeatureMessages in Frameworks */,
+				0000000000000000000000C9 /* FeatureFeed in Frameworks */,
+				0000000000000000000000CA /* FeatureCheckIns in Frameworks */,
+				0000000000000000000000CB /* FeatureMoments in Frameworks */,
+				0000000000000000000000CE /* FeatureTrainers in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		000000000000000000000034 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		000000000000000000000037 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		000000000000000000000002 = {
+			isa = PBXGroup;
+			children = (
+				000000000000000000000003 /* SwoloApp */,
+				000000000000000000000009 /* Config */,
+				00000000000000000000000A /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		000000000000000000000003 /* SwoloApp */ = {
+			isa = PBXGroup;
+			children = (
+				000000000000000000000004 /* SwoloApp */,
+				000000000000000000000007 /* SwoloAppTests */,
+				000000000000000000000008 /* SwoloAppUITests */,
+			);
+			path = SwoloApp;
+			sourceTree = "<group>";
+		};
+		000000000000000000000004 /* SwoloApp */ = {
+			isa = PBXGroup;
+			children = (
+				000000000000000000000005 /* App */,
+				000000000000000000000006 /* Resources */,
+				000000000000000000000013 /* Info.plist */,
+				000000000000000000000014 /* SwoloApp.entitlements */,
+			);
+			path = SwoloApp;
+			sourceTree = "<group>";
+		};
+		000000000000000000000005 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				000000000000000000000010 /* SwoloApp.swift */,
+				000000000000000000000011 /* AppConfiguration.swift */,
+				000000000000000000000012 /* AppRootView.swift */,
+				00000000000000000000001E /* SessionModel.swift */,
+				0000000000000000000000A0 /* AccountAPIClient.swift */,
+				0000000000000000000000A1 /* AuthFlowView.swift */,
+				0000000000000000000000A2 /* OnboardingView.swift */,
+				0000000000000000000000A3 /* ProfileView.swift */,
+				0000000000000000000000A4 /* SettingsView.swift */,
+				0000000000000000000000A5 /* SignedInView.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		000000000000000000000006 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				000000000000000000000015 /* Assets.xcassets */,
+				000000000000000000000016 /* PrivacyInfo.xcprivacy */,
+				00000000000000000000001D /* Localizable.xcstrings */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		000000000000000000000007 /* SwoloAppTests */ = {
+			isa = PBXGroup;
+			children = (
+				000000000000000000000017 /* AppConfigurationTests.swift */,
+			);
+			path = SwoloAppTests;
+			sourceTree = "<group>";
+		};
+		000000000000000000000008 /* SwoloAppUITests */ = {
+			isa = PBXGroup;
+			children = (
+				000000000000000000000018 /* SwoloAppUITests.swift */,
+			);
+			path = SwoloAppUITests;
+			sourceTree = "<group>";
+		};
+		000000000000000000000009 /* Config */ = {
+			isa = PBXGroup;
+			children = (
+				000000000000000000000019 /* Base.xcconfig */,
+				00000000000000000000001A /* Debug.xcconfig */,
+				00000000000000000000001B /* ClosedTest.xcconfig */,
+				00000000000000000000001C /* Release.xcconfig */,
+			);
+			path = Config;
+			sourceTree = "<group>";
+		};
+		00000000000000000000000A /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				00000000000000000000000B /* SwoloApp.app */,
+				00000000000000000000000C /* SwoloAppTests.xctest */,
+				00000000000000000000000D /* SwoloAppUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		000000000000000000000040 /* SwoloApp */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 000000000000000000000061 /* Build configuration list for PBXNativeTarget "SwoloApp" */;
+			buildPhases = (
+				000000000000000000000030 /* Sources */,
+				000000000000000000000031 /* Frameworks */,
+				000000000000000000000032 /* Resources */,
+			);
+			buildRules = ();
+			dependencies = ();
+			name = SwoloApp;
+			packageProductDependencies = (
+				000000000000000000000080 /* SwoloCore */,
+				000000000000000000000083 /* SwoloNetworking */,
+				000000000000000000000086 /* SwoloSession */,
+				000000000000000000000087 /* SwoloUI */,
+				00000000000000000000008A /* FeatureVenues */,
+				00000000000000000000008B /* FeatureDiscover */,
+				00000000000000000000008C /* FeatureCommunities */,
+				00000000000000000000008D /* FeatureEvents */,
+				0000000000000000000000C4 /* FeatureMessages */,
+				0000000000000000000000C5 /* FeatureFeed */,
+				0000000000000000000000C6 /* FeatureCheckIns */,
+				0000000000000000000000C7 /* FeatureMoments */,
+				0000000000000000000000CD /* FeatureTrainers */,
+			);
+			productName = SwoloApp;
+			productReference = 00000000000000000000000B /* SwoloApp.app */;
+			productType = "com.apple.product-type.application";
+		};
+		000000000000000000000041 /* SwoloAppTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 000000000000000000000062 /* Build configuration list for PBXNativeTarget "SwoloAppTests" */;
+			buildPhases = (
+				000000000000000000000033 /* Sources */,
+				000000000000000000000034 /* Frameworks */,
+				000000000000000000000035 /* Resources */,
+			);
+			buildRules = ();
+			dependencies = (
+				000000000000000000000043 /* PBXTargetDependency */,
+			);
+			name = SwoloAppTests;
+			productName = SwoloAppTests;
+			productReference = 00000000000000000000000C /* SwoloAppTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		000000000000000000000042 /* SwoloAppUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 000000000000000000000063 /* Build configuration list for PBXNativeTarget "SwoloAppUITests" */;
+			buildPhases = (
+				000000000000000000000036 /* Sources */,
+				000000000000000000000037 /* Frameworks */,
+				000000000000000000000038 /* Resources */,
+			);
+			buildRules = ();
+			dependencies = (
+				000000000000000000000044 /* PBXTargetDependency */,
+			);
+			name = SwoloAppUITests;
+			productName = SwoloAppUITests;
+			productReference = 00000000000000000000000D /* SwoloAppUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		000000000000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2600;
+				LastUpgradeCheck = 2600;
+				TargetAttributes = {
+					000000000000000000000040 = {
+						CreatedOnToolsVersion = 26.0;
+					};
+					000000000000000000000041 = {
+						CreatedOnToolsVersion = 26.0;
+						TestTargetID = 000000000000000000000040;
+					};
+					000000000000000000000042 = {
+						CreatedOnToolsVersion = 26.0;
+						TestTargetID = 000000000000000000000040;
+					};
+				};
+			};
+			buildConfigurationList = 000000000000000000000060 /* Build configuration list for PBXProject "SwoloApp" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = 000000000000000000000002;
+			packageReferences = (
+				000000000000000000000070 /* XCLocalSwiftPackageReference "SwoloCore" */,
+				000000000000000000000071 /* XCLocalSwiftPackageReference "SwoloAPI" */,
+				000000000000000000000072 /* XCLocalSwiftPackageReference "SwoloContracts" */,
+				000000000000000000000073 /* XCLocalSwiftPackageReference "SwoloNetworking" */,
+				000000000000000000000074 /* XCLocalSwiftPackageReference "SwoloPersistence" */,
+				000000000000000000000075 /* XCLocalSwiftPackageReference "SwoloPlatform" */,
+				000000000000000000000076 /* XCLocalSwiftPackageReference "SwoloSession" */,
+				000000000000000000000077 /* XCLocalSwiftPackageReference "SwoloUI" */,
+				000000000000000000000078 /* XCLocalSwiftPackageReference "SwoloTestSupport" */,
+				000000000000000000000079 /* XCLocalSwiftPackageReference "FeatureVenues" */,
+				00000000000000000000007A /* XCLocalSwiftPackageReference "FeatureDiscover" */,
+				00000000000000000000007B /* XCLocalSwiftPackageReference "FeatureCommunities" */,
+				00000000000000000000007C /* XCLocalSwiftPackageReference "FeatureEvents" */,
+				0000000000000000000000C0 /* XCLocalSwiftPackageReference "FeatureMessages" */,
+				0000000000000000000000C1 /* XCLocalSwiftPackageReference "FeatureFeed" */,
+				0000000000000000000000C2 /* XCLocalSwiftPackageReference "FeatureCheckIns" */,
+				0000000000000000000000C3 /* XCLocalSwiftPackageReference "FeatureMoments" */,
+				0000000000000000000000CC /* XCLocalSwiftPackageReference "FeatureTrainers" */,
+			);
+			productRefGroup = 00000000000000000000000A /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				000000000000000000000040 /* SwoloApp */,
+				000000000000000000000041 /* SwoloAppTests */,
+				000000000000000000000042 /* SwoloAppUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		000000000000000000000032 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				000000000000000000000023 /* Assets.xcassets in Resources */,
+				000000000000000000000024 /* PrivacyInfo.xcprivacy in Resources */,
+				000000000000000000000029 /* Localizable.xcstrings in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		000000000000000000000035 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		000000000000000000000038 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		000000000000000000000030 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				000000000000000000000020 /* SwoloApp.swift in Sources */,
+				000000000000000000000021 /* AppConfiguration.swift in Sources */,
+				000000000000000000000022 /* AppRootView.swift in Sources */,
+				00000000000000000000002C /* SessionModel.swift in Sources */,
+				000000000000000000000090 /* AccountAPIClient.swift in Sources */,
+				000000000000000000000091 /* AuthFlowView.swift in Sources */,
+				000000000000000000000092 /* OnboardingView.swift in Sources */,
+				000000000000000000000093 /* ProfileView.swift in Sources */,
+				000000000000000000000094 /* SettingsView.swift in Sources */,
+				000000000000000000000095 /* SignedInView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		000000000000000000000033 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				000000000000000000000025 /* AppConfigurationTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		000000000000000000000036 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				000000000000000000000026 /* SwoloAppUITests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		000000000000000000000043 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 000000000000000000000040 /* SwoloApp */;
+			targetProxy = 000000000000000000000045 /* PBXContainerItemProxy */;
+		};
+		000000000000000000000044 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 000000000000000000000040 /* SwoloApp */;
+			targetProxy = 000000000000000000000046 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		000000000000000000000050 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		000000000000000000000051 /* ClosedTest */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "SWOLO_CLOSED_TEST $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = ClosedTest;
+		};
+		000000000000000000000052 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_FAST_MATH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		000000000000000000000053 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 00000000000000000000001A /* Debug.xcconfig */;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = SwoloApp/SwoloApp.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = SwoloApp/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		000000000000000000000054 /* ClosedTest */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 00000000000000000000001B /* ClosedTest.xcconfig */;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = SwoloApp/SwoloApp.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = SwoloApp/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = ClosedTest;
+		};
+		000000000000000000000055 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 00000000000000000000001C /* Release.xcconfig */;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = SwoloApp/SwoloApp.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = SwoloApp/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		000000000000000000000056 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 00000000000000000000001A /* Debug.xcconfig */;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.swolo.app.debug.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/SwoloApp.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/SwoloApp";
+			};
+			name = Debug;
+		};
+		000000000000000000000057 /* ClosedTest */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 00000000000000000000001B /* ClosedTest.xcconfig */;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.swolo.app.closedtest.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/SwoloApp.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/SwoloApp";
+			};
+			name = ClosedTest;
+		};
+		000000000000000000000058 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 00000000000000000000001C /* Release.xcconfig */;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.swolo.app.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/SwoloApp.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/SwoloApp";
+			};
+			name = Release;
+		};
+		000000000000000000000059 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 00000000000000000000001A /* Debug.xcconfig */;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.swolo.app.debug.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = SwoloApp;
+			};
+			name = Debug;
+		};
+		00000000000000000000005A /* ClosedTest */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 00000000000000000000001B /* ClosedTest.xcconfig */;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.swolo.app.closedtest.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = SwoloApp;
+			};
+			name = ClosedTest;
+		};
+		00000000000000000000005B /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 00000000000000000000001C /* Release.xcconfig */;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.swolo.app.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = SwoloApp;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		000000000000000000000060 /* Build configuration list for PBXProject "SwoloApp" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				000000000000000000000050 /* Debug */,
+				000000000000000000000051 /* ClosedTest */,
+				000000000000000000000052 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		000000000000000000000061 /* Build configuration list for PBXNativeTarget "SwoloApp" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				000000000000000000000053 /* Debug */,
+				000000000000000000000054 /* ClosedTest */,
+				000000000000000000000055 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		000000000000000000000062 /* Build configuration list for PBXNativeTarget "SwoloAppTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				000000000000000000000056 /* Debug */,
+				000000000000000000000057 /* ClosedTest */,
+				000000000000000000000058 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		000000000000000000000063 /* Build configuration list for PBXNativeTarget "SwoloAppUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				000000000000000000000059 /* Debug */,
+				00000000000000000000005A /* ClosedTest */,
+				00000000000000000000005B /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		000000000000000000000070 /* XCLocalSwiftPackageReference "SwoloCore" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../Packages/SwoloCore;
+		};
+		000000000000000000000071 /* XCLocalSwiftPackageReference "SwoloAPI" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../Packages/SwoloAPI;
+		};
+		000000000000000000000072 /* XCLocalSwiftPackageReference "SwoloContracts" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../Packages/SwoloContracts;
+		};
+		000000000000000000000073 /* XCLocalSwiftPackageReference "SwoloNetworking" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../Packages/SwoloNetworking;
+		};
+		000000000000000000000074 /* XCLocalSwiftPackageReference "SwoloPersistence" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../Packages/SwoloPersistence;
+		};
+		000000000000000000000075 /* XCLocalSwiftPackageReference "SwoloPlatform" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../Packages/SwoloPlatform;
+		};
+		000000000000000000000076 /* XCLocalSwiftPackageReference "SwoloSession" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../Packages/SwoloSession;
+		};
+		000000000000000000000077 /* XCLocalSwiftPackageReference "SwoloUI" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../Packages/SwoloUI;
+		};
+		000000000000000000000078 /* XCLocalSwiftPackageReference "SwoloTestSupport" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../Packages/SwoloTestSupport;
+		};
+		000000000000000000000079 /* XCLocalSwiftPackageReference "FeatureVenues" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../Packages/FeatureVenues;
+		};
+		00000000000000000000007A /* XCLocalSwiftPackageReference "FeatureDiscover" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../Packages/FeatureDiscover;
+		};
+		00000000000000000000007B /* XCLocalSwiftPackageReference "FeatureCommunities" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../Packages/FeatureCommunities;
+		};
+		00000000000000000000007C /* XCLocalSwiftPackageReference "FeatureEvents" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../Packages/FeatureEvents;
+		};
+		0000000000000000000000CC /* XCLocalSwiftPackageReference "FeatureTrainers" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../Packages/FeatureTrainers;
+		};
+		0000000000000000000000C0 /* XCLocalSwiftPackageReference "FeatureMessages" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../Packages/FeatureMessages;
+		};
+		0000000000000000000000C1 /* XCLocalSwiftPackageReference "FeatureFeed" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../Packages/FeatureFeed;
+		};
+		0000000000000000000000C2 /* XCLocalSwiftPackageReference "FeatureCheckIns" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../Packages/FeatureCheckIns;
+		};
+		0000000000000000000000C3 /* XCLocalSwiftPackageReference "FeatureMoments" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../Packages/FeatureMoments;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		000000000000000000000080 /* SwoloCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 000000000000000000000070 /* XCLocalSwiftPackageReference "SwoloCore" */;
+			productName = SwoloCore;
+		};
+		000000000000000000000081 /* SwoloAPI */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 000000000000000000000071 /* XCLocalSwiftPackageReference "SwoloAPI" */;
+			productName = SwoloAPI;
+		};
+		000000000000000000000082 /* SwoloContracts */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 000000000000000000000072 /* XCLocalSwiftPackageReference "SwoloContracts" */;
+			productName = SwoloContracts;
+		};
+		000000000000000000000083 /* SwoloNetworking */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 000000000000000000000073 /* XCLocalSwiftPackageReference "SwoloNetworking" */;
+			productName = SwoloNetworking;
+		};
+		000000000000000000000084 /* SwoloPersistence */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 000000000000000000000074 /* XCLocalSwiftPackageReference "SwoloPersistence" */;
+			productName = SwoloPersistence;
+		};
+		000000000000000000000085 /* SwoloPlatform */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 000000000000000000000075 /* XCLocalSwiftPackageReference "SwoloPlatform" */;
+			productName = SwoloPlatform;
+		};
+		000000000000000000000086 /* SwoloSession */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 000000000000000000000076 /* XCLocalSwiftPackageReference "SwoloSession" */;
+			productName = SwoloSession;
+		};
+		000000000000000000000087 /* SwoloUI */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 000000000000000000000077 /* XCLocalSwiftPackageReference "SwoloUI" */;
+			productName = SwoloUI;
+		};
+		000000000000000000000088 /* SwoloTestSupport */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 000000000000000000000078 /* XCLocalSwiftPackageReference "SwoloTestSupport" */;
+			productName = SwoloTestSupport;
+		};
+		00000000000000000000008A /* FeatureVenues */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 000000000000000000000079 /* XCLocalSwiftPackageReference "FeatureVenues" */;
+			productName = FeatureVenues;
+		};
+		00000000000000000000008B /* FeatureDiscover */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 00000000000000000000007A /* XCLocalSwiftPackageReference "FeatureDiscover" */;
+			productName = FeatureDiscover;
+		};
+		00000000000000000000008C /* FeatureCommunities */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 00000000000000000000007B /* XCLocalSwiftPackageReference "FeatureCommunities" */;
+			productName = FeatureCommunities;
+		};
+		00000000000000000000008D /* FeatureEvents */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 00000000000000000000007C /* XCLocalSwiftPackageReference "FeatureEvents" */;
+			productName = FeatureEvents;
+		};
+		0000000000000000000000CD /* FeatureTrainers */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 0000000000000000000000CC /* XCLocalSwiftPackageReference "FeatureTrainers" */;
+			productName = FeatureTrainers;
+		};
+		0000000000000000000000C4 /* FeatureMessages */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 0000000000000000000000C0 /* XCLocalSwiftPackageReference "FeatureMessages" */;
+			productName = FeatureMessages;
+		};
+		0000000000000000000000C5 /* FeatureFeed */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 0000000000000000000000C1 /* XCLocalSwiftPackageReference "FeatureFeed" */;
+			productName = FeatureFeed;
+		};
+		0000000000000000000000C6 /* FeatureCheckIns */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 0000000000000000000000C2 /* XCLocalSwiftPackageReference "FeatureCheckIns" */;
+			productName = FeatureCheckIns;
+		};
+		0000000000000000000000C7 /* FeatureMoments */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 0000000000000000000000C3 /* XCLocalSwiftPackageReference "FeatureMoments" */;
+			productName = FeatureMoments;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 000000000000000000000001 /* Project object */;
+}

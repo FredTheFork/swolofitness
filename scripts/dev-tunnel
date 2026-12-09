@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=lib/common.sh
+source "$SCRIPT_DIR/lib/common.sh"
+
+require_command cloudflared
+load_env
+ensure_runtime_dirs
+
+stop_tunnels() {
+  stop_pid "tunnel-api"
+  stop_pid "tunnel-realtime"
+  rm -f "$RUN_DIR/tunnels.env"
+  log "tunnels stopped"
+}
+
+if [[ "${1:-start}" == "stop" ]]; then
+  stop_tunnels
+  exit 0
+fi
+
+if pid_running "$RUN_DIR/tunnel-api.pid" || pid_running "$RUN_DIR/tunnel-realtime.pid"; then
+  die "tunnels already running; use ./scripts/dev-tunnel stop"
+fi
+
+cat <<'EOF'
+Exposure matrix — only these two origins leave this machine:
+  YES  API :3000 and realtime :3001
+  NO   admin :3002 (loopback only)
+  NO   PostgreSQL, Redis, Mailpit, filesystem, metrics
+Test accounts only. Stop the tunnels when testing ends.
+EOF
+
+start_tunnel() {
+  local name="$1" port="$2"
+  local log_file="$LOG_DIR/$name.log"
+  : >"$log_file"
+  nohup cloudflared tunnel --no-autoupdate --url "http://127.0.0.1:${port}" \
+    >>"$log_file" 2>&1 &
+  echo "$!" >"$RUN_DIR/$name.pid"
+}
+
+wait_tunnel() {
+  local name="$1" attempts=30
+  for _ in $(seq 1 "$attempts"); do
+    local url
+    url="$(grep -Eo 'https://[a-z0-9-]+\.trycloudflare\.com' "$LOG_DIR/$name.log" | head -n1 || true)"
+    if [[ -n "$url" ]]; then
+      printf '%s' "$url"
+      return 0
+    fi
+    sleep 1
+  done
+  return 1
+}
+
+start_tunnel tunnel-api "$API_PORT"
+start_tunnel tunnel-realtime "$REALTIME_PORT"
+
+api_url="$(wait_tunnel tunnel-api)" || die "API tunnel did not start; see $LOG_DIR/tunnel-api.log"
+realtime_url="$(wait_tunnel tunnel-realtime)" || die "realtime tunnel did not start; see $LOG_DIR/tunnel-realtime.log"
+realtime_ws="${realtime_url/https:\/\//wss://}"
+
+umask 077
+cat >"$RUN_DIR/tunnels.env" <<EOF
+TUNNEL_API_URL=${api_url}
+TUNNEL_REALTIME_URL=${realtime_ws}
+EOF
+
+log ""
+log "Temporary closed-test origins (public, no SLA):"
+log "  API       ${api_url}"
+log "  Realtime ${realtime_ws}"
+log "Admin, Mailpit and data stores were not exposed."
+log "Stop with: ./scripts/dev-tunnel stop"

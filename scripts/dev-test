@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=lib/common.sh
+source "$SCRIPT_DIR/lib/common.sh"
+
+[[ -d "$ROOT/node_modules" ]] || "${PNPM[@]}" install --frozen-lockfile
+"${PNPM[@]}" check
+log "backend unit, lint, contract and architecture checks passed"
+
+if [[ -f "$ENV_FILE" ]]; then
+  load_env
+  # The API may be running from Compose or from native services; readiness is
+  # the contract, not how it was started (see LOCAL_DEV_INFRASTRUCTURE.md).
+  if curl -fsS --max-time 3 "http://127.0.0.1:${API_PORT}/health/ready" >/dev/null 2>&1; then
+    RUN_INTEGRATION=1 "${PNPM[@]}" --filter @swolo/api test:integration
+    log "database-backed API integration tests passed"
+  elif have_docker; then
+    warn "local API is not ready; database integration tests skipped. Run ./scripts/dev-up first."
+  else
+    warn "local API is not ready; database integration tests skipped. Start the stack or the native services first."
+  fi
+else
+  warn ".env.local unavailable; database integration tests skipped"
+fi

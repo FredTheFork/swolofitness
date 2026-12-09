@@ -1,0 +1,87 @@
+import SwiftUI
+import UserNotifications
+
+/// Application entry point and composition root.
+///
+/// Product features are added in their owning phases. Phase 2 deliberately
+/// ships only the configuration gate and an empty root, so no screen can be
+/// mistaken for working functionality.
+extension Notification.Name {
+    static let swoloPushToken = Notification.Name("swolo.push.token")
+    static let swoloOpenLink = Notification.Name("swolo.open.link")
+}
+
+final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
+    func application(
+        _ application: UIApplication,
+        didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
+    ) -> Bool {
+        UNUserNotificationCenter.current().delegate = self
+        return true
+    }
+
+    static func requestAuthorizationAndRegister() async {
+        let centre = UNUserNotificationCenter.current()
+        let granted = (try? await centre.requestAuthorization(options: [.alert, .badge, .sound])) ?? false
+        guard granted else { return }
+        await MainActor.run {
+            UIApplication.shared.registerForRemoteNotifications()
+        }
+    }
+
+    func application(
+        _ application: UIApplication,
+        didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data
+    ) {
+        let token = deviceToken.map { String(format: "%02x", $0) }.joined()
+        NotificationCenter.default.post(name: .swoloPushToken, object: token)
+    }
+
+    func application(
+        _ application: UIApplication,
+        didFailToRegisterForRemoteNotificationsWithError error: Error
+    ) {
+        // Devices without an APNs entitlement or network still use the in-app inbox.
+    }
+
+    func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        willPresent notification: UNNotification
+    ) async -> UNNotificationPresentationOptions {
+        [.banner, .sound, .badge]
+    }
+
+    func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        didReceive response: UNNotificationResponse
+    ) async {
+        let info = response.notification.request.content.userInfo
+        let link = (info["deep_link"] as? String)
+            ?? ((info["data"] as? [String: Any])?["deep_link"] as? String)
+        if let link {
+            NotificationCenter.default.post(name: .swoloOpenLink, object: link)
+        }
+    }
+}
+
+@main
+struct SwoloApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+    private let configuration: Result<AppConfiguration, AppConfiguration.ConfigurationError>
+
+    init() {
+        do {
+            configuration = .success(try AppConfiguration.load())
+        } catch let error as AppConfiguration.ConfigurationError {
+            configuration = .failure(error)
+        } catch {
+            configuration = .failure(.unexpected)
+        }
+    }
+
+    var body: some Scene {
+        WindowGroup {
+            AppRootView(configuration: configuration)
+        }
+    }
+}

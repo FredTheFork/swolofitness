@@ -1,0 +1,28 @@
+{
+  "name": "@swolo/realtime",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "SWOLO authenticated WebSocket gateway foundation",
+  "scripts": {
+    "dev": "node --import tsx src/main.ts",
+    "start": "node dist/main.js",
+    "build": "tsup src/main.ts --format esm --platform node --target node24 --out-dir dist --sourcemap --clean",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node --import tsx --test \"test/**/*.test.ts\""
+  },
+  "dependencies": {
+    "@swolo/platform": "workspace:*",
+    "ioredis": "5.8.0",
+    "jose": "6.1.0",
+    "pino": "9.10.0",
+    "ws": "8.18.3"
+  },
+  "devDependencies": {
+    "@types/node": "24.3.0",
+    "@types/ws": "8.18.1",
+    "tsup": "8.5.0",
+    "tsx": "4.20.5",
+    "typescript": "5.9.2"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "Closed-test build" : {},
+    "Debug build" : {},
+    "SWOLO" : {},
+    "This build is not configured correctly." : {}
+  },
+  "version" : "1.0"
+}

@@ -1,0 +1,104 @@
+name: ios
+
+# Free simulator build on a GitHub-hosted macOS runner. Public repositories use
+# standard runners without charge. The resulting .app is a simulator build, not
+# a signed device/TestFlight build; no Apple Developer account is required.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/ios/**'
+      - '.github/workflows/ios.yml'
+  pull_request:
+    paths:
+      - 'apps/ios/**'
+      - '.github/workflows/ios.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build simulator app and launch it
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain
+        run: |
+          xcodebuild -version
+          xcodebuild -workspace apps/ios/Swolo.xcworkspace -list
+      - name: Choose an available iPhone simulator
+        id: simulator
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          devices = json.load(sys.stdin)["devices"]
+          for runtime in sorted(devices, reverse=True):
+              for device in devices[runtime]:
+                  if device.get("isAvailable") and device["name"].startswith("iPhone"):
+                      print(device["udid"])
+                      raise SystemExit
+          raise SystemExit("no available iPhone simulator")
+          ')
+          echo "udid=$UDID" >> "$GITHUB_OUTPUT"
+          echo "Using simulator $UDID"
+      - name: Build
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -workspace apps/ios/Swolo.xcworkspace \
+            -scheme SwoloApp \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            CODE_SIGNING_ALLOWED=NO \
+            build 2>&1 | tee "$RUNNER_TEMP/xcodebuild.log"
+          APP_PATH=$(find "$RUNNER_TEMP/DerivedData/Build/Products/Debug-iphonesimulator" \
+            -maxdepth 1 -type d -name '*.app' -print -quit)
+          test -n "$APP_PATH"
+          echo "APP_PATH=$APP_PATH" >> "$GITHUB_ENV"
+          echo "Built $APP_PATH"
+      - name: Package simulator app
+        run: |
+          ditto -c -k --sequesterRsrc --keepParent \
+            "$APP_PATH" "$RUNNER_TEMP/SwoloApp-simulator.zip"
+          ls -lh "$RUNNER_TEMP/SwoloApp-simulator.zip"
+      - name: Upload simulator build
+        uses: actions/upload-artifact@v4
+        with:
+          name: SwoloApp-ios-simulator
+          path: ${{ runner.temp }}/SwoloApp-simulator.zip
+          retention-days: 14
+          if-no-files-found: error
+      - name: Launch in simulator
+        run: |
+          UDID="${{ steps.simulator.outputs.udid }}"
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" "$APP_PATH"
+          xcrun simctl launch "$UDID" com.swolo.app.debug
+          sleep 8
+          xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/SwoloApp-launch.png"
+      - name: Upload launch screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: SwoloApp-ios-simulator-launch
+          path: ${{ runner.temp }}/SwoloApp-launch.png
+          retention-days: 14
+          if-no-files-found: warn
+      - name: Upload Xcode log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: SwoloApp-ios-xcode-log
+          path: ${{ runner.temp }}/xcodebuild.log
+          retention-days: 14
+          if-no-files-found: warn

@@ -1,0 +1,14 @@
+packages:
+  - backend/api
+  - backend/realtime
+  - backend/workers
+  - backend/libs/*
+
+onlyBuiltDependencies:
+  - '@nestjs/core'
+  - '@swc/core'
+  - esbuild
+  - msgpackr-extract
+
+ignoredBuiltDependencies:
+  - sharp

@@ -1,0 +1,63 @@
+# Local configuration and secrets — never commit
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.pem
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.mobileprovision
+*.cer
+*.key
+
+# Runtime state
+.local/
+node_modules/
+.pnpm-store/
+dist/
+coverage/
+*.tsbuildinfo
+
+# Logs and process state
+*.log
+logs/
+run/
+.pids/
+
+# Backend test output
+test-results/
+junit.xml
+
+# iOS
+apps/ios/DerivedData/
+apps/ios/build/
+apps/ios/*.xcresult/
+apps/ios/**/*.xcuserstate
+apps/ios/**/xcuserdata/
+apps/ios/.swiftpm/
+apps/ios/Packages/**/.build/
+apps/ios/Packages/**/.swiftpm/
+
+# Android
+apps/android/.gradle/
+apps/android/local.properties
+apps/android/build/
+apps/android/**/build/
+apps/android/captures/
+apps/android/.idea/
+apps/android/*.iml
+apps/android/**/*.iml
+apps/android/app/release/
+apps/android/app/closedTest/
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+
+# Local Redis snapshot
+dump.rdb

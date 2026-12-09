@@ -1,0 +1,30 @@
+# Gitleaks configuration. Extends the default rules and only allow-lists
+# obviously fake values used in documentation and tests.
+[extend]
+useDefault = true
+
+[[rules]]
+id = "swolo-local-placeholder"
+description = "Placeholder secrets in committed examples must stay empty or obviously fake"
+regex = '''(?i)(JWT_SIGNING_KEY|STAFF_JWT_SIGNING_KEY|REFRESH_TOKEN_PEPPER)\s*=\s*(.{0,8})$'''
+entropy = 0
+secretGroup = 1
+keywords = ["JWT_SIGNING_KEY", "STAFF_JWT_SIGNING_KEY", "REFRESH_TOKEN_PEPPER"]
+
+[allowlist]
+description = "Documentation and test fixtures with explicit fake values"
+paths = [
+  '''docs/.*\.md''',
+  '''contracts/.*''',
+  '''testing/fixtures/.*''',
+  '''\.env\.example''',
+  '''backend/.*\.test\.ts''',
+  '''scripts/smoke-api\.mjs''',
+  '''scripts/smoke-worker\.mjs''',
+]
+regexes = [
+  '''(?i)example[-_ ]?(secret|token|key)''',
+  '''(?i)not[-_ ]?a[-_ ]?real''',
+  '''test-(member|staff|refresh)-[a-z0-9-]+''',
+  '''smoke-(member|staff|refresh)-[a-z0-9-]+''',
+]

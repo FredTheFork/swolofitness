@@ -1,0 +1,18 @@
+#include "Base.xcconfig"
+
+// Local development only. Simulator uses loopback; a developer-owned device
+// needs the LAN address or the closed-test tunnel, documented in README.md.
+SWOLO_CONFIGURATION = Debug
+APS_ENVIRONMENT = development
+PRODUCT_BUNDLE_IDENTIFIER = com.swolo.app.debug
+API_BASE_URL = http:/$()/localhost:3000
+REALTIME_URL = ws:/$()/localhost:3001
+MAP_STYLE_URL = /v1/map/style.json
+
+SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG SWOLO_DEBUG
+SWIFT_OPTIMIZATION_LEVEL = -Onone
+SWIFT_COMPILATION_MODE = incremental
+GCC_OPTIMIZATION_LEVEL = 0
+ONLY_ACTIVE_ARCH = YES
+ENABLE_TESTABILITY = YES
+DEBUG_INFORMATION_FORMAT = dwarf

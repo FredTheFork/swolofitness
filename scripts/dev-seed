@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=lib/common.sh
+source "$SCRIPT_DIR/lib/common.sh"
+
+[[ -f "$ENV_FILE" ]] || die ".env.local is missing; run ./scripts/dev-up"
+load_env
+ensure_runtime_dirs
+
+if [[ ! -f "$ROOT/testing/fixtures/maps/style.json" ]]; then
+  die "testing/fixtures/maps/style.json is missing"
+fi
+mkdir -p "$LOCAL_MAP_FIXTURES"
+cp -f "$ROOT/testing/fixtures/maps/style.json" "$LOCAL_MAP_FIXTURES/style.json"
+cp -f "$ROOT/testing/fixtures/maps/LICENSE" "$LOCAL_MAP_FIXTURES/LICENSE"
+log "copied licence-clean MapLibre fixtures to ${LOCAL_MAP_FIXTURES#"$ROOT"/}"
+
+# Domain seed data starts with the schema that owns it (Phase 3 taxonomy, then
+# Phase 4 accounts). Creating placeholder users or venues now would violate R1.
+log "domain seed data: none yet (Phase 3/4 own taxonomy, venues and test accounts)"

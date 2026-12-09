@@ -1,0 +1,17 @@
+#include "Base.xcconfig"
+
+// Environment B. Replace both *.invalid placeholders with the current
+// Cloudflare Quick Tunnel URLs printed by ./scripts/dev-tunnel; never commit a
+// live tunnel hostname. iOS remote testers wait for TestFlight at 18B.
+SWOLO_CONFIGURATION = ClosedTest
+APS_ENVIRONMENT = development
+PRODUCT_BUNDLE_IDENTIFIER = com.swolo.app.closedtest
+API_BASE_URL = https:/$()/api.closedtest.invalid
+REALTIME_URL = wss:/$()/realtime.closedtest.invalid
+MAP_STYLE_URL = /v1/map/style.json
+
+SWIFT_ACTIVE_COMPILATION_CONDITIONS = SWOLO_CLOSED_TEST
+SWIFT_OPTIMIZATION_LEVEL = -Onone
+SWIFT_COMPILATION_MODE = incremental
+ONLY_ACTIVE_ARCH = YES
+DEBUG_INFORMATION_FORMAT = dwarf

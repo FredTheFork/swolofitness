@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <!--
+      Enabled when the App ID has the Push Notifications capability and the
+      provisioning profile includes it. Debug and closed test use the APNs
+      sandbox; release uses production. No associated domain is required:
+      notification routing uses the authenticated swolo:// in-app scheme.
+    -->
+    <key>aps-environment</key>
+    <string>$(APS_ENVIRONMENT)</string>
+</dict>
+</plist>

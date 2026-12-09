@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=lib/common.sh
+source "$SCRIPT_DIR/lib/common.sh"
+
+if [[ "${1:-}" != "--yes" ]]; then
+  printf 'This deletes local PostgreSQL/Redis volumes, media and map fixtures.\n'
+  printf 'Type "reset" to continue: '
+  read -r answer
+  [[ "$answer" == "reset" ]] || die "reset cancelled"
+fi
+
+"$SCRIPT_DIR/dev-down"
+if [[ -f "$ENV_FILE" ]] && have_docker; then
+  load_env
+  compose down -v
+fi
+rm -rf "$ROOT/.local/media" "$ROOT/.local/map-fixtures" "$RUN_DIR"
+mkdir -p "$ROOT/.local/media" "$ROOT/.local/map-fixtures"
+
+"$SCRIPT_DIR/dev-up"
+"$SCRIPT_DIR/dev-seed"
+log "local stack reset complete"

@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Workspace
+   version = "1.0">
+   <FileRef
+      location = "group:SwoloApp/SwoloApp.xcodeproj">
+   </FileRef>
+   <FileRef
+      location = "group:Packages/SwoloCore">
+   </FileRef>
+   <FileRef
+      location = "group:Packages/SwoloAPI">
+   </FileRef>
+   <FileRef
+      location = "group:Packages/SwoloContracts">
+   </FileRef>
+   <FileRef
+      location = "group:Packages/SwoloNetworking">
+   </FileRef>
+   <FileRef
+      location = "group:Packages/SwoloPersistence">
+   </FileRef>
+   <FileRef
+      location = "group:Packages/SwoloPlatform">
+   </FileRef>
+   <FileRef
+      location = "group:Packages/SwoloSession">
+   </FileRef>
+   <FileRef
+      location = "group:Packages/SwoloUI">
+   </FileRef>
+   <FileRef
+      location = "group:Packages/SwoloTestSupport">
+   </FileRef>
+   <FileRef
+      location = "group:Packages/FeatureAuth">
+   </FileRef>
+   <FileRef
+      location = "group:Packages/FeatureOnboarding">
+   </FileRef>
+   <FileRef
+      location = "group:Packages/FeatureFeed">
+   </FileRef>
+   <FileRef
+      location = "group:Packages/FeatureDiscover">
+   </FileRef>
+   <FileRef
+      location = "group:Packages/FeatureVenues">
+   </FileRef>
+   <FileRef
+      location = "group:Packages/FeatureCommunities">
+   </FileRef>
+   <FileRef
+      location = "group:Packages/FeatureEvents">
+   </FileRef>
+   <FileRef
+      location = "group:Packages/FeatureMessages">
+   </FileRef>
+   <FileRef
+      location = "group:Packages/FeatureCheckIns">
+   </FileRef>
+   <FileRef
+      location = "group:Packages/FeatureMoments">
+   </FileRef>
+   <FileRef
+      location = "group:Packages/FeatureProfile">
+   </FileRef>
+   <FileRef
+      location = "group:Packages/FeatureTrainers">
+   </FileRef>
+   <FileRef
+      location = "group:Packages/FeatureSafety">
+   </FileRef>
+   <FileRef
+      location = "group:Packages/FeatureSettings">
+   </FileRef>
+</Workspace>

@@ -1,0 +1,36 @@
+# Gradle
+.gradle/
+.kotlin/
+build/
+**/build/
+local.properties
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Android Studio / IntelliJ
+.idea/
+*.iml
+*.ipr
+*.iws
+.navigation/
+
+# Signing material and secrets (never commit)
+*.jks
+*.keystore
+keystore.properties
+google-services.json
+secrets.properties
+
+# Outputs
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+output-metadata.json
+
+# Test and lint reports
+reports/
+test-results/
+lint-results*

@@ -1,0 +1,54 @@
+{
+  "version": 8,
+  "name": "SWOLO local fixture",
+  "metadata": {
+    "swolo:fixture": true,
+    "swolo:licence": "CC0-1.0",
+    "swolo:note": "Synthetic city points for local development only. Not a basemap."
+  },
+  "center": [-2.2, 53.0],
+  "zoom": 5,
+  "sources": {
+    "swolo-cities": {
+      "type": "geojson",
+      "data": {
+        "type": "FeatureCollection",
+        "features": [
+          {
+            "type": "Feature",
+            "properties": { "name": "London" },
+            "geometry": { "type": "Point", "coordinates": [-0.1276, 51.5072] }
+          },
+          {
+            "type": "Feature",
+            "properties": { "name": "Manchester" },
+            "geometry": { "type": "Point", "coordinates": [-2.2426, 53.4808] }
+          },
+          {
+            "type": "Feature",
+            "properties": { "name": "Birmingham" },
+            "geometry": { "type": "Point", "coordinates": [-1.8904, 52.4862] }
+          }
+        ]
+      }
+    }
+  },
+  "layers": [
+    {
+      "id": "background",
+      "type": "background",
+      "paint": { "background-color": "#f4f5f2" }
+    },
+    {
+      "id": "cities",
+      "type": "circle",
+      "source": "swolo-cities",
+      "paint": {
+        "circle-radius": 6,
+        "circle-color": "#1f6f5c",
+        "circle-stroke-width": 1,
+        "circle-stroke-color": "#ffffff"
+      }
+    }
+  ]
+}

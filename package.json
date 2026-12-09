@@ -1,0 +1,41 @@
+{
+  "name": "swolo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "SWOLO — native iOS and Android clients with one shared backend",
+  "license": "UNLICENSED",
+  "packageManager": "pnpm@10.15.0",
+  "engines": {
+    "node": ">=24.0.0 <25",
+    "pnpm": ">=10.15.0"
+  },
+  "scripts": {
+    "build:platform": "corepack pnpm --filter @swolo/platform build",
+    "build": "corepack pnpm build:platform && corepack pnpm --filter @swolo/api --filter @swolo/realtime --filter @swolo/workers run build",
+    "typecheck": "corepack pnpm -r --if-present run typecheck",
+    "test": "corepack pnpm build:platform && corepack pnpm -r --if-present run test",
+    "lint": "eslint backend --max-warnings=0",
+    "check:contracts": "node scripts/check-contracts.mjs",
+    "check:architecture": "node scripts/check-architecture.mjs",
+    "check:docs": "node scripts/check-docs.mjs",
+    "smoke:api": "node scripts/smoke-api.mjs",
+    "smoke:api:dist": "node scripts/smoke-api.mjs --built",
+    "smoke:worker": "node scripts/smoke-worker.mjs",
+    "check": "corepack pnpm typecheck && corepack pnpm test && corepack pnpm lint && corepack pnpm check:contracts && corepack pnpm check:architecture && corepack pnpm check:docs && corepack pnpm build && corepack pnpm smoke:api && corepack pnpm smoke:api:dist && corepack pnpm smoke:worker",
+    "dev:api": "corepack pnpm --filter @swolo/api dev",
+    "dev:realtime": "corepack pnpm --filter @swolo/realtime dev",
+    "dev:worker": "corepack pnpm --filter @swolo/workers dev",
+    "db:migrate": "corepack pnpm --filter @swolo/platform db:migrate"
+  },
+  "devDependencies": {
+    "@apidevtools/swagger-parser": "12.0.0",
+    "@eslint/js": "9.35.0",
+    "ajv": "8.17.1",
+    "ajv-formats": "3.0.1",
+    "eslint": "9.35.0",
+    "globals": "16.3.0",
+    "typescript": "5.9.2",
+    "typescript-eslint": "8.42.0",
+    "yaml": "2.8.1"
+  }
+}

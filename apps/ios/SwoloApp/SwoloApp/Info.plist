@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>en</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLName</key>
+			<string>com.swolo.app.auth</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>swolo</string>
+			</array>
+		</dict>
+	</array>
+	<key>CFBundleDisplayName</key>
+	<string>SWOLO</string>
+	<key>CFBundleExecutable</key>
+	<string>$(EXECUTABLE_NAME)</string>
+	<key>CFBundleIdentifier</key>
+	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleName</key>
+	<string>$(PRODUCT_NAME)</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>$(MARKETING_VERSION)</string>
+	<key>CFBundleVersion</key>
+	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>LSRequiresIPhoneOS</key>
+	<true/>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
+	<key>NSCameraUsageDescription</key>
+	<string>SWOLO uses the camera only when you choose to capture a photo or a Moment.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>SWOLO connects to a development server on your local network in development builds.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>SWOLO uses your location while you use the app to find nearby venues and activities. You can search manually without it.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>SWOLO uses the microphone only when you record a video with sound.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>SWOLO saves photos to your library only when you choose to save them.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>SWOLO lets you choose photos to share and only accesses the items you select.</string>
+	<key>SwoloAPIBaseURL</key>
+	<string>$(API_BASE_URL)</string>
+	<key>SwoloConfiguration</key>
+	<string>$(SWOLO_CONFIGURATION)</string>
+	<key>SwoloMapStyleURL</key>
+	<string>$(MAP_STYLE_URL)</string>
+	<key>SwoloRealtimeURL</key>
+	<string>$(REALTIME_URL)</string>
+	<key>UIApplicationSceneManifest</key>
+	<dict>
+		<key>UIApplicationSupportsMultipleScenes</key>
+		<false/>
+	</dict>
+	<key>UIApplicationSupportsIndirectInputEvents</key>
+	<true/>
+	<key>UILaunchScreen</key>
+	<dict/>
+	<key>UISupportedInterfaceOrientations</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+	</array>
+	<key>UISupportedInterfaceOrientations~ipad</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+		<string>UIInterfaceOrientationPortraitUpsideDown</string>
+		<string>UIInterfaceOrientationLandscapeLeft</string>
+		<string>UIInterfaceOrientationLandscapeRight</string>
+	</array>
+</dict>
+</plist>

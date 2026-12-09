@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=lib/common.sh
+source "$SCRIPT_DIR/lib/common.sh"
+
+load_env
+failures=0
+
+check_url() {
+  local label="$1" url="$2"
+  if curl -fsS --max-time 3 "$url" >/dev/null 2>&1; then
+    log "ok      $label"
+  else
+    warn "FAILED  $label ($url)"
+    failures=$((failures + 1))
+  fi
+}
+
+check_url "api member health" "http://127.0.0.1:${API_PORT}/health/ready"
+check_url "api admin health" "http://127.0.0.1:${ADMIN_PORT}/health/ready"
+check_url "realtime health" "http://127.0.0.1:${REALTIME_PORT}/health/ready"
+check_url "mailpit" "http://127.0.0.1:8025/api/v1/info"
+
+if have_docker; then
+  if compose exec -T postgres pg_isready -U "${POSTGRES_USER:-swolo}" -d "${POSTGRES_DB:-swolo}" >/dev/null 2>&1; then
+    log "ok      postgres"
+  else
+    warn "FAILED  postgres"
+    failures=$((failures + 1))
+  fi
+  if compose exec -T redis redis-cli ping 2>/dev/null | grep -q PONG; then
+    log "ok      redis"
+  else
+    warn "FAILED  redis"
+    failures=$((failures + 1))
+  fi
+  if compose exec -T redis redis-cli EXISTS "swolo:${APP_ENV}:worker:heartbeat" 2>/dev/null | grep -q '^1$'; then
+    log "ok      worker heartbeat"
+  else
+    warn "FAILED  worker heartbeat"
+    failures=$((failures + 1))
+  fi
+else
+  warn "FAILED  Docker unavailable; cannot probe postgres, redis or worker"
+  failures=$((failures + 1))
+fi
+
+if status_is "http://127.0.0.1:${API_PORT}/v1/admin/reports" "404"; then
+  log "ok      admin routes absent from the member listener"
+else
+  warn "FAILED  admin routes are reachable on the member listener"
+  failures=$((failures + 1))
+fi
+
+if (( failures > 0 )); then
+  die "$failures health check(s) failed"
+fi
+log "all local health checks passed"

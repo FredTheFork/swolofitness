@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=lib/common.sh
+source "$SCRIPT_DIR/lib/common.sh"
+
+ensure_runtime_dirs
+tail_pid=""
+if compgen -G "$LOG_DIR/*.log" >/dev/null; then
+  tail -n 40 -F "$LOG_DIR"/*.log &
+  tail_pid="$!"
+  trap '[[ -n "$tail_pid" ]] && kill "$tail_pid" 2>/dev/null || true' EXIT INT TERM
+fi
+
+if [[ -f "$ENV_FILE" ]] && have_docker; then
+  load_env
+  compose logs --tail 40 -f
+else
+  warn "Docker unavailable; showing application logs only"
+  [[ -n "$tail_pid" ]] && wait "$tail_pid"
+fi

@@ -1,0 +1,67 @@
+name: backend
+
+on:
+  push:
+    branches: [main]
+    paths: ['backend/**', 'contracts/**', 'scripts/**', 'testing/**', 'docs/**', 'README.md', 'AGENTS.md', 'docker-compose.yml', 'package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', '.github/workflows/backend.yml']
+  pull_request:
+    paths: ['backend/**', 'contracts/**', 'scripts/**', 'testing/**', 'docs/**', 'README.md', 'AGENTS.md', 'docker-compose.yml', 'package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', '.github/workflows/backend.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backend-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Typecheck, tests, contracts and builds
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Enable pnpm before setup-node caches it
+        run: corepack enable && corepack prepare pnpm@10.15.0 --activate
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm lint
+      - run: pnpm check:contracts
+      - run: pnpm check:architecture
+      - run: pnpm check:docs
+      - run: pnpm build
+      - run: pnpm smoke:api
+      - run: pnpm smoke:api:dist
+      - run: pnpm smoke:worker
+
+  local-stack:
+    name: Local stack, migrations and real readiness
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Enable pnpm before setup-node caches it
+        run: corepack enable && corepack prepare pnpm@10.15.0 --activate
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Start the zero-cost stack
+        run: ./scripts/dev-up
+      - name: Prove health and listener separation
+        run: ./scripts/dev-health
+      - name: Run real database integration tests
+        run: |
+          set -a
+          source .env.local
+          set +a
+          RUN_INTEGRATION=1 pnpm --filter @swolo/api test:integration
+      - name: Stop the stack
+        if: always()
+        run: ./scripts/dev-down

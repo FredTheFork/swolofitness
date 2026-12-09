@@ -1,0 +1,17 @@
+#include "Base.xcconfig"
+
+// Production is not activated until 18C. The .invalid hosts are deliberately
+// unresolvable placeholders; replace them only after the owner approves the
+// domain, AWS and Apple activation. Release refuses plaintext HTTP/WS at runtime.
+SWOLO_CONFIGURATION = Release
+APS_ENVIRONMENT = production
+PRODUCT_BUNDLE_IDENTIFIER = com.swolo.app
+API_BASE_URL = https:/$()/api.swolo.invalid
+REALTIME_URL = wss:/$()/realtime.swolo.invalid
+MAP_STYLE_URL = https:/$()/tiles.swolo.invalid/style.json
+
+SWIFT_OPTIMIZATION_LEVEL = -O
+SWIFT_COMPILATION_MODE = wholemodule
+DEBUG_INFORMATION_FORMAT = dwarf-with-dsym
+VALIDATE_PRODUCT = YES
+ENABLE_NS_ASSERTIONS = NO
