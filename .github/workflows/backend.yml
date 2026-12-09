@@ -62,6 +62,18 @@ jobs:
           source .env.local
           set +a
           RUN_INTEGRATION=1 pnpm --filter @swolo/api test:integration
+      - name: Report stack failure
+        if: failure()
+        run: |
+          docker compose --env-file .env.local ps -a || true
+          for f in .local/logs/*.log; do
+            [ -f "$f" ] || continue
+            echo "Log: $f"
+            grep -iE 'error|fail|fatal|missing|denied|exception' "$f" | tail -8 | while IFS= read -r line; do
+              line="${line//'%'/'%25'}"
+              echo "::error title=${f##*/}::$line"
+            done
+          done
       - name: Stop the stack
         if: always()
         run: ./scripts/dev-down
