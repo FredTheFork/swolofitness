@@ -41,6 +41,14 @@ private final class FakeAPI: SessionAPI, @unchecked Sendable {
 
     let userID = UUID(uuidString: "11111111-1111-7111-8111-111111111111")!
 
+    /// `NSLock.lock()` is unavailable from an async context, so every test
+    /// mutation goes through this synchronous helper.
+    private func withState<T>(_ body: () -> T) -> T {
+        lock.lock()
+        defer { lock.unlock() }
+        return body()
+    }
+
     private func tokens(refresh: String = "refresh-1") -> AuthTokens {
         AuthTokens(
             accessToken: Self.jwt(userID: userID),
@@ -60,27 +68,24 @@ private final class FakeAPI: SessionAPI, @unchecked Sendable {
     }
 
     func refresh(refreshToken: String, deviceID: UUID) async throws -> AuthTokens {
-        lock.lock()
-        refreshCalls += 1
-        let count = refreshCalls
-        let fail = failRefresh
-        lock.unlock()
+        let (count, fail) = withState { () -> (Int, Bool) in
+            refreshCalls += 1
+            return (refreshCalls, failRefresh)
+        }
         if fail { throw SessionHTTPError(status: 401, code: "invalid_credentials") }
         return tokens(refresh: "refresh-\(count + 1)")
     }
 
     func logout(accessToken: String) async throws {
-        lock.lock()
-        logoutCalls += 1
-        let fail = failLogout
-        lock.unlock()
+        let fail = withState { () -> Bool in
+            logoutCalls += 1
+            return failLogout
+        }
         if fail { throw SessionHTTPError(status: 500, code: "internal_error") }
     }
 
     func verifyEmail(token: String) async throws -> VerifyEmailResult {
-        lock.lock()
-        verifyCalls += 1
-        lock.unlock()
+        withState { verifyCalls += 1 }
         return VerifyEmailResult(verified: true, emailChanged: false)
     }
 
