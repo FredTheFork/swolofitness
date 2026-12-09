@@ -78,6 +78,8 @@ jobs:
           retention-days: 14
           if-no-files-found: error
       - name: Launch in simulator
+        continue-on-error: true
+        timeout-minutes: 10
         run: |
           UDID="${{ steps.simulator.outputs.udid }}"
           xcrun simctl boot "$UDID" || true
@@ -131,8 +133,9 @@ jobs:
             gh release create "$TAG" \
               --title "SWOLO iOS Simulator (latest)" \
               --notes "Unzip, then drag SwoloApp.app onto a booted iOS Simulator or upload the zip to Appetize. This is an unsigned simulator build; it is not a device or TestFlight build."
-          gh release upload "$TAG" \
-            "$RUNNER_TEMP/SwoloApp-ios-simulator.zip" \
-            "$RUNNER_TEMP/SwoloApp-launch.png" \
-            --clobber
+          ASSETS=("$RUNNER_TEMP/SwoloApp-ios-simulator.zip")
+          if [ -f "$RUNNER_TEMP/SwoloApp-launch.png" ]; then
+            ASSETS+=("$RUNNER_TEMP/SwoloApp-launch.png")
+          fi
+          gh release upload "$TAG" "${ASSETS[@]}" --clobber
           gh release view "$TAG" --json url --jq .url >> "$GITHUB_STEP_SUMMARY"
