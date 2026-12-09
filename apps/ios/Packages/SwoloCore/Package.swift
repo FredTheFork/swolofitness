@@ -3,7 +3,7 @@ import PackageDescription
 
 let package = Package(
     name: "SwoloCore",
-    platforms: [.iOS(.v17)],
+    platforms: [.iOS(.v17), .macOS(.v13)],
     products: [
         .library(name: "SwoloCore", targets: ["SwoloCore"])
     ],
