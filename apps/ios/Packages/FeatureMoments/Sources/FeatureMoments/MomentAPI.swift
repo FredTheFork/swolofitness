@@ -297,7 +297,7 @@ public struct MomentAPI: Sendable {
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         }
         let (data, response) = try await transport.data(for: request)
-        guard response.httpStatusCode.isSuccess else {
+        guard response.isSuccess else {
             let problem = try? decoder.decode(MomentProblem.self, from: data)
             throw MomentAPIError.http(status: response.httpStatusCode, detail: problem?.detail)
         }
