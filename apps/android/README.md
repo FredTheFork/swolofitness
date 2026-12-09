@@ -153,4 +153,4 @@ The following require a human workstation/device and are **not** claimed as pass
 - Signed `closedTest`/`release` installation and upgrade behaviour.
 - 16 KB native page-size compatibility runtime check (no third-party native SDKs
   are present yet; re-check before adding FCM/CameraX/MapLibre and at submission).
-- CI execution of the Android workflow.
+- The Android workflow now passes in GitHub Actions; its device-only checks above still need a runner with an emulator or a physical device.

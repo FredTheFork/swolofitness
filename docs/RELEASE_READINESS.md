@@ -83,7 +83,9 @@ This does not close any Phase 18 criterion requiring an external account, signed
 | Permission strings | Camera/mic/photos/location/local network truthful and specific | Present in `Info.plist`; review against shipped build | iOS | Code complete — unverified |
 | ATS | No development exception widening production policy | `NSAllowsLocalNetworking` present; review | iOS | Needs review |
 | Release smoke | Auth/search/events/messaging/media on production hosts | Not run | iOS | Blocked |
-| Simulator build/tests | Clean resolve, build and tests pass | Not run | iOS | Blocked |
+| Simulator build | Clean resolve and build | **Pass in hosted CI** | iOS | Verified |
+| Simulator launch | Install and launch the packaged app | **Pass in hosted CI** | iOS | Verified |
+| iOS tests | XCTest targets pass | Not run | iOS | Blocked |
 | Physical device | Permissions, camera, dual-camera fallback, push, lifecycle | Not run | iOS + Owner | Requires device |
 | Archive/TestFlight | Signed archive validates, uploads, installs, passes review script | Not created | iOS + Owner | Requires external credentials |
 | Privacy answers | Nutrition label matches manifest/SDKs/actual collection | Draft only | Owner + iOS | Requires legal review |

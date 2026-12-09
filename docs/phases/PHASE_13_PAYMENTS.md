@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Implemented — backend locally verified; Android compiled; iOS written but unbuilt |
+| Status | Implemented — backend locally verified; Android compiled; iOS simulator build/launch verified; device unrun |
 | Date | 2026-12-08 |
 | Migrations | `0019`–`0022`; existing `0005` payment tables |
 | Contract | Payment, product, subscription, payout and store-verification paths |

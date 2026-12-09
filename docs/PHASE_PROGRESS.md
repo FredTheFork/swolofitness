@@ -32,7 +32,7 @@ If this file disagrees with any other file, **this file is right about status** 
 | 14 | Notifications, search, personalisation | **Implemented — backend verified; clients compiled; iOS simulator launch verified; device unrun** | APNs/FCM adapters, preferences/quiet hours, delivery logs, deep links, PostgreSQL FTS/PostGIS search, personal discovery; no provider credentials or device delivery yet | §14 below |
 | 15 | Trust, safety, moderation, administration | **Implemented — backend verified; admin API tested; clients unrun** | Reporting, blocking, screening, cases/decisions/enforcement/appeals, audited staff API, privacy requests, trusted contacts and safety share; no staff web console by design | §15 below |
 | 16 | Internationalisation, accessibility, platform completeness | **Implemented in source — iOS simulator build/launch verified in CI; device unrun; no device accessibility pass** | Locale formatting, IANA timezones/DST, RTL-ready native components, dynamic type, labels, lifecycle and permission handling; device verification outstanding | §16 below |
-| 17 | QA, security, performance, load | **Evidence produced — scope-limited** | 68/68 integration, 29 unit, lint/typecheck/contracts/architecture/docs pass; local load to 100 concurrent; no iOS run, devices, penetration test or production-scale load | §17 below |
+| 17 | QA, security, performance, load | **Evidence produced — scope-limited** | 68/68 integration, 29 unit, lint/typecheck/contracts/architecture/docs pass; local load to 100 concurrent; iOS simulator build/launch pass, but no iOS XCTest, devices, penetration test or production-scale load | §17 below |
 | 18A | Free pre-release validation | **Prepared — blocked externally** | Release checklists, privacy manifest, store-policy audit, reviewer plan and support site exist; iOS archive, signed AAB and live support/privacy URLs require external accounts/values | §18 below |
 | 18B | Paid distribution activation (deferred) | Not started — requires explicit spend approval | — | — |
 | 18C | Production infrastructure activation (deferred) | Not started — requires explicit spend approval | — | — |
@@ -252,7 +252,7 @@ At Phase 1.5 close, no application code existed and no Docker stack, Xcode proje
 **Implemented — verification incomplete; not accepted.** Full record:
 [`phases/PHASE_02_REPOSITORY_AND_LOCAL_ENV.md`](phases/PHASE_02_REPOSITORY_AND_LOCAL_ENV.md).
 
-A 2026-12-07 session ran the runtime path end to end on native services (PostgreSQL 18.7 with PostGIS, and Redis 7.4.2) because no Docker runtime exists in this workspace. That closed the migration, integration-suite, worker, realtime, readiness-recovery and Android-toolchain gaps. iOS compilation, the Compose orchestration itself and GitHub Actions execution remain unrun.
+A 2026-12-07 session ran the runtime path end to end on native services (PostgreSQL 18.7 with PostGIS, and Redis 7.4.2) because no Docker runtime exists in this workspace. That closed the migration, integration-suite, worker, realtime, readiness-recovery and Android-toolchain gaps. The iOS simulator build, simulator launch and all four GitHub Actions workflows now pass. iOS XCTest, the Compose orchestration itself and Android device runs remain unrun.
 
 ### 5.2 Delivered and verified
 
@@ -273,7 +273,7 @@ A 2026-12-07 session ran the runtime path end to end on native services (Postgre
 | Live process behaviour | Completed and locally verified | `/v1/config` rewrote the realtime host to `10.0.2.2`; readiness returned 503 with Redis stopped and 200 again after restart; zero pooled database connections remained after SIGTERM |
 | Redis reconnect defect | Fixed and locally verified | `Cache` stopped reconnecting after the first disconnect, so a restarted Redis left the API permanently unready. Bounded retry added with tests for the configured strategy and the `wait`/`end` reconnect path; recovery verified live |
 | Contract/docs/architecture checks | Completed and locally verified | 138/168/74; valid WS schema; boundary check; relative links; real-process smoke on source and built API |
-| No secrets in the working tree | Completed and locally verified | `.env.local` generated at mode 600 and gitignored; no keys/certificates; Gitleaks configuration. Nothing is committed yet (KI-21) |
+| No secrets in the working tree | Completed and locally verified | `.env.local` generated at mode 600 and gitignored; no keys or certificates; Gitleaks configuration; secret scan passes in CI |
 
 ### 5.3 Not verified — Phase 2 gate blockers
 
@@ -326,7 +326,7 @@ path.
 
 ### 6.3 Not verified
 
-iOS build/tests, Android instrumentation, Docker Compose, GitHub Actions and a production-shaped restore/backup drill were not run. No load, penetration or production deployment test exists. The API was not exercised through the native clients.
+iOS XCTest, Android instrumentation, Docker Compose and a production-shaped restore/backup drill were not run. The iOS simulator build, launch and GitHub Actions now pass. No load, penetration or production deployment test exists. The API was not exercised through the native clients.
 
 ---
 
@@ -347,7 +347,7 @@ iOS build/tests, Android instrumentation, Docker Compose, GitHub Actions and a p
 | Working profile editing | **Met** | Profile, username, activities, training preferences, availability, favourites and privacy endpoints tested |
 | Correct profile privacy | **Partially met** | Profile visibility and blocking are enforced and tested; discovery and matching consume discoverability, visibility, mute and matching opt-out. Messaging and presence privacy settings are stored for their later-phase consumers |
 | Working account deletion | **Met** | Immediate and scheduled in-app deletion, external Google Play request/confirm, tombstone checks and dependent-row removal tested |
-| Consistent iOS and Android behaviour | **Implemented, not device-verified** | Both apps use the same API and cover the same Phase 4 flows. Android compiles and its session tests pass; iOS code is linked but cannot be compiled here. Neither app has been exercised on a device or simulator. |
+| Consistent iOS and Android behaviour | **Implemented, not device-verified** | Both apps use the same API and cover the same Phase 4 flows. Android compiles and its session tests pass; iOS compiles and launches in hosted CI. Neither app has been exercised on a physical device. |
 | No reliance on local mock accounts | **Met** | Auth endpoints use PostgreSQL and Redis; test fakes exist only in test code; no local account provider is selectable |
 | 18+ age gate / DOB never exposed | **Met** | Registration requires DOB and rejects under-18; account/profile responses omit DOB; deletion clears it |
 | Social login | **Implemented but blocked** | Apple/Google token verification is implemented; without owner-provided client IDs the endpoints return `503 provider_not_configured` |
@@ -355,9 +355,9 @@ iOS build/tests, Android instrumentation, Docker Compose, GitHub Actions and a p
 
 ### 7.3 Not verified / gaps
 
-- Native screens exist for login, registration, verification, recovery, onboarding, profile/privacy editing, sessions, export, consent withdrawal, deactivation and deletion. Android is compiled; iOS cannot be built here. No device-run acceptance pass has happened. Profile-photo upload now uses the real media ticket/complete API on both clients, availability-window editing is present, and onboarding can search venues and save a preferred facility.
+- Native screens exist for login, registration, verification, recovery, onboarding, profile/privacy editing, sessions, export, consent withdrawal, deactivation and deletion. Android compiles; iOS compiles and launches in hosted CI. No device-run acceptance pass has happened. Profile-photo upload now uses the real media ticket/complete API on both clients, availability-window editing is present, and onboarding can search venues and save a preferred facility.
 - Apple/Google live sign-in cannot be tested without native client IDs and provider configuration; no provider token is accepted without verification.
-- iOS build, unit tests and Keychain behaviour are unrun (no macOS/Xcode).
+- iOS XCTest and Keychain behaviour are unrun; the app itself compiles and launches in hosted CI.
 - Android instrumented tests and device launch are unrun (no emulator/device).
 - Push notification delivery, email deliverability, MFA and staff account management belong to later phases.
 - Legal review of the 18+ self-declaration, retention periods and the privacy policy is still required before launch.
@@ -368,7 +368,7 @@ iOS build/tests, Android instrumentation, Docker Compose, GitHub Actions and a p
 
 ### 8.1 Status
 
-**Implemented — backend locally verified; Android compiled; iOS written but unbuilt.** The database now stores the 14-category venue taxonomy, claims and managers, duplicate merges, venue/club associations, announcements and coarse profile areas. PostGIS search, radius and filtering are exercised end to end. Both native apps implement map, search (including manual text without location permission), filters, detail, favourites with visibility, claims and reports. iOS has no compiler on this host.
+**Implemented — backend locally verified; Android compiled; iOS simulator build/launch verified; device unrun.** The database now stores the 14-category venue taxonomy, claims and managers, duplicate merges, venue/club associations, announcements and coarse profile areas. PostGIS search, radius and filtering are exercised end to end. Both native apps implement map, search (including manual text without location permission), filters, detail, favourites with visibility, claims and reports. iOS compiles and launches in hosted CI.
 
 ### 8.2 Acceptance criteria
 
@@ -383,7 +383,7 @@ iOS build/tests, Android instrumentation, Docker Compose, GitHub Actions and a p
 | Foreground-only location and manual fallback | **Met** | One foreground fix; no background service/tracking; map search works with no permission through text/city; device coordinate never returned by venue/search APIs |
 | Coarse user location | **Met** | `profile_location` stores a deliberately rounded point or a town with no point; API exposes distance bands, never coordinates |
 | Venue community | **Met** | Clubs, trainers, events, announcements, consented public check-ins and posts load in detail; both apps show announcements/events/clubs and an approved manager can publish an announcement from venue detail |
-| Consistent both platforms | **Implemented, not device-verified** | Both use the same OpenAPI endpoints and models; Android compiles; iOS cannot be compiled here |
+| Consistent both platforms | **Implemented, not device-verified** | Both use the same OpenAPI endpoints and models; Android compiles; iOS compiles and launches in hosted CI |
 
 ### 8.3 Not verified / gaps
 
@@ -399,7 +399,7 @@ iOS build/tests, Android instrumentation, Docker Compose, GitHub Actions and a p
 
 ### 9.1 Status
 
-**Implemented — backend locally verified; Android compiled; iOS written but unbuilt.** The server stores real preferences, availability, routine signals and versioned recommendation records, and computes every score server-side from owner-loaded data. Native apps expose privacy, routine, discoverability, people search, explained recommendations, partner search/invitations and group suggestions.
+**Implemented — backend locally verified; Android compiled; iOS simulator build/launch verified; device unrun.** The server stores real preferences, availability, routine signals and versioned recommendation records, and computes every score server-side from owner-loaded data. Native apps expose privacy, routine, discoverability, people search, explained recommendations, partner search/invitations and group suggestions.
 
 ### 9.2 Acceptance criteria
 
@@ -429,7 +429,7 @@ iOS build/tests, Android instrumentation, Docker Compose, GitHub Actions and a p
 
 ### 10.1 Status
 
-**Implemented — backend locally verified; Android compiled; iOS written but unbuilt.** Migration `0016_communities_events.sql` aligns the existing Phase 7/8 tables with the contract, and the new `CommunitiesModule` implements club lifecycle, all four privacy modes, the seven club roles, per-club configurable permissions, channel visibility, community posts/comments/reactions, crews, milestones and newcomer support over real PostgreSQL. Both native clients have club, crew, channel, feed and membership surfaces; Android compiles, iOS cannot be compiled on this Linux host.
+**Implemented — backend locally verified; Android compiled; iOS simulator build/launch verified; device unrun.** Migration `0016_communities_events.sql` aligns the existing Phase 7/8 tables with the contract, and the new `CommunitiesModule` implements club lifecycle, all four privacy modes, the seven club roles, per-club configurable permissions, channel visibility, community posts/comments/reactions, crews, milestones and newcomer support over real PostgreSQL. Both native clients have club, crew, channel, feed and membership surfaces; Android compiles, iOS compiles and launches in hosted CI.
 
 ### 10.2 Acceptance criteria
 
@@ -458,7 +458,7 @@ iOS build/tests, Android instrumentation, Docker Compose, GitHub Actions and a p
 
 ### 11.1 Status
 
-**Implemented — backend locally verified; Android compiled; iOS written but unbuilt.** `EventsModule` implements discovery, activity fields, one-off and recurring creation, series editing/cancellation, RSVP/join-request/waitlist, capacity enforcement, attendance confirmation and recording, recap, albums, feedback, change history, reports, invitations, participant visibility and suggestions.
+**Implemented — backend locally verified; Android compiled; iOS simulator build/launch verified; device unrun.** `EventsModule` implements discovery, activity fields, one-off and recurring creation, series editing/cancellation, RSVP/join-request/waitlist, capacity enforcement, attendance confirmation and recording, recap, albums, feedback, change history, reports, invitations, participant visibility and suggestions.
 
 ### 11.2 Acceptance criteria
 
@@ -489,7 +489,7 @@ iOS build/tests, Android instrumentation, Docker Compose, GitHub Actions and a p
 
 ### 12.1 Status
 
-**Implemented — backend locally verified; Android compiled; iOS written but unbuilt.** Migration `0017_social_communication.sql` extends the existing messaging/content/check-in/Moment schema and `0018_post_media_only.sql` permits media-only posts. The API implements conversation creation, message requests and acceptance, direct/group/club/crew/event/trainer/organiser conversations, group roles/invites/removal/leave/archive/mute, idempotent sending, replies, reactions, edits, tombstones, read/delivered state, unread counts, attachments, reporting/blocking, moderation, home/following/club/crew/venue/profile/event feeds, post and comment interactions, shares/saves/hides, media processing, check-ins, active status, routine controls and Moments.
+**Implemented — backend locally verified; Android compiled; iOS simulator build/launch verified; device unrun.** Migration `0017_social_communication.sql` extends the existing messaging/content/check-in/Moment schema and `0018_post_media_only.sql` permits media-only posts. The API implements conversation creation, message requests and acceptance, direct/group/club/crew/event/trainer/organiser conversations, group roles/invites/removal/leave/archive/mute, idempotent sending, replies, reactions, edits, tombstones, read/delivered state, unread counts, attachments, reporting/blocking, moderation, home/following/club/crew/venue/profile/event feeds, post and comment interactions, shares/saves/hides, media processing, check-ins, active status, routine controls and Moments.
 
 ### 12.2 Acceptance criteria
 
@@ -539,7 +539,7 @@ iOS build/tests, Android instrumentation, Docker Compose, GitHub Actions and a p
 
 ### 13.1 Status
 
-**Implemented — backend locally verified; Android compiled; iOS written but unbuilt.** Migrations `0019`–`0024` extend the Phase 5 professional/payment schema. The member and staff APIs implement professional applications and evidence, staff verification/renewal/suspension/revocation, public profiles, services/prices, computed one-to-one availability slots, bookings, acceptance/decline/cancel/reschedule/attendance, group sessions with recurrence and waitlists, eligible reviews with report moderation, communities already owned by the club module, connected-account onboarding, payouts and finance administration.
+**Implemented — backend locally verified; Android compiled; iOS simulator build/launch verified; device unrun.** Migrations `0019`–`0024` extend the Phase 5 professional/payment schema. The member and staff APIs implement professional applications and evidence, staff verification/renewal/suspension/revocation, public profiles, services/prices, computed one-to-one availability slots, bookings, acceptance/decline/cancel/reschedule/attendance, group sessions with recurrence and waitlists, eligible reviews with report moderation, communities already owned by the club module, connected-account onboarding, payouts and finance administration.
 
 Payments are server-authoritative: products resolve a server-side purchase-rail matrix; orders are idempotent; fake and Stripe adapters sit behind a provider port; Stripe webhooks verify the HMAC over the exact raw request body, validate the order buyer/amount/currency, deduplicate by event id and reprocess a failed event when the provider retries; store receipts require server verification; entitlements derive from settled orders/subscriptions; refunds and payout runs write ledger records without double-counting commission. Class cancellation refunds every paid participant before their booking is closed. No client can mark a payment successful.
 
@@ -591,7 +591,7 @@ Payments are server-authoritative: products resolve a server-side purchase-rail 
 
 ## 14. Phase 14 — notifications, search and personalisation
 
-**Status: implemented and locally verified on the backend; Android compiled; iOS written but unbuilt; provider delivery unverified.**
+**Status: implemented and locally verified on the backend; Android compiled; iOS simulator build/launch verified; device unrun; provider delivery unverified.**
 
 | Acceptance requirement | Evidence |
 |---|---|

@@ -72,7 +72,7 @@ These commands (including **29 backend unit/process tests** and real-process API
 | Documentation links | `pnpm check:docs` | **Pass** — 597 links / 59 files after the QA/release documents were added |
 | Android session layer | `:feature:auth:testDebugUnitTest` | **Pass** — 6 tests; encrypted store not instrumented |
 | Android app | `:app:assembleDebug` + `:app:lintDebug` | **Pass** — screens compile; not launched |
-| iOS session layer | `swift test` / `xcodebuild` | **Not run** — no Swift toolchain or Xcode on this host |
+| iOS simulator build/launch | hosted `xcodebuild` / `simctl` | **Pass in CI** — run 48305517948; XCTest not run |
 
 The auth integration suite covers registration, duplicate rejection, 18+ rejection, email verification, login, refresh rotation/reuse revocation, logout, password recovery/reset, session listing/revocation, deactivation/recovery, profile/username/activity/preferences/privacy edits, export ownership, notification preferences, external deletion and permanent deletion with tombstone checks.
 

@@ -1,9 +1,10 @@
-# SWOLO iOS — Phase 2 scaffold
+# SWOLO iOS
 
-Native Swift/SwiftUI application scaffold for iOS 17+, built with Swift 6 language
-mode and strict concurrency. Phase 2 contains **no product feature screens**;
-the app only validates its build configuration and shows an empty shell. Product
-functionality starts in the owning phases (see `docs/ROADMAP.md`).
+Native SwiftUI application for iOS 17+, built with Swift 6 language mode and
+strict concurrency. The app contains the feature screens for the phases through
+15: authentication, profiles, venues and maps, communities, events, messaging,
+feed, check-ins, Moments, trainers and settings. `docs/PHASE_PROGRESS.md` is the
+authoritative list of what is implemented and verified.
 
 ## Structure
 
@@ -75,27 +76,31 @@ build the dependencies. A package that imports SwiftUI cannot be tested with
 
 ## Free simulator build with GitHub Actions
 
-No Mac is required to compile and launch the simulator app. The hosted macOS
-job in [`.github/workflows/ios.yml`](../../.github/workflows/ios.yml) runs on
-GitHub's `macos-26-intel` image, builds the `SwoloApp` scheme for the simulator,
-launches it, and uploads these artifacts:
+No Mac is required to compile and launch the simulator app. The workflow in
+[`.github/workflows/ios.yml`](../../.github/workflows/ios.yml) runs on GitHub's
+`macos-26-intel` image. It has two jobs:
 
-- `SwoloApp-ios-simulator` — a zipped `.app` that can be opened in a simulator
-  or uploaded to Appetize;
-- `SwoloApp-ios-simulator-launch` — a screenshot after a simulator launch;
-- `SwoloApp-ios-xcode-log` — the full `xcodebuild` output.
+- **Build simulator app** compiles the `SwoloApp` scheme, packages the `.app`,
+  and uploads the `SwoloApp-ios-simulator` and `SwoloApp-ios-xcode-log` artifacts.
+- **Publish simulator download** attaches the zip to the public
+  `ios-simulator-latest` release and checks that the uploaded file downloads.
+  It runs only on `main`.
+- **Launch downloaded app in simulator** downloads the same artifact, boots a
+  Simulator, installs and launches the app, and uploads the
+  `SwoloApp-ios-simulator-launch` screenshot. This job can fail independently;
+  the release stays downloadable.
 
-The job runs on pushes to `main` that change `apps/ios/**`, and can be started
-manually from the **Actions** tab. Standard GitHub-hosted runners are free for
-public repositories. A green run on 2026-12-09 built, packaged, uploaded and
-launched the app ([run 48305517948](https://github.com/FredTheFork/swolofitness/actions/runs/48305517948)).
+The workflow runs on pushes to `main` that change `apps/ios/**`, and can be
+started manually from the **Actions** tab. Standard GitHub-hosted runners are
+free for public repositories. A run on 2026-12-09 built, published and launched
+the app ([run 48305517948](https://github.com/FredTheFork/swolofitness/actions/runs/48305517948)).
 
 Download the `.app` from the run's **Artifacts** section while signed in to
 GitHub, or from the public [latest simulator release](https://github.com/FredTheFork/swolofitness/releases/tag/ios-simulator-latest)
 without signing in. Unzip `SwoloApp-ios-simulator.zip`, then drag `SwoloApp.app`
-onto a booted iOS Simulator or upload the zip to Appetize. This artifact is **not**
-a signed iPhone build and cannot be installed on a physical iPhone or uploaded to
-TestFlight.
+onto a booted iOS Simulator or upload the zip to Appetize. The screenshot is in
+the run's **Artifacts**, not in the release. This is **not** a signed iPhone build
+and cannot be installed on a physical iPhone or uploaded to TestFlight.
 
 ## Configurations and transport
 
@@ -123,14 +128,16 @@ are enabled at 18B/18C with their provisioning profiles.
 
 ## Verification status
 
-The hosted CI job now verifies package resolution, compile, asset-catalog and
-privacy-manifest processing, `.app` packaging and a simulator launch. The last
-successful run is linked above.
+The build job verifies package resolution, compile, asset-catalog and
+privacy-manifest processing, `.app` packaging and release publishing. The
+separate launch job verifies Simulator boot, install and launch. The run linked
+above passed both jobs.
 
 Still unverified on this Linux host and in CI:
 
 - both XCTest targets (`xcodebuild test`);
 - behaviour of every screen after the launch screen;
+- sign-in against a running backend, because CI has no API process;
 - device install/signing with a Personal Team;
 - App Store validation (deferred to 18C).
 
@@ -146,4 +153,5 @@ Still unverified on this Linux host and in CI:
   asset-catalog JSON files parsed with standard XML/JSON parsers.
 - `AppIcon-1024.png` is a neutral Phase 2 placeholder, not brand design.
 
-None of this is an iOS compile, and no simulator or device was run.
+These Linux checks are not an iOS compile. Simulator compilation and launch
+now run only in hosted CI; no local Simulator or physical device was used.

@@ -22,7 +22,7 @@
 
 ### Native
 
-- **iOS:** `SwoloSession` package with Keychain storage, API client, actor-based session manager, refresh rotation, deep links and state stream. The app target now has real SwiftUI login, registration, a verification gate with resend/check actions, recovery, onboarding, profile/privacy and account-settings screens over the same API. Tests written but not compiled here.
+- **iOS:** `SwoloSession` package with Keychain storage, API client, actor-based session manager, refresh rotation, deep links and state stream. The app target now has real SwiftUI login, registration, a verification gate with resend/check actions, recovery, onboarding, profile/privacy and account-settings screens over the same API. The app compiles and launches in hosted CI; the tests are written but not run in CI.
 - **Android:** `feature:auth` with Keystore AES-GCM storage, OkHttp API client, mutex-guarded `SessionManager`, deep links, Hilt bindings and six unit tests. Compose screens now implement login, registration, recovery, onboarding, profile/privacy and account settings; `:app:compileDebugKotlin` and the auth test task pass.
 
 ## 2. Verification

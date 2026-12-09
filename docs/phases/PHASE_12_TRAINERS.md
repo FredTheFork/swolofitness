@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Implemented — backend locally verified; Android compiled; iOS written but unbuilt |
+| Status | Implemented — backend locally verified; Android compiled; iOS simulator build/launch verified; device unrun |
 | Date | 2026-12-08 |
 | Migrations | `0019_professional_payments.sql`, `0023_qualification_reviewer_staff.sql`, `0024_professional_business_details.sql` |
 | Contract | Trainer and booking paths in `contracts/openapi/swolo.v1.yaml` |

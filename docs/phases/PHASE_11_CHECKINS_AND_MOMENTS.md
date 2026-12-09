@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Implemented — backend locally verified; Android compiled; iOS written but unbuilt |
+| Status | Implemented — backend locally verified; Android compiled; iOS simulator build/launch verified; device unrun |
 | Date | 2026-12-08 |
 | Migration | `0017_social_communication.sql` (existing check-in/Moment tables from `0004`) |
 | Contract | Phase 11 paths in `contracts/openapi/swolo.v1.yaml` |
