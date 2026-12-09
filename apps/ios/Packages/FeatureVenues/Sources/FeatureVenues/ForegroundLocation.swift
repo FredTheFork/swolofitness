@@ -4,7 +4,7 @@ import Foundation
 /// One foreground location fix. SWOLO never requests background location for
 /// venue discovery and manual search continues to work when permission is denied.
 @MainActor
-public final class ForegroundLocation: NSObject, ObservableObject, CLLocationManagerDelegate {
+public final class ForegroundLocation: NSObject, ObservableObject, @preconcurrency CLLocationManagerDelegate {
     private let manager = CLLocationManager()
     private var continuation: CheckedContinuation<CLLocationCoordinate2D, Error>?
 

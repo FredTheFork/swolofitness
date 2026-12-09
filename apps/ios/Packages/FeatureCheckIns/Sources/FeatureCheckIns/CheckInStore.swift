@@ -121,7 +121,7 @@ public final class CheckInStore: ObservableObject {
 }
 
 @MainActor
-final class ForegroundLocation: NSObject, ObservableObject, CLLocationManagerDelegate {
+final class ForegroundLocation: NSObject, ObservableObject, @preconcurrency CLLocationManagerDelegate {
     @Published private(set) var coordinate: CLLocationCoordinate2D?
     @Published private(set) var denied = false
     private let manager = CLLocationManager()
