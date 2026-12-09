@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Status | **Authoritative** phase state |
-| Last updated | 2026-12-09 (hosted iOS simulator build and GitHub Actions verification) |
+| Last updated | 2026-12-09 (hosted Compose verification and the GitHub Codespaces backend path) |
 | Companions | [`ROADMAP.md`](ROADMAP.md), [`DEV_LOG.md`](DEV_LOG.md), [`KNOWN_ISSUES.md`](KNOWN_ISSUES.md) |
 
 If this file disagrees with any other file, **this file is right about status** and the other file is a defect to fix.
@@ -17,7 +17,7 @@ If this file disagrees with any other file, **this file is right about status** 
 | 0 | Project audit, requirements and foundation | **Accepted** (2026-12-06) | Documentation set produced; no code exists by design | §2 below |
 | 1 | System architecture and technical design | **Accepted** (2026-12-06) | All eight acceptance criteria met; contracts validate; consistency checks pass | §3 below |
 | 1.5 | Zero-upfront-cost development amendment | **Accepted** (2026-12-06) | Architecture preserved; local stack/provider ports/release gates documented; checks pass | §4 below |
-| 2 | Repository and zero-cost local environment | **Implemented — verification incomplete** | Backend, Android, migrations, integration suite, live processes, all four CI workflows and the iOS simulator build/launch verified; Compose orchestration, iOS tests, Android device run and tunnel not verified | §5 below |
+| 2 | Repository and zero-cost local environment | **Implemented — verification incomplete** | Backend, Android, migrations, integration suite, live processes, the CI workflows, the Compose stack in hosted CI and the iOS simulator build/launch verified; a real Codespace session, iOS tests, Android device run and the tunnel not verified | §5 below |
 | 3 | Backend foundation, database, core services | **Implemented — backend locally verified; not accepted** | Migrations from empty DB, 145 tables, PostGIS, guards/validation/rate limits, 53 integration tests | §6 below |
 | 4 | Authentication, accounts, profiles, privacy | **Implemented — backend verified; iOS simulator build/launch verified in CI; device unrun and no device-run pass** | Real auth/account/profile/deletion flows pass integration; Android app builds and its session tests pass; both native UIs implemented; iOS simulator build/launch verified in CI; device unrun | §7 below |
 | 5 | Venues, location, discovery map | **Implemented — backend verified; Android compiled; iOS simulator build/launch verified in CI; device unrun** | 14 venue types, PostGIS search/radius, claims/merge/admin verification, places port, MapKit/MapLibre maps, native search/detail/favourite/claim/report/announcement; 48 integration tests | §8 below |
@@ -38,7 +38,7 @@ If this file disagrees with any other file, **this file is right about status** 
 | 18C | Production infrastructure activation (deferred) | Not started — requires explicit spend approval | — | — |
 | 19 | Operations, scaling, continuous improvement | **Runbook and runtime flags implemented — production monitoring not active** | Feature flags now enforced for search, discovery and push with Redis invalidation; monitoring/backup/rollback checklists written; no production environment | §19 below |
 
-**Nothing in this project is production-ready or approved by a store.** Phases 3–15 implement the backend, native feature surface and operational controls, and the local automated evidence is green (68/68 integration, 29 unit, lint, typecheck, contracts, architecture, docs). Android now builds both a debug APK and a 21 MB **unsigned** release AAB. The iOS app is written, linked, and now builds and launches as a simulator app in hosted CI; its XCTest targets and device flows remain unrun. No physical device, push provider, payment provider, production infrastructure or store account has been exercised. Phase 2 is not formally accepted because the remaining Docker, iOS-test and device checks in §5.3 are unrun; the owner explicitly asked later phases to proceed, and that exception is recorded rather than hidden. Phase 18A is prepared but blocked externally; 18B/18C remain deferred and require explicit spend approval.
+**Nothing in this project is production-ready or approved by a store.** Phases 3–15 implement the backend, native feature surface and operational controls, and the local automated evidence is green (68/68 integration, 29 unit, lint, typecheck, contracts, architecture, docs). Android now builds both a debug APK and a 21 MB **unsigned** release AAB. The iOS app is written, linked, and now builds and launches as a simulator app in hosted CI; its XCTest targets and device flows remain unrun. No physical device, push provider, payment provider, production infrastructure or store account has been exercised. Phase 2 is not formally accepted because the remaining Codespaces, iOS-test and device checks in §5.3 are unrun; the owner explicitly asked later phases to proceed, and that exception is recorded rather than hidden. Phase 18A is prepared but blocked externally; 18B/18C remain deferred and require explicit spend approval.
 
 Every phase report must use the seven statuses in [`RELEASE_GATES.md`](RELEASE_GATES.md) §1: locally verified, implemented but not fully tested, requires physical device, requires external credentials, requires paid infrastructure, deferred until approval, or blocked. "Complete" without the matching evidence status is not allowed.
 
@@ -252,7 +252,7 @@ At Phase 1.5 close, no application code existed and no Docker stack, Xcode proje
 **Implemented — verification incomplete; not accepted.** Full record:
 [`phases/PHASE_02_REPOSITORY_AND_LOCAL_ENV.md`](phases/PHASE_02_REPOSITORY_AND_LOCAL_ENV.md).
 
-A 2026-12-07 session ran the runtime path end to end on native services (PostgreSQL 18.7 with PostGIS, and Redis 7.4.2) because no Docker runtime exists in this workspace. That closed the migration, integration-suite, worker, realtime, readiness-recovery and Android-toolchain gaps. The iOS simulator build, simulator launch and all four GitHub Actions workflows now pass. A fifth workflow, `appetize.yml`, builds the iOS Simulator zip and the Android debug APK together, publishes both to the `appetize-latest` release and can upload them to Appetize when a repository token and a public API origin are supplied. Its first hosted run (48336638586) passed and published both files; no Appetize session or automatic upload has been run, and the tunnel endpoint override is unverified. iOS XCTest, the Compose orchestration itself and Android device runs remain unrun.
+A 2026-12-07 session ran the runtime path end to end on native services (PostgreSQL 18.7 with PostGIS, and Redis 7.4.2) because no Docker runtime exists in this workspace. That closed the migration, integration-suite, worker, realtime, readiness-recovery and Android-toolchain gaps. The hosted `backend.yml` local-stack job then ran `./scripts/dev-up`, `./scripts/dev-health` and the database integration suite on Ubuntu 24.04 with Docker (run 48338632440, 2026-12-09), so the Compose orchestration is verified in CI. The iOS simulator build, simulator launch and the GitHub Actions workflows now pass, including the `appetize.yml` build and publish job. That workflow builds the iOS Simulator zip and the Android debug APK together, publishes both to the `appetize-latest` release and can upload them to Appetize when a repository token and a public API origin are supplied. Its first hosted run (48336638586) passed and published both files; no Appetize session or automatic upload has been run, and the tunnel endpoint override is unverified. GitHub Codespaces support is implemented in `.devcontainer/` and `./scripts/dev-codespace`; the first real Codespace session is unrun. iOS XCTest, Android device runs and the tunnel remain unrun.
 
 ### 5.2 Delivered and verified
 
@@ -263,10 +263,10 @@ A 2026-12-07 session ran the runtime path end to end on native services (Postgre
 | Realtime WebSocket foundation | Completed and locally verified | 7 tests plus a live handshake: 401 without a token, 403 for a browser `Origin`, `hello`→`ready` with the 25 s heartbeat, typed `not_implemented` for product topics |
 | Worker and BullMQ foundation | Completed and locally verified | 1 unit test; live `system.probe` consumed, unknown job rejected, heartbeat TTL 30 s, SIGTERM deletes the key and exits 0 |
 | Strict configuration and production guards | Completed and locally verified | 22 platform tests including production driver/bind/TLS/MFA guards, no local env file in production, and Redis reconnect behaviour |
-| PostgreSQL/PostGIS + Redis + Mailpit Compose stack | Implemented but not fully tested | YAML parses; images pinned by digest; **no container runtime** — the same data plane was run natively instead |
+| PostgreSQL/PostGIS + Redis + Mailpit Compose stack | Completed and verified in hosted CI | Run 48338632440 started the pinned stack with `dev-up`, passed health checks and ran the integration suite; this workspace still has no container runtime |
 | Migration runner + extensions | Completed and locally verified | `0001_extensions.sql` applied to an empty database; rerun reported `skip`; PostGIS, pg_trgm, btree_gist, citext and pgcrypto present |
 | Licence-clean MapLibre fixture | Completed and locally verified | API unit and process smoke tests serve style; CC0 licence; production returns 404 |
-| Developer scripts | Partially verified | `bash -n` passes; `dev-seed` ran and copied the fixtures; `dev-up` correctly refuses without Docker |
+| Developer scripts | Verified in hosted CI | `dev-up`, `dev-health`, `dev-seed`, migrations and `dev-down` ran in 48338632440; `pnpm check:devcontainer` covers the Codespaces helpers |
 | Free CI workflows | Completed and executed | Security, Android, Backend and iOS workflows all pass on GitHub; the latest iOS run built, packaged, uploaded and launched the simulator app |
 | Native Android project | Completed and locally verified | JDK 17 / SDK 36: debug, closedTest and unsigned release builds, 6 unit tests, lint 0 errors, boundary check |
 | Native iOS project | Build and launch verified in hosted CI | `xcodebuild` compiles the app for the simulator, packages and launches it; XCTest targets are still unrun |
@@ -277,7 +277,7 @@ A 2026-12-07 session ran the runtime path end to end on native services (Postgre
 
 ### 5.3 Not verified — Phase 2 gate blockers
 
-1. `./scripts/dev-up` **Compose orchestration** itself (no Docker runtime here). Its steps — migrate, seed, all four processes, health and worker heartbeat — were executed directly against native PostgreSQL/PostGIS and Redis on 2026-12-07.
+1. A real **GitHub Codespaces** session: the container build, Docker-in-Docker, port forwarding and the WebSocket upgrade through the GitHub proxy. The configuration and origin helpers are checked; the stack scripts run in hosted CI.
 2. iOS **unit/UI tests**. The simulator build and launch now pass in hosted CI on `macos-26-intel`; `xcodebuild test` does not run in the workflow.
 3. Android `connectedDebugAndroidTest` and app launch on an emulator or device (no device attached).
 4. Quick Tunnel exposure and shutdown.
@@ -290,15 +290,15 @@ A 2026-12-07 session ran the runtime path end to end on native services (Postgre
 | Both native projects compile | **Met** — Android builds on JDK 17/SDK 36; iOS simulator build passes in hosted CI |
 | Backend compiles | Met |
 | CI executes successfully | **Met** — Security, Android, Backend and iOS workflows pass on GitHub |
-| Development environment starts | **Partially met** — migrations, seed, all four processes, health and worker heartbeat verified natively; the Compose wrapper is unrun |
-| Environment separation works | Partially met — guards and live member/admin listener separation verified; Compose orchestration not |
+| Development environment starts | **Met** — hosted run 48338632440 ran the Compose wrapper, migrations, seed, health and the integration suite; the same steps were verified natively on 2026-12-07 |
+| Environment separation works | **Met** — guards and live member/admin listener separation verified natively and by `dev-health` in the hosted stack |
 | No committed production credentials | Met | `.env.local` and generated builds are gitignored; no secret is committed |
 | Initial automated tests pass | Met — 44 backend unit/process plus 3 live integration, 6 Android, 9 iOS Foundation |
 
 ### 5.5 Owner action
 
 Phase 2 cannot be marked accepted until §5.3 is executed: the iOS XCTest targets
-on macOS/Xcode, the Compose orchestration on a Docker host, Android
+on macOS/Xcode, a real GitHub Codespaces session, Android
 instrumentation/device launch and the tunnel matrix — or the owner explicitly
 accepts the documented verification gap. No paid account is required for either
 path.
@@ -326,7 +326,7 @@ path.
 
 ### 6.3 Not verified
 
-iOS XCTest, Android instrumentation, Docker Compose and a production-shaped restore/backup drill were not run. The iOS simulator build, launch and GitHub Actions now pass. No load, penetration or production deployment test exists. The API was not exercised through the native clients.
+Docker Compose is now verified by the hosted local-stack job (Phase 2 §5); iOS XCTest, Android instrumentation and a production-shaped restore/backup drill were not run. The iOS simulator build, launch and GitHub Actions now pass. No load, penetration or production deployment test exists. The API was not exercised through the native clients.
 
 ---
 

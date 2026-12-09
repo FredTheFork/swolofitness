@@ -40,6 +40,62 @@ have_docker() {
   command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1
 }
 
+is_codespace() {
+  [[ -n "${CODESPACE_NAME:-}" && -n "${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN:-}" ]]
+}
+
+codespace_url() {
+  local port="$1"
+  is_codespace || return 1
+  printf 'https://%s-%s.%s' "$CODESPACE_NAME" "$port" "$GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN"
+}
+
+codespace_ws_url() {
+  local url
+  url="$(codespace_url "$1")" || return 1
+  printf 'wss://%s' "${url#https://}"
+}
+
+# Replace one KEY=value line in an env file without printing or reordering it.
+set_env_value() {
+  local file="$1" key="$2" value="$3" tmp
+  tmp="$(mktemp "${file}.XXXXXX")"
+  awk -v key="$key" -v value="$value" '
+    index($0, key "=") == 1 { print key "=" value; found = 1; next }
+    { print }
+    END { if (!found) print key "=" value }
+  ' "$file" >"$tmp"
+  chmod 600 "$tmp"
+  mv "$tmp" "$file"
+}
+
+env_file_value() {
+  local file="$1" key="$2"
+  awk -v key="$key" '
+    index($0, key "=") == 1 { value = substr($0, length(key) + 2) }
+    END { if (value != "") print value }
+  ' "$file"
+}
+
+# Align APP_ORIGIN and REALTIME_URL with the Codespaces forwarded ports.
+# Returns 0 when it changed the file and 1 when the file was already correct.
+sync_codespace_env() {
+  local api_port="$1" realtime_port="$2" file="${3:-$ENV_FILE}" changed=1
+  is_codespace || return 1
+  local api_origin realtime_origin
+  api_origin="$(codespace_url "$api_port")" || return 1
+  realtime_origin="$(codespace_ws_url "$realtime_port")" || return 1
+  if [[ "$(env_file_value "$file" APP_ORIGIN)" != "$api_origin" ]]; then
+    set_env_value "$file" APP_ORIGIN "$api_origin"
+    changed=0
+  fi
+  if [[ "$(env_file_value "$file" REALTIME_URL)" != "$realtime_origin" ]]; then
+    set_env_value "$file" REALTIME_URL "$realtime_origin"
+    changed=0
+  fi
+  return "$changed"
+}
+
 compose() {
   if docker compose version >/dev/null 2>&1; then
     docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" "$@"

@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+# Starts the SWOLO backend in a GitHub Codespace and shares only the two ports
+# the native apps need. Use ./scripts/dev-up on a normal computer.
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=lib/common.sh
+source "$SCRIPT_DIR/lib/common.sh"
+
+is_codespace || die "this command is for GitHub Codespaces; use ./scripts/dev-up on a computer"
+
+mode="${1:-start}"
+case "$mode" in
+  start | private) ;;
+  *) die "usage: ./scripts/dev-codespace [start|private]" ;;
+esac
+
+api_port=3000
+realtime_port=3001
+if [[ -f "$ENV_FILE" ]]; then
+  load_env
+  api_port="$API_PORT"
+  realtime_port="$REALTIME_PORT"
+fi
+
+set_visibility() {
+  local port="$1" level="$2"
+  if command -v gh >/dev/null 2>&1 &&
+    gh codespace ports visibility "${port}:${level}" -c "$CODESPACE_NAME" >/dev/null 2>&1; then
+    log "port ${port} is ${level}"
+    return 0
+  fi
+  warn "could not change port ${port}; set it to ${level} in the Ports panel"
+  return 1
+}
+
+if [[ "$mode" == "private" ]]; then
+  set_visibility "$api_port" private || true
+  set_visibility "$realtime_port" private || true
+  log "ports are private again; the stack is still running"
+  exit 0
+fi
+
+"$SCRIPT_DIR/dev-up"
+
+set_visibility "$api_port" public || true
+set_visibility "$realtime_port" public || true
+
+api_origin="$(codespace_url "$api_port")"
+realtime_origin="$(codespace_ws_url "$realtime_port")"
+
+log ""
+log "GitHub Codespaces origins:"
+log "  API       ${api_origin}"
+log "  Realtime  ${realtime_origin}"
+log "  Health    curl -fsS ${api_origin}/health/ready"
+log "  Mailpit   port 8025 in the Ports panel (private)"
+log ""
+log "Appetize workflow inputs:"
+log "  api_base_url=${api_origin}"
+log "  realtime_url=${realtime_origin}"
+log ""
+log "The two ports are public while this codespace runs. Make them private with:"
+log "  ./scripts/dev-codespace private"

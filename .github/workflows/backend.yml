@@ -3,9 +3,9 @@ name: backend
 on:
   push:
     branches: [main]
-    paths: ['backend/**', 'contracts/**', 'scripts/**', 'testing/**', 'docs/**', 'README.md', 'AGENTS.md', 'docker-compose.yml', 'package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', '.github/workflows/backend.yml']
+    paths: ['backend/**', 'contracts/**', 'scripts/**', 'testing/**', 'docs/**', '.devcontainer/**', 'README.md', 'AGENTS.md', 'docker-compose.yml', 'package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', '.github/workflows/backend.yml']
   pull_request:
-    paths: ['backend/**', 'contracts/**', 'scripts/**', 'testing/**', 'docs/**', 'README.md', 'AGENTS.md', 'docker-compose.yml', 'package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', '.github/workflows/backend.yml']
+    paths: ['backend/**', 'contracts/**', 'scripts/**', 'testing/**', 'docs/**', '.devcontainer/**', 'README.md', 'AGENTS.md', 'docker-compose.yml', 'package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', '.github/workflows/backend.yml']
 
 permissions:
   contents: read
@@ -34,6 +34,7 @@ jobs:
       - run: pnpm check:contracts
       - run: pnpm check:architecture
       - run: pnpm check:docs
+      - run: pnpm check:devcontainer
       - run: pnpm build
       - run: pnpm smoke:api
       - run: pnpm smoke:api:dist

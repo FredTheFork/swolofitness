@@ -8,9 +8,9 @@
 | Product scope | International, community-based fitness and sports social network |
 | Platforms | Native Apple iOS (Swift/SwiftUI) and native Android (Kotlin/Jetpack Compose) |
 | Backend | One shared, centrally managed TypeScript/NestJS API + PostgreSQL/PostGIS |
-| Current status | **Phase 1 architecture accepted. Phase 1.5 accepted. Phase 2 repository and local environment implemented; runtime/iOS/CI verification is incomplete.** |
+| Current status | **Phase 1 architecture accepted. Phase 1.5 accepted. Phase 2 repository and local environment implemented; Codespaces-session, iOS-test and device verification are incomplete.** |
 | Master specification | [`docs/PRODUCT_SPECIFICATION.md`](docs/PRODUCT_SPECIFICATION.md) |
-| Last reviewed | 2026-12-06 |
+| Last reviewed | 2026-12-09 |
 
 ---
 
@@ -44,7 +44,7 @@ Both mobile applications are independently built for their own operating system 
 
 ## Zero-upfront-cost development
 
-SWOLO is built and verified without paying for hosting, developer accounts, domains or third-party services. Development runs the real product locally: PostgreSQL/PostGIS, Redis, Mailpit, filesystem media, BullMQ jobs, self-hosted identity, the fake payment provider, log/test push and MapLibre. Authorised testers can reach the same backend over the LAN or a temporary Cloudflare Quick Tunnel. AWS, Apple/Google distribution, Stripe, domains and licensed providers are activated only at **Phase 18B/18C**, after explicit owner approval.
+SWOLO is built and verified without paying for hosting, developer accounts, domains or third-party services. Development runs the real product locally: PostgreSQL/PostGIS, Redis, Mailpit, filesystem media, BullMQ jobs, self-hosted identity, the fake payment provider, log/test push and MapLibre. Authorised testers can reach the same backend over the LAN or a temporary Cloudflare Quick Tunnel. It also runs in a GitHub Codespace with the same Compose stack; see [`docs/CODESPACE_BACKEND.md`](docs/CODESPACE_BACKEND.md). AWS, Apple/Google distribution, Stripe, domains and licensed providers are activated only at **Phase 18B/18C**, after explicit owner approval.
 
 The strategy, local stack, provider ports and release gates are authoritative in [`docs/COST_ZERO_DEVELOPMENT_PLAN.md`](docs/COST_ZERO_DEVELOPMENT_PLAN.md), [`docs/LOCAL_DEV_INFRASTRUCTURE.md`](docs/LOCAL_DEV_INFRASTRUCTURE.md), [`docs/PROVIDER_ADAPTERS.md`](docs/PROVIDER_ADAPTERS.md) and [`docs/RELEASE_GATES.md`](docs/RELEASE_GATES.md).
 
@@ -82,7 +82,7 @@ The OpenAPI contract validates at **163 paths / 207 operations / 103 schemas**. 
 
 The product scope is unchanged. Paid infrastructure and developer accounts are deferred to the launch gates; no account, domain, Stripe key or AWS resource is needed to build or verify the product locally.
 
-The backend product surface is implemented and exercised by the integration suite. The iOS simulator build and launch pass in free hosted GitHub Actions, and all four workflows pass. Docker Compose orchestration itself, iOS XCTest, the tunnel and physical-device launches have **not** been executed. Migrations, the integration suite and all four processes have been exercised against native PostgreSQL/PostGIS and Redis. Local load reached 100 concurrent clients with zero errors, but discovery p95 exceeded 300 ms at that point; this is a measured ceiling, not a production capacity claim. Nothing here is production-ready.
+The backend product surface is implemented and exercised by the integration suite. The iOS simulator build and launch pass in free hosted GitHub Actions, and the CI workflows pass. The Docker Compose stack and its integration suite pass in the hosted `backend.yml` local-stack job; iOS XCTest, the tunnel and physical-device launches have **not** been executed. Migrations, the integration suite and all four processes have been exercised against native PostgreSQL/PostGIS and Redis. Local load reached 100 concurrent clients with zero errors, but discovery p95 exceeded 300 ms at that point; this is a measured ceiling, not a production capacity claim. Nothing here is production-ready.
 
 The authoritative scoreboard, with gates and evidence, is [`docs/PHASE_PROGRESS.md`](docs/PHASE_PROGRESS.md). The Phase 2 record states exactly what was and was not verified.
 

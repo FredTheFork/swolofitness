@@ -1,6 +1,6 @@
 # SWOLO documentation index
 
-**Status**: living document · **Last reviewed**: 2026-12-07 · **Authority**: the canonical index of every document in this repository, including the zero-cost amendment and Phase 2 scaffold
+**Status**: living document · **Last reviewed**: 2026-12-09 · **Authority**: the canonical index of every document in this repository, including the zero-cost amendment and Phase 2 scaffold
 
 This directory is the project's memory. It is written so that a session starting months from now — or an agent with no prior context — can reconstruct *what we are building, why, what exists, and what to do next* without asking.
 
@@ -30,6 +30,7 @@ Start here, then follow the path that matches your role.
 | [`TESTING.md`](TESTING.md) | What "verified" means, test layers, gates, evidence, load targets | Any strategy, tooling or gate change | 2–19 |
 | [`DEPLOYMENT.md`](DEPLOYMENT.md) | Environment classes, local/closed-test/production, free CI/CD, migrations, releases, rollback, DR, monitoring | Any environment, pipeline or release change | 2, 3, 14, 18A–C, 19 |
 | [`APPETIZE_TESTING.md`](APPETIZE_TESTING.md) | The Appetize test path: the two upload files, workflow inputs, tunnel-backed builds, account verification, limits | The Appetize workflow, file names or steps change | 2, 18A |
+| [`CODESPACE_BACKEND.md`](CODESPACE_BACKEND.md) | The GitHub Codespaces backend path: dev container, one start command, ports, public origins, Appetize, security, limits | The dev container, Codespaces helper or port rules change | 2, 18A |
 | [`COST_ZERO_DEVELOPMENT_PLAN.md`](COST_ZERO_DEVELOPMENT_PLAN.md) | Zero-upfront-cost strategy, three environment classes, spend rules, free/deferred register | Any cost, environment-class or activation-timing change | All |
 | [`LOCAL_DEV_INFRASTRUCTURE.md`](LOCAL_DEV_INFRASTRUCTURE.md) | Local services, ports, data, commands, device networking, tunnel runbook, local security | Any local stack or developer-workflow change | 2–17 |
 | [`PROVIDER_ADAPTERS.md`](PROVIDER_ADAPTERS.md) | Provider ports, local/production adapters, configuration matrix, contract tests, startup guards | Any external service or adapter change | 2–14, 18C |

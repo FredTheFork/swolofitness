@@ -23,6 +23,26 @@ This is the "what actually happened" record — intent, decisions, surprises, lo
 
 ## 1. Entries
 
+### 2026-12-09 — GitHub Codespaces backend path
+
+**Intended**: let the owner run the real backend in a GitHub Codespace and use the forwarded origins for Appetize, without a Mac, `cloudflared` or a paid service.
+
+**Done**:
+- Added `.devcontainer/devcontainer.json` (Node 24, pnpm, Docker-in-Docker; ports 3000, 3001 and 8025 forwarded; admin and data ports ignored) and `.devcontainer/post-create.sh` (frozen-lockfile install).
+- Added `./scripts/dev-codespace`. It runs `dev-up`, makes only the API and realtime ports public through `gh`, and prints the two Appetize inputs. `./scripts/dev-codespace private` makes them private again.
+- `dev-up` now detects `CODESPACE_NAME`/`GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN`, writes `APP_ORIGIN` and `REALTIME_URL` as the forwarded HTTPS/WSS origins, and prints them. New shared helpers: `is_codespace`, `codespace_url`, `codespace_ws_url` and `set_env_value`.
+- Added `scripts/check-devcontainer.mjs` (`pnpm check:devcontainer`) and wired it into `pnpm check` and the backend quality job. The backend workflow now also triggers on `.devcontainer/**`.
+- Documented the path in `docs/CODESPACE_BACKEND.md`, linked from the index, local infrastructure, Appetize, deployment and the root README.
+- Corrected records that still said the Compose stack was unrun: hosted run 48338632440 (2026-12-09) passed the `backend.yml` local-stack job, including `dev-up`, `dev-health` and the integration suite.
+
+**Decisions**: use Docker-in-Docker so the pinned `docker-compose.yml` stays the only local data plane. A Codespace is environment A/B: only ports 3000 and 3001 are public and only test data is used. Keep `dev-up` as the one script that writes `.env.local`, so the same command works on a computer and in a Codespace.
+
+**Surprises**: Codespaces `portsAttributes` has no visibility key, so `gh codespace ports visibility` or the Ports panel is required. `APP_ORIGIN` must be the forwarded HTTPS origin in a Codespace, not localhost, or links and client config point at the hosted phone.
+
+**Left undone**: the first real Codespace session, port forwarding, Docker-in-Docker and the WSS upgrade through the GitHub proxy; an Appetize session against a Codespace URL; public ports under an organisation policy.
+
+**Verification**: `pnpm check:devcontainer` passes; `bash -n` passes on the new and changed scripts; `./scripts/dev-codespace` refuses outside Codespaces with a clear message; documentation links checked.
+
 ### 2026-12-09 — Appetize build and upload path
 
 **Intended**: let the owner upload one iOS file and one Android file to Appetize and run both without a Mac, a phone or a paid account.

@@ -8,6 +8,15 @@
 | Brief | Owner's master plan, Phase 2, adapted to the zero-upfront-cost architecture (ADR-057…067) |
 | Companions | [`../LOCAL_DEV_INFRASTRUCTURE.md`](../LOCAL_DEV_INFRASTRUCTURE.md), [`../DEPLOYMENT.md`](../DEPLOYMENT.md), [`../ROADMAP.md`](../ROADMAP.md) |
 
+> **Update 2026-12-09** — the verification gaps have narrowed. Hosted
+> `backend.yml` run [48338632440](https://github.com/FredTheFork/swolofitness/actions/runs/48338632440)
+> passed the local-stack job, so `./scripts/dev-up`, `./scripts/dev-health`, the
+> database integration suite and `./scripts/dev-down` now run on a Docker host.
+> GitHub Codespaces support was added in the same change
+> ([`../CODESPACE_BACKEND.md`](../CODESPACE_BACKEND.md)); no Codespace session has
+> been run. iOS XCTest, Android device runs and the tunnel remain unrun. The
+> 2026-12-07 findings below are kept as the record of that session.
+
 ---
 
 ## 1. Objective
@@ -34,10 +43,10 @@ payments) begin in their owning phases.
 | Realtime WebSocket foundation | `backend/realtime/` | Completed and locally verified |
 | BullMQ worker + readiness heartbeat | `backend/workers/` | Completed and verified live (probe consumed, heartbeat TTL 30 s, SIGTERM cleanup) |
 | Strict configuration and production startup guards | `backend/libs/platform/` | Completed and locally verified |
-| PostgreSQL/PostGIS, Redis and Mailpit Compose stack, pinned by digest | `docker-compose.yml` | Implemented but not fully tested — no container runtime on this host |
+| PostgreSQL/PostGIS, Redis and Mailpit Compose stack, pinned by digest | `docker-compose.yml` | Verified in hosted CI on 2026-12-09 (run 48338632440); no container runtime in this workspace |
 | Forward-only migration runner and five extensions | `backend/libs/platform/src/cli/migrate.ts`, `backend/db/migrations/0001_extensions.sql` | Completed and verified live (apply, idempotent rerun, extensions present) |
 | Licence-clean MapLibre fixture and API route | `testing/fixtures/maps/`, `/v1/map/style.json` | Completed and smoke-verified (API unit and process tests) |
-| Developer scripts | `scripts/dev-*` | Partially verified — `dev-seed` ran; `dev-up` unrun (no Docker) |
+| Developer scripts | `scripts/dev-*` | Verified in hosted CI on 2026-12-09; `check:devcontainer` added for the Codespaces helpers |
 | Free CI workflows | `.github/workflows/` | Implemented but not fully tested — no workflow execution |
 | Contract and architecture checks | `scripts/check-contracts.mjs`, `check-architecture.mjs`, `check-docs.mjs` | Completed and locally verified |
 | Supporting web-surface allocation (not a consumer app) | `apps/support-web/README.md` | Allocated; built in Phase 15/18B |
@@ -162,8 +171,8 @@ device interaction is claimed. Those belong to the phases that implement them.
 | Both native projects compile | **Not met** | Android builds on JDK 17/SDK 36; iOS requires macOS/Xcode |
 | Backend compiles | **Met** | strict typecheck + three production bundles |
 | CI pipelines execute successfully | **Met** | Security, Android, Backend and iOS workflows pass on GitHub; iOS build and simulator launch verified |
-| Development environment starts | **Partially met** | migrations, seed, all four processes, health and worker heartbeat verified natively; the Compose wrapper is unrun |
-| Environment separation works | **Partially met** | configuration guards and live member/admin listener separation verified; Compose orchestration not |
+| Development environment starts | **Met** | hosted run 48338632440 ran the Compose wrapper, migrations, seed, health and the integration suite; the same steps were verified natively on 2026-12-07 |
+| Environment separation works | **Met** | configuration guards and live member/admin listener separation verified natively and by `dev-health` in the hosted stack |
 | No committed production credentials | **Met in the working tree** | generated `.env.local` (mode 600, gitignored), no signing material, secret scan config; no commit exists yet (KI-21) |
 | Initial automated tests pass | **Met** | 44 backend unit/process + 3 live integration + 6 Android + 9 iOS Foundation tests |
 

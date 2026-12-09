@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| Status | Phase 2 implementation. Stack, scripts and process scaffolding exist; the component services have been verified natively, while the `dev-up` Compose orchestration itself is still unrun |
-| Last reviewed | 2026-12-07 |
+| Status | Phase 2 implementation. Component services and the Compose stack are verified; the hosted `backend.yml` local-stack job ran `dev-up`, health checks and the integration suite (run 48338632440). GitHub Codespaces is supported through `.devcontainer/` and `./scripts/dev-codespace` |
+| Last reviewed | 2026-12-09 |
 | Authority | The local stack, ports, data, commands, device networking, tunnel runbook and local security rules |
 | Companions | [`COST_ZERO_DEVELOPMENT_PLAN.md`](COST_ZERO_DEVELOPMENT_PLAN.md), [`PROVIDER_ADAPTERS.md`](PROVIDER_ADAPTERS.md), [`DEPLOYMENT.md`](DEPLOYMENT.md), [`architecture/INFRASTRUCTURE.md`](architecture/INFRASTRUCTURE.md) |
 | Runtime | Docker Compose (or a compatible free runtime) + native Node processes + Xcode + Android Studio |
@@ -117,7 +117,7 @@ Rules:
 
 ## 5. Commands
 
-Phase 2 implements these as executable scripts at the repository root. They are the supported entry points; ad-hoc commands are for debugging only. Their shell syntax has been checked, and their constituent steps (migrate, seed, all four processes, health, worker heartbeat) were executed natively on 2026-12-07, but the `dev-up` Compose orchestration itself has **not** been run on this host because no container runtime is available. Run it once on a Docker host before relying on it.
+Phase 2 implements these as executable scripts at the repository root. They are the supported entry points; ad-hoc commands are for debugging only. Their shell syntax has been checked. The full sequence runs in the hosted `backend.yml` local-stack job on Ubuntu 24.04 with Docker (run 48338632440, 2026-12-09): `./scripts/dev-up`, `./scripts/dev-health`, the database integration suite and `./scripts/dev-down`. This workspace still has no container runtime, so a local Compose run needs a Docker host.
 
 | Command | Effect |
 |---|---|
@@ -130,10 +130,20 @@ Phase 2 implements these as executable scripts at the repository root. They are 
 | `./scripts/dev-health` | Probe API, realtime, Postgres, Redis, Mailpit and worker readiness; non-zero on failure |
 | `./scripts/dev-logs` | Tail application and container logs with correlation ids |
 | `./scripts/dev-tunnel` | Start Environment B tunnels and print the temporary URLs, or stop them |
+| `./scripts/dev-codespace` | In GitHub Codespaces: set the forwarded API and realtime origins, run `dev-up`, make ports 3000 and 3001 public and print the Appetize inputs. `./scripts/dev-codespace private` sets them back |
 
 `dev-up` must be idempotent: running it twice does not duplicate data or start a second process. `dev-down` must not delete data. `dev-reset` is the only destructive command and must ask for confirmation unless `--yes` is passed.
 
 On Windows, the canonical scripts run under Git Bash or WSL; optional PowerShell wrappers call the same underlying commands and are not a separate implementation.
+
+### 5.1 GitHub Codespaces
+
+A Codespace gets the same stack from `.devcontainer/`. Create the codespace,
+then run `./scripts/dev-codespace` once. The command starts the backend, sets
+the public API and realtime origins from `CODESPACE_NAME` and
+`GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN`, and makes only ports 3000 and 3001
+public. The admin listener and the data plane stay private. Full steps, limits
+and troubleshooting: [`CODESPACE_BACKEND.md`](CODESPACE_BACKEND.md).
 
 ---
 
@@ -283,7 +293,7 @@ Tunnel rules:
 ## 10. CI and reproducibility
 
 - The Compose file pins image tags and digests; `docker compose config` is the first check on a Docker host.
-- A fresh clone should be able to run `corepack install`, `pnpm install --frozen-lockfile`, `./scripts/dev-up`, `./scripts/dev-migrate`, `./scripts/dev-seed`, `./scripts/dev-health` and reach a working API. The backend workflow encodes this sequence but has not executed on GitHub.
+- A fresh clone should be able to run `corepack install`, `pnpm install --frozen-lockfile`, `./scripts/dev-up`, `./scripts/dev-migrate`, `./scripts/dev-seed`, `./scripts/dev-health` and reach a working API. The hosted backend workflow executes this sequence on backend changes; run 48338632440 passed `dev-up`, health and the database integration suite.
 - Linux CI defines backend quality, local-stack, Android and security jobs. The iOS job runs on the free GitHub-hosted `macos-26` image (public repositories use standard runners without charge), builds the simulator app with Xcode 26, launches it in a simulator, and uploads a zipped `.app`, a launch screenshot and the Xcode log as workflow artifacts. It does not produce a signed device, TestFlight or App Store build. Run the same `xcodebuild` commands locally when a Mac is available.
 - CI never deploys to AWS. It may upload build artifacts and test reports.
 
@@ -297,7 +307,7 @@ It is **not** complete.
 
 | Check | Status |
 |---|---|
-| Start the stack on a clean Docker host | **Not run** — no container runtime here |
+| Start the stack on a clean Docker host | **Pass in hosted CI** — run 48338632440 ran the stack, health checks and integration suite on Ubuntu 24.04 with Docker; this workspace has no container runtime |
 | Migrate from empty, seed, then forward-migrate | **Pass (native, 2026-12-07)** — applied to an empty database, rerun skipped, seed copied the fixtures |
 | Boot API both listeners, config/map and worker failure path | **Pass (live, 2026-12-07)** — both listeners ready 200; admin route absent from the member listener; `/v1/config` rewrote the Android host; worker failure path exits non-zero |
 | Full stack health, worker heartbeat success, admin live checks | **Pass (native, 2026-12-07)** — health 200, `system.probe` consumed, heartbeat TTL 30 s; the Compose wrapper itself is unrun |

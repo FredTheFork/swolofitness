@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| Status | Phase 0, Phase 1 and Phase 1.5 accepted; Phase 2 implemented, with iOS, Compose and CI verification still open |
-| Last reviewed | 2026-12-07 |
+| Status | Phase 0, Phase 1 and Phase 1.5 accepted; Phase 2 implemented, with Codespaces, iOS-test and device verification still open |
+| Last reviewed | 2026-12-09 |
 | Authority | Phase objectives, gates, sequencing strategy, milestones |
 | Companions | [`FEATURE_DEPENDENCY_MAP.md`](FEATURE_DEPENDENCY_MAP.md), [`PHASE_PROGRESS.md`](PHASE_PROGRESS.md), [`PRODUCT_SPECIFICATION.md`](PRODUCT_SPECIFICATION.md) |
 

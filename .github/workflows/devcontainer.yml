@@ -1,0 +1,52 @@
+name: devcontainer
+
+# Builds the GitHub Codespaces definition, runs its post-create step and checks
+# Node, pnpm, Docker-in-Docker and the Codespaces helper. It does not open a
+# codespace. It runs only when the container definition changes.
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.devcontainer/**'
+      - '.github/workflows/devcontainer.yml'
+  pull_request:
+    paths:
+      - '.devcontainer/**'
+      - '.github/workflows/devcontainer.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: devcontainer-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build and check the dev container
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install the Dev Container CLI
+        run: npm install --global @devcontainers/cli@0.92.0
+      - name: Build the container
+        run: devcontainer up --workspace-folder .
+      - name: Check Node, pnpm, Docker and the setup
+        run: |
+          devcontainer exec --workspace-folder . bash -lc '
+            set -euo pipefail
+            node --version
+            pnpm --version
+            for _ in $(seq 1 30); do
+              if docker info >/dev/null 2>&1; then break; fi
+              sleep 2
+            done
+            docker info >/dev/null
+            docker compose version
+            pnpm check:devcontainer
+          '

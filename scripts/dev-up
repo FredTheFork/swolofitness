@@ -76,6 +76,15 @@ EOF
   log "generated .env.local (untracked, mode 600; secrets were not printed)"
 fi
 
+# Codespaces reaches the API through a public forwarded HTTPS/WSS origin, not
+# localhost. Set the two origins before the services read the env file.
+if is_codespace; then
+  load_env
+  if sync_codespace_env "$API_PORT" "$REALTIME_PORT"; then
+    log "Codespaces: wrote the forwarded API and realtime origins to .env.local"
+  fi
+fi
+
 if [[ ! -f "$ROOT/pnpm-lock.yaml" ]]; then
   die "pnpm-lock.yaml is missing; install from a complete checkout"
 fi
@@ -150,3 +159,10 @@ log "  Mailpit      http://127.0.0.1:8025"
 log "  Logs         ./scripts/dev-logs"
 log "  Health       ./scripts/dev-health"
 log "  Stop         ./scripts/dev-down"
+if is_codespace; then
+  log ""
+  log "GitHub Codespaces is detected. The public origins are:"
+  log "  API          $(codespace_url "$API_PORT")"
+  log "  Realtime     $(codespace_ws_url "$REALTIME_PORT")"
+  log "  Share them   ./scripts/dev-codespace (makes ports 3000 and 3001 public)"
+fi

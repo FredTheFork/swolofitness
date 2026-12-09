@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Implemented in `.github/workflows/appetize.yml`. Hosted run [48336638586](https://github.com/FredTheFork/swolofitness/actions/runs/48336638586) built and published both files; no Appetize session or API upload has been run yet |
+| Status | Implemented in `.github/workflows/appetize.yml`. Hosted run [48336638586](https://github.com/FredTheFork/swolofitness/actions/runs/48336638586) built and published both files; no Appetize session or API upload has been run yet. A GitHub Codespace can provide the public origins instead of the tunnel; see [`CODESPACE_BACKEND.md`](CODESPACE_BACKEND.md) |
 | Last reviewed | 2026-12-09 |
 | Authority | How to build, upload and run SWOLO in Appetize, and what Appetize can and cannot prove |
 | Companions | [`TESTING.md`](TESTING.md), [`LOCAL_DEV_INFRASTRUCTURE.md`](LOCAL_DEV_INFRASTRUCTURE.md), [`DEPLOYMENT.md`](DEPLOYMENT.md) |
@@ -85,6 +85,20 @@ Do this on the computer that runs the backend.
 
 If you leave the inputs empty, the workflow still builds and publishes, but the
 app points at `http://localhost:3000` and cannot sign in from Appetize.
+
+### 4.1 Alternative: run the backend in GitHub Codespaces
+
+If you do not want to keep your computer and `cloudflared` running, start the
+same backend in a GitHub Codespace instead of steps 1–2:
+
+1. Open the repository → **Code** → **Codespaces** → **Create codespace on main**.
+2. Run `./scripts/dev-codespace` in the Codespace terminal.
+3. Copy the two origins it prints into the workflow inputs in step 3.
+
+The guidelines, port rules and limits are in
+[`CODESPACE_BACKEND.md`](CODESPACE_BACKEND.md). The codespace must stay running
+and both ports must be public, because the workflow calls
+`<api_base_url>/health/ready` from its runner before it builds.
 
 ## 5. Upload and run
 
@@ -192,6 +206,7 @@ real data from the local backend. Record any device-only gap as unverified in
 | App opens, then closes | Wrong OS version | Choose iOS 17.2+ or Android 8.0+ |
 | Upload rejected | Wrong file type | Upload the zip for iOS, the APK for Android; do not upload the `.app` folder or the `.aab` |
 | "No connection" after a working start | The tunnel stopped or the URL changed | Start `./scripts/dev-tunnel` again and re-run the workflow |
+| "No connection" when the backend runs in a Codespace | The codespace stopped, or ports 3000/3001 are private | Run `./scripts/dev-codespace` again and rerun the workflow with the printed origins |
 | Session ends after a short time | Appetize ends inactive sessions | Press **Tap to play** again |
 | Camera or location does nothing | Browser permission or plan limit | Use a real device for those checks |
 | Android shows a cleartext error | A non-HTTPS API origin was used | Use the `https://` tunnel origin; the debug build allows cleartext only for `10.0.2.2`, `localhost` and `127.0.0.1` |

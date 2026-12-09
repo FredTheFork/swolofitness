@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Status | Phase 1.5 amendment. Local/closed-test run now; AWS production is a future target activated only at Phase 18C |
-| Last reviewed | 2026-12-07 |
+| Last reviewed | 2026-12-09 |
 | Authority | Environment classes, infrastructure, CI/CD, migrations, releases, rollback, backup and disaster recovery, monitoring |
 | Assumption | AWS is the **future production** provider (A-04); it is not provisioned before 18C. Nothing in the domain layer may depend on AWS-specific APIs — provider ports only (ADR-058) |
 | Companions | [`SYSTEM_ARCHITECTURE.md`](SYSTEM_ARCHITECTURE.md), [`TESTING.md`](TESTING.md), [`EXTERNAL_SERVICES.md`](EXTERNAL_SERVICES.md) |
@@ -68,9 +68,7 @@ The current runtime is defined in [`LOCAL_DEV_INFRASTRUCTURE.md`](LOCAL_DEV_INFR
 
 ### 3.1 Free development pipeline (now)
 
-CI runs on GitHub-hosted capacity (free for public repositories; included quota for private ones) and never deploys to AWS. The workflows were
-authored in Phase 2; they have **not** executed yet, so none of the jobs below is
-evidence until its first green run.
+CI runs on GitHub-hosted capacity (free for public repositories; included quota for private ones) and never deploys to AWS. The workflows run on every matching change; current evidence and run links are recorded in [`PHASE_PROGRESS.md`](PHASE_PROGRESS.md).
 
 **`backend.yml` — quality:** frozen-lockfile install; typecheck; 29 unit tests;
 lint; contract, architecture and documentation checks; three production builds,
@@ -78,9 +76,16 @@ then the API source/built and worker failure-path process smokes.
 
 **`backend.yml` — local stack:** starts the real Compose stack, applies
 migrations and the fixture seed, proves health and listener separation, then runs
-the three database-backed API integration tests. The same sequence was executed
-natively on 2026-12-07 (`PHASE_02_REPOSITORY_AND_LOCAL_ENV.md` §3.1); what remains
-unverified is the Compose orchestration itself and this workflow's own execution.
+the database-backed API integration tests. The sequence was executed natively on
+2026-12-07 (`PHASE_02_REPOSITORY_AND_LOCAL_ENV.md` §3.1) and in hosted CI on
+2026-12-09 (run 48338632440, Ubuntu 24.04 with Docker). GitHub Codespaces uses
+the same stack; see [`CODESPACE_BACKEND.md`](CODESPACE_BACKEND.md).
+
+**`devcontainer.yml`:** builds the GitHub Codespaces dev container with the Dev
+Container CLI, runs its post-create install, then checks Node 24, pnpm,
+Docker-in-Docker, Compose and `pnpm check:devcontainer` inside the container. It
+runs only when `.devcontainer/` changes, or on manual dispatch. It does not open
+a Codespace.
 
 **`android.yml`:** JDK 17 and API 36; debug, closed-test and unsigned release
 builds; six unit tests; lint; module-boundary check.
@@ -202,7 +207,7 @@ Dashboards: request health, realtime health, queue health, payment health, media
 
 ## 9. Local and closed-test development
 
-Defined in [`LOCAL_DEV_INFRASTRUCTURE.md`](LOCAL_DEV_INFRASTRUCTURE.md). The scaffolding and scripts exist; the sequence has not been executed on a Docker host:
+Defined in [`LOCAL_DEV_INFRASTRUCTURE.md`](LOCAL_DEV_INFRASTRUCTURE.md). The scaffolding and scripts exist. The sequence runs in the hosted `backend.yml` local-stack job (run 48338632440); this workspace itself has no container runtime:
 
 - One command starts PostgreSQL/PostGIS, Redis and Mailpit; map fixture assets are served by the API.
 - One command migrates and seeds; one command runs api/realtime/worker.
