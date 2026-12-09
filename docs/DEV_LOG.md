@@ -37,9 +37,9 @@ This is the "what actually happened" record — intent, decisions, surprises, lo
 
 **Surprises**: the existing Debug build already produces a universal Simulator binary (`arm64` + `x86_64`), which is the architecture Appetize recommends. The only missing piece was a public API origin and one place that publishes both files.
 
-**Left undone**: a hosted run of the new workflow and a manual Appetize session; the Appetize upload itself needs the owner's token or a manual upload.
+**Left undone**: a manual Appetize session and the automatic upload; the upload needs the owner's token, and the endpoint overrides need a live tunnel.
 
-**Verification**: workflow YAML parsed; documentation links checked. Run evidence is appended here after the first hosted run.
+**Verification**: workflow YAML parsed and all 14 `run` blocks passed `bash -n`; documentation links checked. Hosted run [48336638586](https://github.com/FredTheFork/swolofitness/actions/runs/48336638586) passed all three jobs, published `SwoloApp-ios-simulator.zip` (13,116,181 bytes) and `SwoloApp-debug.apk` (60,078,156 bytes) to `appetize-latest`, and both files downloaded and opened as valid zip/APK archives. The run used the empty inputs, so it verified the default localhost build, not the tunnel override.
 
 ### 2026-12-09 — Hosted iOS simulator build and first green GitHub Actions run
 

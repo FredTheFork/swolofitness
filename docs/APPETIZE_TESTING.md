@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Implemented in `.github/workflows/appetize.yml`; first hosted run not yet recorded |
+| Status | Implemented in `.github/workflows/appetize.yml`. Hosted run [48336638586](https://github.com/FredTheFork/swolofitness/actions/runs/48336638586) built and published both files; no Appetize session or API upload has been run yet |
 | Last reviewed | 2026-12-09 |
 | Authority | How to build, upload and run SWOLO in Appetize, and what Appetize can and cannot prove |
 | Companions | [`TESTING.md`](TESTING.md), [`LOCAL_DEV_INFRASTRUCTURE.md`](LOCAL_DEV_INFRASTRUCTURE.md), [`DEPLOYMENT.md`](DEPLOYMENT.md) |
