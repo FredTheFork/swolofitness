@@ -33,8 +33,10 @@ struct AppRootView: View {
 @MainActor
 private struct SessionGate: View {
     @StateObject private var model: SessionModel
+    private let configuration: AppConfiguration
 
     init(configuration: AppConfiguration) {
+        self.configuration = configuration
         _model = StateObject(wrappedValue: SessionModel(configuration: configuration))
     }
 
