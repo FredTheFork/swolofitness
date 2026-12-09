@@ -85,10 +85,10 @@ private struct MediaAsset: Decodable {
     let status: String
 }
 
-private struct ShareResult: Decodable {
-    let postId: UUID
-    let shareCount: Int
-    let messageId: UUID?
+public struct ShareResult: Decodable, Sendable {
+    public let postId: UUID
+    public let shareCount: Int
+    public let messageId: UUID?
 
     enum CodingKeys: String, CodingKey {
         case postId = "post_id"
