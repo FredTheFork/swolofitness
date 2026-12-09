@@ -23,6 +23,25 @@ This is the "what actually happened" record — intent, decisions, surprises, lo
 
 ## 1. Entries
 
+### 2026-12-09 — iOS registration refused the locale tag
+
+**Intended**: find and fix the cause of `The request failed: validation failed` when the owner registered in the iOS app in Appetize with a complete form (email, password, date of birth 1998, terms accepted).
+
+**Found**: the request body carried `locale: "en_US"`. `Locale.current.identifier` returns Foundation's underscore identifier, not a BCP-47 tag, and the API's `ensureLocale` accepts only `^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$`. Registration validates the account locale, and `upsertDevice` validates `device.locale`; both were `en_US`, so the request always failed with `400 validation_failed`. The client threw away the field list and showed only `validation failed`.
+
+**Done**:
+- `Locale.swoloIdentifier` converts `_` to `-`, drops an `@keyword` suffix, checks the length and the API's pattern, and falls back to `Locale.preferredLanguages` then `en`. `zh-Hant_HK@...` becomes `zh-Hant-HK`.
+- `APIProblem` decodes the API's `errors` array, and `SessionHTTPError` shows `field message` for each refused field, then the server `detail`, then the code.
+- `docs/APPETIZE_TESTING.md` now has the terminal commands that trigger and follow the workflow, and a troubleshooting row for this message.
+
+**Decisions**: fix the value the client sends instead of widening the API. `en_US` is not a BCP-47 tag; the server check is correct, and accepting the underscore would hide the same defect in any future client. Keep the generic code as a last resort.
+
+**Surprises**: the device record validates `locale` too, so login would have failed the same way, not only registration.
+
+**Left undone**: the hosted iOS compile of this commit and a new Appetize registration are not yet observed.
+
+**Verification**: `pnpm check:docs` and `pnpm check:appetize` pass locally; the Swift change cannot be compiled here because the workspace has no Swift or Xcode toolchain.
+
 ### 2026-12-09 — Appetize origin inputs accept every URL shape
 
 **Intended**: make hosted `appetize.yml` run 48366195789 pass. Both builds stopped at the input check with `realtime_url must start with wss://`, although the owner passed a working realtime origin.

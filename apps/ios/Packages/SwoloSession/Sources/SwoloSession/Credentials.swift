@@ -29,11 +29,38 @@ public struct SessionCredentials: Codable, Sendable, Equatable {
 }
 
 public extension Locale {
-    /// The API accepts a short BCP-47 language tag (maximum 16 characters).
-    /// Foundation's identifier can carry longer keyword extensions, which are
-    /// presentation preferences rather than the interface language.
+    /// The API accepts a short BCP-47 language tag (maximum 16 characters),
+    /// such as `en-GB`, and refuses the older underscore form.
+    ///
+    /// Foundation reports identifiers as `en_US` or
+    /// `zh-Hant_HK@collation=pinyin`, so the value is converted before it is
+    /// sent. When the identifier cannot be represented as a tag, the preferred
+    /// language is used, then `en`.
     var swoloIdentifier: String {
-        String(identifier.split(separator: "@").first?.prefix(16) ?? "en")
+        swoloLanguageTag(identifier)
+            ?? swoloLanguageTag(Locale.preferredLanguages.first ?? "")
+            ?? "en"
+    }
+
+    /// Returns a tag the API's pattern accepts, or nil when the value has a
+    /// shape it cannot represent.
+    private func swoloLanguageTag(_ raw: String) -> String? {
+        let base = raw.split(separator: "@", maxSplits: 1).first.map(String.init) ?? raw
+        let parts = base.replacingOccurrences(of: "_", with: "-").split(separator: "-")
+        guard let language = parts.first, (2...3).contains(language.count) else {
+            return nil
+        }
+        let tag = ([language.lowercased()] + parts.dropFirst().map(String.init))
+            .joined(separator: "-")
+        guard tag.count <= 16,
+              tag.range(
+                  of: #"^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$"#,
+                  options: .regularExpression
+              ) != nil
+        else {
+            return nil
+        }
+        return tag
     }
 }
 
@@ -195,9 +222,16 @@ public struct SocialAuthRequest: Encodable, Sendable {
     }
 }
 
+public struct APIProblemIssue: Decodable, Sendable, Equatable {
+    public let field: String
+    public let code: String?
+    public let message: String
+}
+
 public struct APIProblem: Error, Decodable, Sendable {
     public let title: String?
     public let status: Int?
     public let code: String?
     public let detail: String?
+    public let errors: [APIProblemIssue]?
 }

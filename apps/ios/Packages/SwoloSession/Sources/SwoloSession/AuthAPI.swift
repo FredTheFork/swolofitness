@@ -9,8 +9,31 @@ public enum SocialProvider: String, Sendable {
 public struct SessionHTTPError: Error, Sendable, Equatable, LocalizedError {
     public let status: Int
     public let code: String?
+    public let detail: String?
+    public let issues: [APIProblemIssue]
 
+    public init(
+        status: Int,
+        code: String?,
+        detail: String? = nil,
+        issues: [APIProblemIssue] = []
+    ) {
+        self.status = status
+        self.code = code
+        self.detail = detail
+        self.issues = issues
+    }
+
+    /// The API names every refused field. Show those names instead of the
+    /// generic `validation_failed` code, so the person can correct the form.
     public var errorDescription: String? {
+        if !issues.isEmpty {
+            let messages = issues.map { "\($0.field) \($0.message)" }
+            return "The request failed: \(messages.joined(separator: "; "))."
+        }
+        if let detail, !detail.isEmpty, code != "validation_failed" {
+            return "The request failed: \(detail)."
+        }
         guard let code else { return "The request failed (HTTP \(status))." }
         return "The request failed: \(code.replacingOccurrences(of: "_", with: " "))."
     }
@@ -195,6 +218,11 @@ public struct AuthAPIClient: SessionAPI {
 
     private func problem(from data: Data, response: HTTPURLResponse) -> SessionHTTPError {
         let problem = try? decoder.decode(APIProblem.self, from: data)
-        return SessionHTTPError(status: response.httpStatusCode, code: problem?.code)
+        return SessionHTTPError(
+            status: response.httpStatusCode,
+            code: problem?.code,
+            detail: problem?.detail,
+            issues: problem?.errors ?? []
+        )
     }
 }

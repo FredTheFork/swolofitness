@@ -109,6 +109,37 @@ The guidelines, port rules and limits are in
 and both ports must be public, because the workflow calls
 `<api_base_url>/health/ready` from its runner before it builds.
 
+### 4.2 Trigger the build from a terminal
+
+`gh` is installed in every Codespace. Set the two origins it printed, then
+check the API, start the workflow and follow it:
+
+```bash
+API_URL="https://<codespace-name>-3000.app.github.dev"
+WSS_URL="wss://<codespace-name>-3001.app.github.dev"
+
+curl -fsS "$API_URL/health/ready"
+
+gh workflow run appetize.yml \
+  -f api_base_url="$API_URL" \
+  -f realtime_url="$WSS_URL"
+
+sleep 8
+gh run list --workflow appetize.yml --limit 1
+gh run watch "$(gh run list --workflow appetize.yml --limit 1 \
+  --json databaseId --jq '.[0].databaseId')" --exit-status
+```
+
+When the run is green, open the release or download both files:
+
+```bash
+gh release view appetize-latest --web
+gh release download appetize-latest --pattern 'SwoloApp-*' --dir "$HOME/swolo-builds"
+```
+
+If `gh workflow run` says it cannot find the workflow, open **Actions** →
+**appetize** → **Run workflow** in the browser and paste the same two values.
+
 ## 5. Upload and run
 
 1. Open [the release](https://github.com/FredTheFork/swolofitness/releases/tag/appetize-latest).
@@ -152,6 +183,12 @@ Do this instead:
 4. Return to the app and press **I've verified — check again**.
 
 The app unlocks. Sign out and sign in again to test the real login path.
+
+On 2026-12-09 a registration attempt in Appetize stopped with
+`The request failed: validation failed`. The cause was the locale field: iOS
+sent Foundation's `en_US`, and the API accepts only BCP-47, such as `en-US`.
+The client now converts the value and the error names the refused field. A new
+build has not yet been observed.
 
 Appetize also accepts a `launchUrl` deep link when a session starts. If your
 plan supports it, open the session URL with the encoded link:
@@ -221,6 +258,7 @@ real data from the local backend. Record any device-only gap as unverified in
 | Android shows a cleartext error | A non-HTTPS API origin was used | Use the `https://` tunnel origin; the debug build allows cleartext only for `10.0.2.2`, `localhost` and `127.0.0.1` |
 | Workflow stops at "API did not answer" | The tunnel is down or the URL is wrong | Run `./scripts/dev-health`, then `./scripts/dev-tunnel` again and re-run the workflow |
 | Workflow stops at **Check the public origins** | The value is not an origin the apps can use | Read the message; it shows the value received. Copy the `wss://` origin printed by `./scripts/dev-tunnel` or `./scripts/dev-codespace`. `https://` and a bare host are accepted too |
+| App says "The request failed: validation failed" | A field was refused. Builds before 2026-12-09 sent the locale as `en_US`, which the API refuses | Rebuild with the current client. The message now names the field, for example `locale must be a BCP-47 language tag` |
 
 ## 10. Security rules
 
