@@ -96,7 +96,13 @@ start_app() {
   : >"$log_file"
   (
     cd "$directory"
-    nohup node --import tsx "$entry" >>"$log_file" 2>&1 &
+    # NestJS source needs TypeScript's design:paramtypes metadata. The API has a
+    # loader that emits it; esbuild/tsx does not.
+    if [[ -f ts-source-register.mjs ]]; then
+      nohup node --import ./ts-source-register.mjs "$entry" >>"$log_file" 2>&1 &
+    else
+      nohup node --import tsx "$entry" >>"$log_file" 2>&1 &
+    fi
     echo "$!" >"$pid_file"
   )
   log "started $name (pid $(cat "$pid_file"), log $log_file)"

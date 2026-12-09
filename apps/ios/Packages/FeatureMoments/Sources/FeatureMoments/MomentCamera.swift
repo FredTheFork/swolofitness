@@ -103,7 +103,7 @@ final class MomentCamera: NSObject, ObservableObject, AVCapturePhotoCaptureDeleg
             captureSingle(position: hasRear ? .back : .front) { [weak self] data in
                 guard let self else { return }
                 DispatchQueue.main.async {
-                    if hasResponsibleCamera(self.session) {
+                    if self.hasResponsibleCamera(self.session) {
                         if self.hasRear { self.rearImage = data } else { self.frontImage = data }
                     }
                     self.busy = false
