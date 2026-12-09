@@ -30,7 +30,7 @@ This is the "what actually happened" record — intent, decisions, surprises, lo
 **Found**: the locale fix let the request reach the API, and `POST /v1/auth/register` correctly answered `201 Created`. `AuthAPIClient.send` compared the status with `200`, so the app threw away the token body and showed `The request failed (HTTP 201)`. The account was already created and the verification email already sent. A retry with the same address will answer `409 email_taken`; the person must sign in or reset the password instead of registering again.
 
 **Done**:
-- The iOS session client accepts every 2xx response for JSON and empty-body calls, so `200`, `201`, `202` and `204` are all success. `register` records the `201` in a comment.
+- The iOS session, account and feature clients accept every 2xx response for JSON and empty-body calls, so `200`, `201`, `202` and `204` are all success. `register` records the `201` in a comment.
 - `AccountAPIError` now carries the API `detail` and `errors`, so account screens name a refused field instead of showing only the status.
 - Android `ApiTransport` and `HttpAuthApi` accept every 2xx response. Android also decodes `errors` and shows `field message` on the auth screens.
 - The iOS date-of-birth picker stops at the 18-year boundary, so the form cannot offer an age the API refuses.
@@ -38,11 +38,11 @@ This is the "what actually happened" record — intent, decisions, surprises, lo
 
 **Decisions**: success is the 2xx class, not one pinned code. The equality check caused this defect and could fail any create endpoint; declared statuses remain in the call sites and the contract as documentation, not as the pass condition.
 
-**Surprises**: the server finished the transaction and queued the email before the client threw. From the person's side registration is not idempotent: the second attempt is a conflict, not a retry.
+**Surprises**: the server finished the transaction and queued the email before the client threw. From the person's side registration is not idempotent: the second attempt is a conflict, not a retry. The new CI gate also showed that the session package tests had never compiled: stale two-argument `login` calls, `NSLock` calls inside async tests and a restore test with its clock before the login all failed once `swift test` ran.
 
 **Left undone**: a new Appetize registration and the verify → onboard path are not observed.
 
-**Verification**: `pnpm check:docs`, `pnpm check:contracts` and `pnpm check:appetize` pass locally. The workspace has no Swift/Xcode or Android SDK toolchain, so the native changes are covered by the hosted `ios` and `android` runs on this commit; see the build record entry.
+**Verification**: `pnpm check:docs`, `pnpm check:contracts` and `pnpm check:appetize` pass locally. Hosted `android` run [48412415928](https://github.com/FredTheFork/swolofitness/actions/runs/48412415928), `backend` run [48412415955](https://github.com/FredTheFork/swolofitness/actions/runs/48412415955) and `security` run [48412415765](https://github.com/FredTheFork/swolofitness/actions/runs/48412415765) passed on `a3e1e51`, which carried the client change. Hosted `ios` run [48419221919](https://github.com/FredTheFork/swolofitness/actions/runs/48419221919) on `4fde77a` passed the new `swift test` gate, the simulator build, the publish job and the simulator launch. No Swift, Xcode or Android SDK toolchain exists in this workspace. A completed registration in Appetize is not observed.
 
 ### 2026-12-09 — iOS registration refused the locale tag
 

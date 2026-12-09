@@ -648,7 +648,7 @@ public struct DiscoverAPI: Sendable {
     ) async throws -> T {
         let urlRequest = try await request(path: path, method: method, query: query, body: body)
         let (data, response) = try await transport.data(for: urlRequest)
-        guard response.httpStatusCode == expected else {
+        guard response.httpStatusCode.isSuccess else {
             throw problem(data: data, response: response)
         }
         return try decoder().decode(T.self, from: data)
@@ -663,7 +663,7 @@ public struct DiscoverAPI: Sendable {
     ) async throws -> Int {
         let urlRequest = try await request(path: path, method: method, query: [], body: body)
         let (data, response) = try await transport.data(for: urlRequest)
-        guard expected.contains(response.httpStatusCode) else {
+        guard response.httpStatusCode.isSuccess else {
             throw problem(data: data, response: response)
         }
         return response.httpStatusCode

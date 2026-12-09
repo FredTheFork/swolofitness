@@ -211,7 +211,7 @@ public struct CheckInAPI: Sendable {
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         }
         let (data, response) = try await transport.data(for: request)
-        guard response.httpStatusCode == expected else {
+        guard response.httpStatusCode.isSuccess else {
             let problem = try? decoder.decode(CheckInProblem.self, from: data)
             throw CheckInAPIError.http(status: response.httpStatusCode, detail: problem?.detail)
         }
