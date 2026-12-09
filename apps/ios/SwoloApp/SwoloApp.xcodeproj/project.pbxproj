@@ -132,7 +132,6 @@
 				000000000000000000000007 /* SwoloAppTests */,
 				000000000000000000000008 /* SwoloAppUITests */,
 			);
-			path = SwoloApp;
 			sourceTree = "<group>";
 		};
 		000000000000000000000004 /* SwoloApp */ = {
