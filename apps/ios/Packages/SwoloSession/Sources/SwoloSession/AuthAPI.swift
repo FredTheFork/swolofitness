@@ -78,7 +78,7 @@ public struct AuthAPIClient: SessionAPI {
         baseURL: URL,
         transport: any HTTPTransport = URLSessionTransport(),
         clientVersion: String,
-        language: String = Locale.current.identifier
+        language: String = Locale.current.swoloIdentifier
     ) {
         self.baseURL = baseURL
         self.transport = transport
@@ -89,6 +89,8 @@ public struct AuthAPIClient: SessionAPI {
     }
 
     public func register(_ request: RegisterRequest) async throws -> AuthTokens {
+        // The API answers 201 Created. The shared send accepts every 2xx code,
+        // so a create is never mistaken for a failed request.
         try await send(path: "v1/auth/register", method: "POST", body: try encoder.encode(request))
     }
 
@@ -124,8 +126,7 @@ public struct AuthAPIClient: SessionAPI {
         try await sendNoContent(
             path: "v1/auth/verify-email/resend",
             method: "POST",
-            body: try JSONSerialization.data(withJSONObject: body),
-            accepting: 202
+            body: try JSONSerialization.data(withJSONObject: body)
         )
     }
 
@@ -134,8 +135,7 @@ public struct AuthAPIClient: SessionAPI {
         try await sendNoContent(
             path: "v1/auth/password/forgot",
             method: "POST",
-            body: try JSONSerialization.data(withJSONObject: body),
-            accepting: 202
+            body: try JSONSerialization.data(withJSONObject: body)
         )
     }
 
@@ -185,17 +185,19 @@ public struct AuthAPIClient: SessionAPI {
         return request
     }
 
+    /// Any 2xx code is success. The API answers 200, 201, 202 and 204 for
+    /// different operations, and pinning one code turned a valid create (201)
+    /// into "The request failed (HTTP 201)".
     private func send<T: Decodable>(
         path: String,
         method: String,
         body: Data? = nil,
-        token: String? = nil,
-        accepting expected: Int = 200
+        token: String? = nil
     ) async throws -> T {
         let (data, response) = try await transport.data(
             for: request(path: path, method: method, body: body, token: token)
         )
-        guard response.httpStatusCode == expected else {
+        guard (200..<300).contains(response.httpStatusCode) else {
             throw problem(from: data, response: response)
         }
         return try decoder.decode(T.self, from: data)
@@ -205,13 +207,12 @@ public struct AuthAPIClient: SessionAPI {
         path: String,
         method: String,
         body: Data? = nil,
-        token: String? = nil,
-        accepting expected: Int = 204
+        token: String? = nil
     ) async throws {
         let (data, response) = try await transport.data(
             for: request(path: path, method: method, body: body, token: token)
         )
-        guard response.httpStatusCode == expected else {
+        guard (200..<300).contains(response.httpStatusCode) else {
             throw problem(from: data, response: response)
         }
     }

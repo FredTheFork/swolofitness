@@ -23,6 +23,26 @@ This is the "what actually happened" record — intent, decisions, surprises, lo
 
 ## 1. Entries
 
+### 2026-12-09 — iOS treated 201 Created as a failed registration
+
+**Intended**: fix `The request failed (HTTP 201)` on a correctly filled iOS registration form in Appetize, then check the rest of the client code for the same class of defect.
+
+**Found**: the locale fix let the request reach the API, and `POST /v1/auth/register` correctly answered `201 Created`. `AuthAPIClient.send` compared the status with `200`, so the app threw away the token body and showed `The request failed (HTTP 201)`. The account was already created and the verification email already sent. A retry with the same address will answer `409 email_taken`; the person must sign in or reset the password instead of registering again.
+
+**Done**:
+- The iOS session client accepts every 2xx response for JSON and empty-body calls, so `200`, `201`, `202` and `204` are all success. `register` records the `201` in a comment.
+- `AccountAPIError` now carries the API `detail` and `errors`, so account screens name a refused field instead of showing only the status.
+- Android `ApiTransport` and `HttpAuthApi` accept every 2xx response. Android also decodes `errors` and shows `field message` on the auth screens.
+- The iOS date-of-birth picker stops at the 18-year boundary, so the form cannot offer an age the API refuses.
+
+**Decisions**: success is the 2xx class, not one pinned code. The equality check caused this defect and could fail any create endpoint; declared statuses remain in the call sites and the contract as documentation, not as the pass condition.
+
+**Surprises**: the server finished the transaction and queued the email before the client threw. From the person's side registration is not idempotent: the second attempt is a conflict, not a retry.
+
+**Left undone**: a new Appetize registration and the verify → onboard path are not observed.
+
+**Verification**: `pnpm check:docs`, `pnpm check:contracts` and `pnpm check:appetize` pass locally. The workspace has no Swift/Xcode or Android SDK toolchain, so the native changes are covered by the hosted `ios` and `android` runs on this commit; see the build record entry.
+
 ### 2026-12-09 — iOS registration refused the locale tag
 
 **Intended**: find and fix the cause of `The request failed: validation failed` when the owner registered in the iOS app in Appetize with a complete form (email, password, date of birth 1998, terms accepted).

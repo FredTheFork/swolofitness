@@ -193,11 +193,21 @@ Do this instead:
 
 The app unlocks. Sign out and sign in again to test the real login path.
 
-On 2026-12-09 a registration attempt in Appetize stopped with
-`The request failed: validation failed`. The cause was the locale field: iOS
-sent Foundation's `en_US`, and the API accepts only BCP-47, such as `en-US`.
-The client now converts the value and the error names the refused field. A new
-build has not yet been observed.
+Two registration defects were found and fixed on 2026-12-09. Builds from
+before that date can still show either message.
+
+- `The request failed: validation failed` was the locale field: iOS sent
+  Foundation's `en_US`, and the API accepts only BCP-47, such as `en-US`.
+- `The request failed (HTTP 201)` was the status check: the API created the
+  account and answered `201 Created`, and the client accepted only `200`.
+  The client now accepts every 2xx response.
+
+If a registration attempt showed `HTTP 201`, the account exists even though
+the app showed an error. Sign in with the same email and password, or reset the
+password. Do not register that address again; the API answers `409`.
+
+Rebuild before you test. The current client names any refused field and accepts
+`200`, `201`, `202` and `204` as success.
 
 Appetize also accepts a `launchUrl` deep link when a session starts. If your
 plan supports it, open the session URL with the encoded link:
@@ -268,6 +278,8 @@ real data from the local backend. Record any device-only gap as unverified in
 | Workflow stops at "API did not answer" | The tunnel is down or the URL is wrong | Run `./scripts/dev-health`, then `./scripts/dev-tunnel` again and re-run the workflow |
 | Workflow stops at **Check the public origins** | The value is not an origin the apps can use | Read the message; it shows the value received. Copy the `wss://` origin printed by `./scripts/dev-tunnel` or `./scripts/dev-codespace`. `https://` and a bare host are accepted too |
 | App says "The request failed: validation failed" | A field was refused. Builds before 2026-12-09 sent the locale as `en_US`, which the API refuses | Rebuild with the current client. The message now names the field, for example `locale must be a BCP-47 language tag` |
+| App says "The request failed (HTTP 201)" after **Create account** | An old build accepted only `200`, but registration answers `201 Created`. The account was created | Rebuild. Then sign in with that email and password; do not register the same address again. The API will answer `409 email_taken` |
+| Registration says "An account already uses this email address" after an `HTTP 201` error | The `201` attempt created the account before the old client showed the error | Sign in with that password, or use **Forgot password**; verify the email to unlock the app |
 
 ## 10. Security rules
 

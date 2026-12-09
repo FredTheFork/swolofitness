@@ -23,6 +23,12 @@ struct AuthFlowView: View {
     ) ?? Date()
     @State private var acceptedTerms = false
     @State private var resetToken = ""
+
+    /// The 18+ gate is enforced by the API. The picker stops at the same date
+    /// so a minor cannot fill the form and wait for a refusal.
+    private var latestBirthDate: Date {
+        Calendar.current.date(byAdding: .year, value: -18, to: Date()) ?? Date()
+    }
     @State private var busy = false
     @State private var errorMessage: String?
     @State private var notice: String?
@@ -159,7 +165,7 @@ struct AuthFlowView: View {
             DatePicker(
                 "Date of birth",
                 selection: $dateOfBirth,
-                in: ...Date(),
+                in: ...latestBirthDate,
                 displayedComponents: .date
             )
             .datePickerStyle(.compact)

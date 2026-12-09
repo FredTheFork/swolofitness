@@ -28,7 +28,16 @@ class ApiException(
     val status: Int,
     val problemCode: String?,
     val problemDetail: String?,
+    val issues: List<ApiFieldIssue> = emptyList(),
 ) : IOException("API request failed with status $status")
+
+/** One refused field from the API's `errors` list. */
+@kotlinx.serialization.Serializable
+data class ApiFieldIssue(
+    val field: String = "",
+    val code: String? = null,
+    val message: String = "",
+)
 
 /**
  * A small authenticated JSON transport for Phase 4 account surfaces. Repositories
@@ -118,6 +127,12 @@ class ApiTransport(
     suspend inline fun <reified T, reified B> putJson(path: String, body: B, expected: Int = 200): T =
         json.decodeFromString(put(path, json.encodeToString(body), expected))
 
+    /**
+     * Any 2xx code is success. The API answers 200, 201, 202 and 204 for
+     * different operations, and pinning one code turned a valid create (201)
+     * into a failed request. `expected` records the contract's success status
+     * for the call site only.
+     */
     private suspend fun request(
         method: String,
         path: String,
@@ -148,9 +163,14 @@ class ApiTransport(
         try {
             client.newCall(builder.build()).execute().use { response ->
                 val text = response.body?.string().orEmpty()
-                if (response.code != expected) {
+                if (!response.isSuccessful) {
                     val problem = runCatching { json.decodeFromString<Problem>(text) }.getOrNull()
-                    throw ApiException(response.code, problem?.code, problem?.detail)
+                    throw ApiException(
+                        response.code,
+                        problem?.code,
+                        problem?.detail,
+                        problem?.errors ?: emptyList(),
+                    )
                 }
                 text
             }
@@ -175,4 +195,5 @@ class ApiTransport(
 private data class Problem(
     val code: String? = null,
     val detail: String? = null,
+    val errors: List<ApiFieldIssue> = emptyList(),
 )

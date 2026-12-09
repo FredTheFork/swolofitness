@@ -1,5 +1,6 @@
 package com.swolo.feature.auth
 
+import com.swolo.core.network.ApiFieldIssue
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
@@ -30,6 +31,7 @@ interface SessionApi {
 private data class Problem(
     val code: String? = null,
     val detail: String? = null,
+    val errors: List<ApiFieldIssue> = emptyList(),
 )
 
 @Serializable
@@ -113,6 +115,11 @@ class HttpAuthApi(
         return json.decodeFromString(response)
     }
 
+    /**
+     * Any 2xx code is success. The API answers 200, 201, 202 and 204 for
+     * different operations, and pinning one code turned a valid create (201)
+     * into a failed request.
+     */
     private suspend fun request(
         path: String,
         method: String,
@@ -139,9 +146,13 @@ class HttpAuthApi(
         try {
             client.newCall(builder.build()).execute().use { response ->
                 val payload = response.body?.string().orEmpty()
-                if (response.code != expected) {
+                if (!response.isSuccessful) {
                     val problem = runCatching { json.decodeFromString<Problem>(payload) }.getOrNull()
-                    throw SessionException.Api(response.code, problem?.code)
+                    throw SessionException.Api(
+                        response.code,
+                        problem?.code,
+                        problem?.errors ?: emptyList(),
+                    )
                 }
                 payload
             }

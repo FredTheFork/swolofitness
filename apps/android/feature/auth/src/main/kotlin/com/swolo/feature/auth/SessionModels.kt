@@ -1,5 +1,6 @@
 package com.swolo.feature.auth
 
+import com.swolo.core.network.ApiFieldIssue
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -140,6 +141,9 @@ sealed class SessionException(message: String, val code: String? = null) : Excep
     data object Unauthenticated : SessionException("The session has ended; sign in again")
     data object InvalidToken : SessionException("The access token is malformed")
     data object Storage : SessionException("Session credentials could not be stored")
-    data class Api(val status: Int, val apiCode: String?) :
-        SessionException("Authentication request failed with status $status", apiCode)
+    data class Api(
+        val status: Int,
+        val apiCode: String?,
+        val issues: List<ApiFieldIssue> = emptyList(),
+    ) : SessionException("Authentication request failed with status $status", apiCode)
 }

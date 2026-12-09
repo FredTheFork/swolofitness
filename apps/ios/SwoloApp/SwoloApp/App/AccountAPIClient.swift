@@ -5,8 +5,17 @@ import SwoloSession
 struct AccountAPIError: Error, LocalizedError, Sendable {
     let status: Int
     let code: String?
+    var detail: String? = nil
+    var issues: [APIProblemIssue] = []
 
     var errorDescription: String? {
+        if !issues.isEmpty {
+            let messages = issues.map { "\($0.field) \($0.message)" }
+            return "The request failed: \(messages.joined(separator: "; "))."
+        }
+        if let detail, !detail.isEmpty, code != "validation_failed" {
+            return "The request failed: \(detail)."
+        }
         switch status {
         case 0: return "No connection. Check your network and try again."
         case 401, 403: return "Your session ended or the password was not accepted."
@@ -358,7 +367,7 @@ struct AccountAPIClient: @unchecked Sendable {
     init(
         baseURL: URL,
         clientVersion: String,
-        language: String = Locale.current.identifier,
+        language: String = Locale.current.swoloIdentifier,
         session: URLSession = .shared,
         token: @escaping @Sendable () async throws -> String
     ) {
@@ -664,8 +673,7 @@ struct AccountAPIClient: @unchecked Sendable {
         _ = try await sendData(
             path: "v1/devices",
             method: "POST",
-            body: try encoder.encode(device),
-            accepting: 200
+            body: try encoder.encode(device)
         )
     }
 
@@ -783,7 +791,13 @@ struct AccountAPIClient: @unchecked Sendable {
         }
         let (data, response) = try await session.data(for: request)
         guard (200..<300).contains(response.httpStatusCode) else {
-            throw AccountAPIError(status: response.httpStatusCode, code: nil)
+            let problem = try? decoder.decode(APIProblem.self, from: data)
+            throw AccountAPIError(
+                status: response.httpStatusCode,
+                code: problem?.code,
+                detail: problem?.detail,
+                issues: problem?.errors ?? []
+            )
         }
         return try decoder.decode(T.self, from: data)
     }
@@ -835,16 +849,22 @@ struct AccountAPIClient: @unchecked Sendable {
             request.setValue(value, forHTTPHeaderField: name)
         }
         let (data, response) = try await session.data(for: request)
-        let allowed = expected.map { $0 == response.httpStatusCode }
-            ?? ((200..<300).contains(response.httpStatusCode) || response.httpStatusCode == 204)
+        let allowed = (200..<300).contains(response.httpStatusCode)
         guard allowed else {
             let problem = try? decoder.decode(APIProblem.self, from: data)
-            throw AccountAPIError(status: response.httpStatusCode, code: problem?.code)
+            throw AccountAPIError(
+                status: response.httpStatusCode,
+                code: problem?.code,
+                detail: problem?.detail,
+                issues: problem?.errors ?? []
+            )
         }
         return data
     }
 
     private struct APIProblem: Decodable {
         let code: String?
+        let detail: String?
+        let errors: [APIProblemIssue]?
     }
 }

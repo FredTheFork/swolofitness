@@ -123,13 +123,16 @@ class SessionViewModel @Inject constructor(
     }
 
     private fun humanMessage(error: Throwable): String = when (error) {
-        is SessionException.Api -> when (error.status) {
-            400 -> "Check the details you entered and try again."
-            401 -> "That email and password do not match."
-            403 -> "This account cannot sign in with that request."
-            409 -> "That account already exists. Sign in instead."
-            429 -> "Too many attempts. Wait a moment and try again."
-            0 -> "No connection. Check your network and try again."
+        is SessionException.Api -> when {
+            error.issues.isNotEmpty() ->
+                "The request failed: " +
+                    error.issues.joinToString("; ") { "${it.field} ${it.message}" } + "."
+            error.status == 400 -> "Check the details you entered and try again."
+            error.status == 401 -> "That email and password do not match."
+            error.status == 403 -> "This account cannot sign in with that request."
+            error.status == 409 -> "That account already exists. Sign in instead."
+            error.status == 429 -> "Too many attempts. Wait a moment and try again."
+            error.status == 0 -> "No connection. Check your network and try again."
             else -> "Something went wrong (${error.status}). Try again."
         }
         is SessionException.Unauthenticated -> "Your session ended. Sign in again."
