@@ -1,4 +1,5 @@
 import { Global, Module, type DynamicModule } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
 import { Cache, Database, HealthService, LocalStore, type AppConfig } from '@swolo/platform';
 import { AuditService } from '../common/audit/audit.service.js';
 import { FeatureFlagsService } from '../common/features/feature-flags.service.js';
@@ -24,6 +25,7 @@ export function buildCoreModule(config: AppConfig): DynamicModule {
     module: CoreModule,
     global: true,
     providers: [
+      Reflector,
       { provide: APP_CONFIG, useValue: config },
       {
         provide: Database,
@@ -74,6 +76,7 @@ export function buildCoreModule(config: AppConfig): DynamicModule {
       PlatformLifecycle,
     ],
     exports: [
+      Reflector,
       APP_CONFIG,
       Database,
       Cache,

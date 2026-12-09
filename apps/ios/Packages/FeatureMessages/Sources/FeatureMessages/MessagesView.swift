@@ -1,5 +1,6 @@
 import AVKit
 import PhotosUI
+import SwoloSession
 import SwiftUI
 
 @MainActor
