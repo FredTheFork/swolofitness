@@ -325,7 +325,7 @@ public final class DiscoverModel: ObservableObject {
             sharedName = name
             sharedPresented = true
         } catch {
-            errorMessage = error.localizedDescription
+            self.error = message(error)
         }
     }
 
