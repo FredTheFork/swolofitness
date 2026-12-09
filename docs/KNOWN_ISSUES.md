@@ -79,6 +79,7 @@ Resolved issues are moved to §3 with the resolving change, not deleted.
 
 | ID | Issue | Resolved by | Date |
 |---|---|---|---|
+| KI-46 | Hosted `appetize.yml` run 48366195789 failed both builds with `realtime_url must start with wss://` although a working origin was passed; the check compared the raw input text in both jobs and did not show the value | `scripts/appetize-origins.sh` normalizes every common shape (`https://`, bare host, quotes, label prefix, uppercase, trailing slash, path) in one `origins` job, prints the value it received, and `pnpm check:appetize` covers 15 accepted and 8 refused shapes | 2026-12-09 |
 | KI-21 | The repository had no tracked files, so CI could not run and a clone contained none of the work | The full source is committed and pushed to `main` in `FredTheFork/swolofitness`; Security, Android, Backend and iOS workflows have all executed successfully | 2026-12-09 |
 | KI-01 | No application code existed | Phase 2 created the monorepo, native scaffolds and backend processes. Product features remain intentionally absent | 2026-12-06 |
 | KI-02 | No build, tests, database or environment existed | Backend and Android builds/tests pass locally; the Compose stack and CI are defined but **unrun** (see KI-20) | 2026-12-06 |

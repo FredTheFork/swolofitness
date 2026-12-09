@@ -130,6 +130,8 @@ Codespaces replaces the Cloudflare Quick Tunnel in the Appetize path:
 4. The workflow first calls `<api_base_url>/health/ready` from its runner. That
    call fails if the port is private, so a broken session is caught before the
    build.
+   The workflow accepts the `wss://` origin as printed, the `https://` form shown
+   in the Ports panel, or a bare host, so the shape of the paste cannot fail it.
 5. Download the two files, or use the Appetize links if the token is set. See
    [`APPETIZE_TESTING.md`](APPETIZE_TESTING.md) §5.
 

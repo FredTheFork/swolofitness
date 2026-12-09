@@ -35,6 +35,7 @@ jobs:
       - run: pnpm check:architecture
       - run: pnpm check:docs
       - run: pnpm check:devcontainer
+      - run: pnpm check:appetize
       - run: pnpm build
       - run: pnpm smoke:api
       - run: pnpm smoke:api:dist

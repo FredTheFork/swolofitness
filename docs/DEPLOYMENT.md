@@ -99,7 +99,10 @@ on 2026-12-09.
 **`appetize.yml`:** builds the iOS Simulator `.app` zip and the Android debug APK
 in one run, verifies both binaries, and publishes them to the rolling
 `appetize-latest` release. Optional `api_base_url`/`realtime_url` inputs point the
-build at a public tunnel, because Appetize cannot reach a developer machine. When
+build at a public tunnel, because Appetize cannot reach a developer machine. A
+check job normalizes those inputs first (`scripts/appetize-origins.sh`), so an
+`https://` URL, a bare host, a trailing slash or uppercase cannot fail the build.
+When
 the `APPETIZE_TOKEN` secret exists, the workflow also creates or updates the two
 Appetize apps and writes their links into the release. It runs on manual dispatch
 and on changes to its own file. Guide: [`APPETIZE_TESTING.md`](APPETIZE_TESTING.md).

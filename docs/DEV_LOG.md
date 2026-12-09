@@ -23,6 +23,25 @@ This is the "what actually happened" record — intent, decisions, surprises, lo
 
 ## 1. Entries
 
+### 2026-12-09 — Appetize origin inputs accept every URL shape
+
+**Intended**: make hosted `appetize.yml` run 48366195789 pass. Both builds stopped at the input check with `realtime_url must start with wss://`, although the owner passed a working realtime origin.
+
+**Done**:
+- Added `scripts/appetize-origins.sh`. It trims whitespace and quotes, drops a pasted `realtime_url=` label, accepts `wss://`, `https://`, a bare host, one or two slashes after the scheme and uppercase, converts `https://` to `wss://`, drops any path and a trailing slash, and refuses only an origin the apps cannot use over TLS (`ws://`, `http://`, unknown schemes, an empty host).
+- Moved the check into one `origins` job. The iOS, Android and publish jobs consume its outputs, so the raw text is no longer compared in two places.
+- The check now prints the origin it received when a value is wrong, and writes the normalized pair to the job summary.
+- Added `scripts/check-appetize-origins.mjs` (`pnpm check:appetize`), wired into `pnpm check` and the backend quality job. It covers 15 accepted shapes, 8 refused shapes, the workflow outputs, an empty local-only pair, and the missing-realtime case.
+- Documented the accepted shapes and the new failure row in `docs/APPETIZE_TESTING.md`, and the check job in `docs/DEPLOYMENT.md`.
+
+**Decisions**: normalize the input instead of comparing its text, because the same public origin has several correct spellings and a shape mismatch is not a defect in the build. Keep the `wss://` requirement for the realtime origin: Appetize loads the app from an HTTPS page, so a cleartext socket is refused, and the message names the value received.
+
+**Surprises**: the first check version accepted `ftp://host` as a host named `ftp:` and accepted `http://` as an API origin, because the normalizer split on the first slash. Both were caught by the new check before the workflow used them.
+
+**Left undone**: a hosted run of the new workflow, and an Appetize session against a Codespaces origin.
+
+**Verification**: `pnpm check:appetize` passes locally; `bash -n` passes on the new script; both workflow files parse as YAML; `pnpm check:docs` passes. The hosted run is not yet observed, so the normalized build is not yet verified in CI.
+
 ### 2026-12-09 — GitHub Codespaces backend path
 
 **Intended**: let the owner run the real backend in a GitHub Codespace and use the forwarded origins for Appetize, without a Mac, `cloudflared` or a paid service.

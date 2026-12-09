@@ -7,7 +7,14 @@ name: appetize
 #
 # Appetize runs the app in its own cloud, so a build that points at
 # http://localhost:3000 cannot reach a developer machine. Run this workflow with
-# the two origins printed by ./scripts/dev-tunnel to get a build that can sign in.
+# the two origins printed by ./scripts/dev-tunnel or ./scripts/dev-codespace to
+# get a build that can sign in.
+#
+# The origins may arrive in any common shape: an https:// URL copied from the
+# Codespaces Ports panel, a bare host, a trailing slash, quotes, or the
+# "realtime_url=" label printed by the scripts. The origins job runs
+# ./scripts/appetize-origins.sh once, which normalizes them for both platforms
+# and shows the value it received when a value is wrong.
 #
 # If the APPETIZE_TOKEN secret exists, the workflow also uploads both apps
 # through the Appetize API and writes the share links into the release notes.
@@ -17,17 +24,18 @@ on:
   workflow_dispatch:
     inputs:
       api_base_url:
-        description: 'Public API origin, for example https://abc.trycloudflare.com. Leave empty for a local-only build.'
+        description: 'Public API origin, for example https://abc-3000.app.github.dev. Leave empty for a local-only build.'
         required: false
         default: ''
       realtime_url:
-        description: 'Public realtime origin, for example wss://def.trycloudflare.com. Required when api_base_url is set.'
+        description: 'Public realtime origin, for example wss://abc-3001.app.github.dev. Required when api_base_url is set.'
         required: false
         default: ''
   push:
     branches: [main]
     paths:
       - '.github/workflows/appetize.yml'
+      - 'scripts/appetize-origins.sh'
 
 permissions:
   contents: read
@@ -37,49 +45,58 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  origins:
+    name: Check the public origins
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      api: ${{ steps.check.outputs.api }}
+      realtime: ${{ steps.check.outputs.realtime }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Normalize the workflow inputs
+        id: check
+        env:
+          API_INPUT: ${{ github.event.inputs.api_base_url }}
+          REALTIME_INPUT: ${{ github.event.inputs.realtime_url }}
+        run: ./scripts/appetize-origins.sh
+
   ios:
     name: Build iOS simulator app
+    needs: origins
     runs-on: macos-26-intel
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-      - name: Build
+      - name: Check the API answers
+        if: needs.origins.outputs.api != ''
         env:
-          API_INPUT: ${{ github.event.inputs.api_base_url }}
-          REALTIME_INPUT: ${{ github.event.inputs.realtime_url }}
+          API_ORIGIN: ${{ needs.origins.outputs.api }}
         run: |
           set -euo pipefail
-          API_INPUT="${API_INPUT%/}"
-          REALTIME_INPUT="${REALTIME_INPUT%/}"
-          if [ -n "${API_INPUT}" ] && [ -z "${REALTIME_INPUT}" ]; then
-            echo "::error title=Input::realtime_url is required when api_base_url is set"
-            exit 1
-          fi
-          if [ -n "${API_INPUT}" ]; then
-            for attempt in 1 2 3; do
-              if curl -fsS --max-time 10 "${API_INPUT}/health/ready" >/dev/null; then
-                break
-              fi
-              if [ "$attempt" = 3 ]; then
-                echo "::error title=API::${API_INPUT}/health/ready did not answer; check ./scripts/dev-up and ./scripts/dev-tunnel"
-                exit 1
-              fi
-              sleep 5
-            done
-          fi
-
+          for attempt in 1 2 3; do
+            if curl -fsS --max-time 10 "${API_ORIGIN}/health/ready" >/dev/null; then
+              echo "${API_ORIGIN}/health/ready answered"
+              exit 0
+            fi
+            if [ "$attempt" = 3 ]; then
+              echo "::error title=API::${API_ORIGIN}/health/ready did not answer; check ./scripts/dev-up and the codespace or tunnel"
+              exit 1
+            fi
+            sleep 5
+          done
+      - name: Build
+        env:
+          API_ORIGIN: ${{ needs.origins.outputs.api }}
+          REALTIME_ORIGIN: ${{ needs.origins.outputs.realtime }}
+        run: |
+          set -euo pipefail
           settings=()
-          if [ -n "${API_INPUT}" ]; then
-            case "${API_INPUT}" in
-              https://*) settings+=("API_BASE_URL=${API_INPUT}") ;;
-              *) echo "::error title=Input::api_base_url must start with https://"; exit 1 ;;
-            esac
+          if [ -n "${API_ORIGIN}" ]; then
+            settings+=("API_BASE_URL=${API_ORIGIN}")
           fi
-          if [ -n "${REALTIME_INPUT}" ]; then
-            case "${REALTIME_INPUT}" in
-              wss://*) settings+=("REALTIME_URL=${REALTIME_INPUT}") ;;
-              *) echo "::error title=Input::realtime_url must start with wss://"; exit 1 ;;
-            esac
+          if [ -n "${REALTIME_ORIGIN}" ]; then
+            settings+=("REALTIME_URL=${REALTIME_ORIGIN}")
           fi
 
           xcodebuild \
@@ -100,12 +117,10 @@ jobs:
           echo "Built $APP_PATH"
       - name: Verify the app and its endpoints
         env:
-          API_INPUT: ${{ github.event.inputs.api_base_url }}
-          REALTIME_INPUT: ${{ github.event.inputs.realtime_url }}
+          API_ORIGIN: ${{ needs.origins.outputs.api }}
+          REALTIME_ORIGIN: ${{ needs.origins.outputs.realtime }}
         run: |
           set -euo pipefail
-          API_INPUT="${API_INPUT%/}"
-          REALTIME_INPUT="${REALTIME_INPUT%/}"
           APP="$APP_PATH"
           test -x "$APP/SwoloApp"
           file "$APP/SwoloApp" | tee "$RUNNER_TEMP/architectures.txt"
@@ -118,9 +133,9 @@ jobs:
           echo "API: $built_api"
           echo "Realtime: $built_realtime"
           echo "MinimumOSVersion: $minimum_os"
-          if [ -n "${API_INPUT}" ]; then
-            test "$built_api" = "${API_INPUT}"
-            test "$built_realtime" = "${REALTIME_INPUT}"
+          if [ -n "${API_ORIGIN}" ]; then
+            test "$built_api" = "${API_ORIGIN}"
+            test "$built_realtime" = "${REALTIME_ORIGIN}"
           fi
       - name: Package simulator app
         run: |
@@ -156,6 +171,7 @@ jobs:
 
   android:
     name: Build Android debug APK
+    needs: origins
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -168,44 +184,36 @@ jobs:
       - name: Install pinned SDK components
         run: sdkmanager --install "platforms;android-36" "build-tools;36.0.0"
       - uses: gradle/actions/setup-gradle@v4
+      - name: Check the API answers
+        if: needs.origins.outputs.api != ''
+        env:
+          API_ORIGIN: ${{ needs.origins.outputs.api }}
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            if curl -fsS --max-time 10 "${API_ORIGIN}/health/ready" >/dev/null; then
+              echo "${API_ORIGIN}/health/ready answered"
+              exit 0
+            fi
+            if [ "$attempt" = 3 ]; then
+              echo "::error title=API::${API_ORIGIN}/health/ready did not answer; check ./scripts/dev-up and the codespace or tunnel"
+              exit 1
+            fi
+            sleep 5
+          done
       - name: Build
         working-directory: apps/android
         env:
-          API_INPUT: ${{ github.event.inputs.api_base_url }}
-          REALTIME_INPUT: ${{ github.event.inputs.realtime_url }}
+          API_ORIGIN: ${{ needs.origins.outputs.api }}
+          REALTIME_ORIGIN: ${{ needs.origins.outputs.realtime }}
         run: |
           set -euo pipefail
-          API_INPUT="${API_INPUT%/}"
-          REALTIME_INPUT="${REALTIME_INPUT%/}"
-          if [ -n "${API_INPUT}" ] && [ -z "${REALTIME_INPUT}" ]; then
-            echo "::error title=Input::realtime_url is required when api_base_url is set"
-            exit 1
-          fi
-          if [ -n "${API_INPUT}" ]; then
-            for attempt in 1 2 3; do
-              if curl -fsS --max-time 10 "${API_INPUT}/health/ready" >/dev/null; then
-                break
-              fi
-              if [ "$attempt" = 3 ]; then
-                echo "::error title=API::${API_INPUT}/health/ready did not answer; check ./scripts/dev-up and ./scripts/dev-tunnel"
-                exit 1
-              fi
-              sleep 5
-            done
-          fi
-
           args=()
-          if [ -n "${API_INPUT}" ]; then
-            case "${API_INPUT}" in
-              https://*) args+=("-Pswolo.debugApiBaseUrl=${API_INPUT}") ;;
-              *) echo "::error title=Input::api_base_url must start with https://"; exit 1 ;;
-            esac
+          if [ -n "${API_ORIGIN}" ]; then
+            args+=("-Pswolo.debugApiBaseUrl=${API_ORIGIN}")
           fi
-          if [ -n "${REALTIME_INPUT}" ]; then
-            case "${REALTIME_INPUT}" in
-              wss://*) args+=("-Pswolo.debugRealtimeUrl=${REALTIME_INPUT}") ;;
-              *) echo "::error title=Input::realtime_url must start with wss://"; exit 1 ;;
-            esac
+          if [ -n "${REALTIME_ORIGIN}" ]; then
+            args+=("-Pswolo.debugRealtimeUrl=${REALTIME_ORIGIN}")
           fi
 
           ./gradlew --no-daemon --console=plain \
@@ -213,13 +221,12 @@ jobs:
       - name: Verify the APK and its endpoint
         working-directory: apps/android
         env:
-          API_INPUT: ${{ github.event.inputs.api_base_url }}
+          API_ORIGIN: ${{ needs.origins.outputs.api }}
         run: |
           set -euo pipefail
-          API_INPUT="${API_INPUT%/}"
           apk=app/build/outputs/apk/debug/app-debug.apk
           test -s "$apk"
-          expected="${API_INPUT:-http://10.0.2.2:3000}"
+          expected="${API_ORIGIN:-http://10.0.2.2:3000}"
           for dex in $(unzip -Z1 "$apk" | grep -E '^classes[0-9]*\.dex$'); do
             unzip -p "$apk" "$dex"
           done | strings | grep -F "$expected" > "$RUNNER_TEMP/api-match.txt"
@@ -240,7 +247,7 @@ jobs:
 
   publish:
     name: Publish Appetize files
-    needs: [ios, android]
+    needs: [origins, ios, android]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -266,7 +273,7 @@ jobs:
         id: token
         env:
           TOKEN: ${{ secrets.APPETIZE_TOKEN }}
-          API_INPUT: ${{ github.event.inputs.api_base_url }}
+          API_INPUT: ${{ needs.origins.outputs.api }}
         run: |
           # A localhost build must never replace a working Appetize app.
           if [ -n "$TOKEN" ] && [ -n "$API_INPUT" ]; then
@@ -277,8 +284,8 @@ jobs:
       - name: Publish the downloads
         env:
           GH_TOKEN: ${{ github.token }}
-          API_INPUT: ${{ github.event.inputs.api_base_url }}
-          REALTIME_INPUT: ${{ github.event.inputs.realtime_url }}
+          API_INPUT: ${{ needs.origins.outputs.api }}
+          REALTIME_INPUT: ${{ needs.origins.outputs.realtime }}
         run: |
           set -euo pipefail
           TAG=appetize-latest
@@ -287,7 +294,7 @@ jobs:
           RUN_URL="$GITHUB_SERVER_URL/$REPO/actions/runs/$GITHUB_RUN_ID"
           API_SHOWN="${API_INPUT:-http://localhost:3000 (local only; Appetize cannot reach it)}"
           REALTIME_SHOWN="${REALTIME_INPUT:-ws://localhost:3001 (local only; Appetize cannot reach it)}"
-          NOTES=$(printf 'Test builds for Appetize from commit %s, built %s.\n\nWorkflow run: %s\n\n| Platform | File |\n|---|---|\n| iOS | SwoloApp-ios-simulator.zip |\n| Android | SwoloApp-debug.apk |\n\nThe iOS file is an unsigned Simulator .app. The Android file is a debug APK. Upload one file at https://appetize.io/upload, choose a device and press Tap to play.\n\nAPI in these builds: %s\nRealtime in these builds: %s\n\nFor a build that can sign in, start the backend, run ./scripts/dev-tunnel, then run this workflow again with the two printed origins. Guide: docs/APPETIZE_TESTING.md' \
+          NOTES=$(printf 'Test builds for Appetize from commit %s, built %s.\n\nWorkflow run: %s\n\n| Platform | File |\n|---|---|\n| iOS | SwoloApp-ios-simulator.zip |\n| Android | SwoloApp-debug.apk |\n\nThe iOS file is an unsigned Simulator .app. The Android file is a debug APK. Upload one file at https://appetize.io/upload, choose a device and press Tap to play.\n\nAPI in these builds: %s\nRealtime in these builds: %s\n\nFor a build that can sign in, start the backend, run ./scripts/dev-up and ./scripts/dev-tunnel (or ./scripts/dev-codespace), then run this workflow again with the two printed origins. Guide: docs/APPETIZE_TESTING.md' \
             "$GITHUB_SHA" "$(date -u +%FT%TZ)" "$RUN_URL" "$API_SHOWN" "$REALTIME_SHOWN")
           if [ -z "$API_INPUT" ]; then
             NOTES=$(printf '**LOCAL ONLY BUILD.** These files point at localhost, so Appetize cannot sign in. Run the workflow with the two origins printed by ./scripts/dev-tunnel for a usable pair.\n\n%s' "$NOTES")
@@ -405,7 +412,7 @@ jobs:
         if: steps.token.outputs.enabled != 'true'
         env:
           TOKEN: ${{ secrets.APPETIZE_TOKEN }}
-          API_INPUT: ${{ github.event.inputs.api_base_url }}
+          API_INPUT: ${{ needs.origins.outputs.api }}
         run: |
           {
             echo "### Appetize"

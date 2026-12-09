@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Implemented in `.github/workflows/appetize.yml`. Hosted run [48336638586](https://github.com/FredTheFork/swolofitness/actions/runs/48336638586) built and published both files; no Appetize session or API upload has been run yet. A GitHub Codespace can provide the public origins instead of the tunnel; see [`CODESPACE_BACKEND.md`](CODESPACE_BACKEND.md) |
+| Status | Implemented in `.github/workflows/appetize.yml`. Hosted run [48336638586](https://github.com/FredTheFork/swolofitness/actions/runs/48336638586) built and published both files; no Appetize session or API upload has been run yet. Hosted run 48366195789 stopped at the origin check although the owner passed a working realtime origin, so the inputs are now normalized by `scripts/appetize-origins.sh` and checked by `pnpm check:appetize`. A GitHub Codespace can provide the public origins instead of the tunnel; see [`CODESPACE_BACKEND.md`](CODESPACE_BACKEND.md) |
 | Last reviewed | 2026-12-09 |
 | Authority | How to build, upload and run SWOLO in Appetize, and what Appetize can and cannot prove |
 | Companions | [`TESTING.md`](TESTING.md), [`LOCAL_DEV_INFRASTRUCTURE.md`](LOCAL_DEV_INFRASTRUCTURE.md), [`DEPLOYMENT.md`](DEPLOYMENT.md) |
@@ -77,8 +77,17 @@ Do this on the computer that runs the backend.
 3. Open the repository on GitHub, then **Actions** → **appetize** →
    **Run workflow**.
    - Branch: `main`
-   - `api_base_url`: the API origin, starting with `https://`
-   - `realtime_url`: the realtime origin, starting with `wss://`
+   - `api_base_url`: the API origin, for example
+     `https://abc-3000.app.github.dev`
+   - `realtime_url`: the realtime origin, for example
+     `wss://abc-3001.app.github.dev`
+
+   The **Check the public origins** job accepts the same origins pasted in other
+   shapes: with a trailing slash, in quotes, with the `realtime_url=` label in
+   front, in uppercase, without the scheme, or as the `https://` URL shown in
+   the Codespaces Ports panel (`https://` becomes `wss://`). It refuses only an
+   origin the apps cannot use over TLS, such as `ws://` or `http://`, and the
+   message shows the value it received.
 
 4. Wait for the run. It builds both apps, publishes the two files and writes
    the endpoints into the release notes.
@@ -211,6 +220,7 @@ real data from the local backend. Record any device-only gap as unverified in
 | Camera or location does nothing | Browser permission or plan limit | Use a real device for those checks |
 | Android shows a cleartext error | A non-HTTPS API origin was used | Use the `https://` tunnel origin; the debug build allows cleartext only for `10.0.2.2`, `localhost` and `127.0.0.1` |
 | Workflow stops at "API did not answer" | The tunnel is down or the URL is wrong | Run `./scripts/dev-health`, then `./scripts/dev-tunnel` again and re-run the workflow |
+| Workflow stops at **Check the public origins** | The value is not an origin the apps can use | Read the message; it shows the value received. Copy the `wss://` origin printed by `./scripts/dev-tunnel` or `./scripts/dev-codespace`. `https://` and a bare host are accepted too |
 
 ## 10. Security rules
 
