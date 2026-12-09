@@ -40,7 +40,7 @@ This is the "what actually happened" record — intent, decisions, surprises, lo
 
 **Left undone**: a new Appetize registration is not yet observed.
 
-**Verification**: `pnpm check:docs` and `pnpm check:appetize` pass locally. The same mapping, ported to Node for the check, passes 8 cases, including `en_US` → `en-US` and `zh-Hant_HK@...` → `zh-Hant-HK`; it is not a test of the Swift function. The workspace has no Swift or Xcode toolchain, so the Swift change is covered by hosted `ios` run [48378653230](https://github.com/FredTheFork/swolofitness/actions/runs/48378653230) only; that run built, launched and published the simulator app. The `backend` run on the same commit (48378653488) stopped in `Start the zero-cost stack` before the integration tests; the docs-only commit ran the same job successfully (48381390879), and no backend file changed, so the stack failure is reported as a CI failure, not a pass.
+**Verification**: `pnpm check:docs` and `pnpm check:appetize` pass locally. The same mapping, ported to Node for the check, passes 8 cases, including `en_US` → `en-US` and `zh-Hant_HK@...` → `zh-Hant-HK`; it is not a test of the Swift function. The workspace has no Swift or Xcode toolchain, so the Swift change is covered by hosted `ios` run [48378653230](https://github.com/FredTheFork/swolofitness/actions/runs/48378653230) only; that run built, launched and published the simulator app. The `backend` run on the same commit (48378653488) stopped in `Start the zero-cost stack` before the integration tests; the docs-only commit (48381390879) and the contract commit (48383195274) both passed the same job, and no backend file changed, so that failure was a CI flake and not a defect.
 
 ### 2026-12-09 — Appetize origin inputs accept every URL shape
 
