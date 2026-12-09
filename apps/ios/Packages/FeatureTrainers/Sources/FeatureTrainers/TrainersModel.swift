@@ -84,7 +84,7 @@ public final class TrainersModel: ObservableObject {
         error = nil
         defer { detailLoading = false }
         do {
-            let profile = try await api.profile(handle)
+            let profile = try await api.profile(handle: handle)
             selectedTrainer = profile
             selectedServiceID = profile.services.first?.id
             reviews = (try? await api.reviews(handle: handle))?.data ?? []
@@ -118,7 +118,7 @@ public final class TrainersModel: ObservableObject {
     public func book(slot: TrainerSlot) async {
         guard let serviceID = selectedServiceID else { return }
         await mutate("book") {
-            let booking = try await api.createBooking(serviceID: serviceID, startsAt: slot.startsAt)
+            let booking = try await self.api.createBooking(serviceID: serviceID, startsAt: slot.startsAt)
             await self.loadBookings()
             return "Requested · \(booking.status.replacingOccurrences(of: "_", with: " "))"
         }
@@ -126,7 +126,7 @@ public final class TrainersModel: ObservableObject {
 
     public func book(session: TrainerSession) async {
         await mutate("book-session") {
-            let booking = try await api.createBooking(serviceID: session.serviceId, sessionID: session.id)
+            let booking = try await self.api.createBooking(serviceID: session.serviceId, sessionID: session.id)
             await self.loadBookings()
             return "Booked · \(booking.status.replacingOccurrences(of: "_", with: " "))"
         }
@@ -158,12 +158,13 @@ public final class TrainersModel: ObservableObject {
                     businessName: businessName.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty,
                     businessEmail: businessEmail.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty,
                     businessPhone: businessPhone.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty,
-                    operatingAreas: operatingAreas
-                        .split(separator: ",")
-                        .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-                        .filter { !$0.isEmpty }
-                        .prefix(20)
-                        .map(String.init)
+                    operatingAreas: Array(
+                        operatingAreas
+                            .split(separator: ",")
+                            .map { String($0).trimmingCharacters(in: .whitespacesAndNewlines) }
+                            .filter { !$0.isEmpty }
+                            .prefix(20)
+                    )
                 )
             )
             self.mine = profile
