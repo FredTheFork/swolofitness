@@ -128,7 +128,11 @@ final class SessionManagerTests: XCTestCase {
         let store = MemoryStore()
         let manager = SessionManager(api: api, store: store)
 
-        try await manager.login(email: "member@example.com", password: "CorrectHorseBattery1")
+        try await manager.login(
+            email: "member@example.com",
+            password: "CorrectHorseBattery1",
+            device: device
+        )
 
         let state = await manager.currentState
         XCTAssertEqual(state, .authenticated(userID: api.userID))
@@ -139,7 +143,11 @@ final class SessionManagerTests: XCTestCase {
         let api = FakeAPI()
         let store = MemoryStore()
         let first = SessionManager(api: api, store: store)
-        try await first.login(email: "member@example.com", password: "CorrectHorseBattery1")
+        try await first.login(
+            email: "member@example.com",
+            password: "CorrectHorseBattery1",
+            device: device
+        )
 
         let later = Date(timeIntervalSince1970: 1_000_000)
         let restored = SessionManager(api: api, store: store, now: { later })
@@ -155,7 +163,11 @@ final class SessionManagerTests: XCTestCase {
         api.failRefresh = true
         let store = MemoryStore()
         let first = SessionManager(api: api, store: store)
-        try await first.login(email: "member@example.com", password: "CorrectHorseBattery1")
+        try await first.login(
+            email: "member@example.com",
+            password: "CorrectHorseBattery1",
+            device: device
+        )
 
         let later = Date(timeIntervalSince1970: 1_000_000)
         let restored = SessionManager(api: api, store: store, now: { later })
@@ -171,7 +183,11 @@ final class SessionManagerTests: XCTestCase {
         api.failLogout = true
         let store = MemoryStore()
         let manager = SessionManager(api: api, store: store)
-        try await manager.login(email: "member@example.com", password: "CorrectHorseBattery1")
+        try await manager.login(
+            email: "member@example.com",
+            password: "CorrectHorseBattery1",
+            device: device
+        )
         await manager.logout()
 
         XCTAssertEqual(api.logoutCalls, 1)
@@ -184,7 +200,11 @@ final class SessionManagerTests: XCTestCase {
         let api = FakeAPI()
         let store = MemoryStore()
         let manager = SessionManager(api: api, store: store)
-        try await manager.login(email: "member@example.com", password: "CorrectHorseBattery1")
+        try await manager.login(
+            email: "member@example.com",
+            password: "CorrectHorseBattery1",
+            device: device
+        )
 
         let result = try await manager.verifyEmail(token: "token")
 
