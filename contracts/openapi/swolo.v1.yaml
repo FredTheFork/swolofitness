@@ -368,6 +368,10 @@ paths:
               properties:
                 locale:
                   type: string
+                  minLength: 2
+                  maxLength: 16
+                  pattern: '^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$'
+                  description: BCP-47 language tag, for example en-GB or zh-Hant-HK.
                 timezone:
                   type: string
       responses:
@@ -5745,6 +5749,10 @@ components:
           type: string
         locale:
           type: string
+          minLength: 2
+          maxLength: 16
+          pattern: '^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$'
+          description: BCP-47 language tag, for example en-GB or zh-Hant-HK.
         timezone:
           type: string
         push_token:
@@ -5767,6 +5775,10 @@ components:
           description: Used only for the 18+ gate; never returned by any endpoint.
         locale:
           type: string
+          minLength: 2
+          maxLength: 16
+          pattern: '^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$'
+          description: BCP-47 language tag, for example en-GB or zh-Hant-HK.
         timezone:
           type: string
         accepted_terms_version:

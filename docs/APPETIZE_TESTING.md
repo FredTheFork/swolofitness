@@ -111,10 +111,14 @@ and both ports must be public, because the workflow calls
 
 ### 4.2 Trigger the build from a terminal
 
-`gh` is installed in every Codespace. Set the two origins it printed, then
-check the API, start the workflow and follow it:
+`gh` is installed in every Codespace. Start in the repository, take the two
+origins it printed, then check the API, start the workflow and follow that
+exact run:
 
 ```bash
+cd /workspaces/swolofitness
+git pull --ff-only
+
 API_URL="https://<codespace-name>-3000.app.github.dev"
 WSS_URL="wss://<codespace-name>-3001.app.github.dev"
 
@@ -125,9 +129,12 @@ gh workflow run appetize.yml \
   -f realtime_url="$WSS_URL"
 
 sleep 8
-gh run list --workflow appetize.yml --limit 1
-gh run watch "$(gh run list --workflow appetize.yml --limit 1 \
-  --json databaseId --jq '.[0].databaseId')" --exit-status
+SHA="$(git rev-parse HEAD)"
+gh run list --workflow appetize.yml --commit "$SHA" --limit 1
+RUN_ID="$(gh run list --workflow appetize.yml --commit "$SHA" \
+  --limit 1 --json databaseId --jq '.[0].databaseId')"
+test -n "$RUN_ID"
+gh run watch "$RUN_ID" --exit-status
 ```
 
 When the run is green, open the release or download both files:
@@ -167,14 +174,16 @@ your desk cannot open that link, and neither can the Appetize page.
 Do this instead:
 
 1. Register in the Appetize app. The app shows **Verify your email**.
-2. Open Mailpit at <http://127.0.0.1:8025>. Open **Verify your SWOLO email** and
-   copy the whole `swolo://auth/verify-email?token=...` link.
-3. Take the token from the link and call the API through your tunnel:
+2. Open Mailpit. On a computer it is <http://127.0.0.1:8025>. In a Codespace,
+   open port 8025 from the **Ports** panel; it is private to your account.
+   Open **Verify your SWOLO email** and copy the whole
+   `swolo://auth/verify-email?token=...` link.
+3. Take the token from the link and call the same API origin the app uses:
 
    ```bash
-   API=https://quiet-sky-1234.trycloudflare.com
+   API_URL="https://<codespace-name>-3000.app.github.dev"   # or the tunnel origin
    TOKEN=PASTE_TOKEN_HERE
-   curl -X POST "$API/v1/auth/verify-email" \
+   curl -X POST "$API_URL/v1/auth/verify-email" \
      -H 'content-type: application/json' \
      -d "{\"token\":\"$TOKEN\"}"
    ```

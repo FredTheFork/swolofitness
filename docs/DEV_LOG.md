@@ -27,7 +27,7 @@ This is the "what actually happened" record — intent, decisions, surprises, lo
 
 **Intended**: find and fix the cause of `The request failed: validation failed` when the owner registered in the iOS app in Appetize with a complete form (email, password, date of birth 1998, terms accepted).
 
-**Found**: the request body carried `locale: "en_US"`. `Locale.current.identifier` returns Foundation's underscore identifier, not a BCP-47 tag, and the API's `ensureLocale` accepts only `^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$`. Registration validates the account locale, and `upsertDevice` validates `device.locale`; both were `en_US`, so the request always failed with `400 validation_failed`. The client threw away the field list and showed only `validation failed`.
+**Found**: the client code explains the failure. `Locale.current.identifier` returns Foundation's underscore identifier (`en_US`), not a BCP-47 tag, and the API's `ensureLocale` accepts only `^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$`. Registration validates the account locale, and `upsertDevice` validates `device.locale`; both used that value, so the request always failed with `400 validation_failed`. No request body was captured; the error code and both code paths agree. The client threw away the field list and showed only `validation failed`.
 
 **Done**:
 - `Locale.swoloIdentifier` converts `_` to `-`, drops an `@keyword` suffix, checks the length and the API's pattern, and falls back to `Locale.preferredLanguages` then `en`. `zh-Hant_HK@...` becomes `zh-Hant-HK`.
@@ -40,7 +40,7 @@ This is the "what actually happened" record — intent, decisions, surprises, lo
 
 **Left undone**: a new Appetize registration is not yet observed.
 
-**Verification**: `pnpm check:docs` and `pnpm check:appetize` pass locally; the locale mapping passes 8 cases, including `en_US` → `en-US` and `zh-Hant_HK@...` → `zh-Hant-HK`. The workspace has no Swift or Xcode toolchain, so the compile came from hosted `ios` run [48378653230](https://github.com/FredTheFork/swolofitness/actions/runs/48378653230), which built the simulator app with this change.
+**Verification**: `pnpm check:docs` and `pnpm check:appetize` pass locally. The same mapping, ported to Node for the check, passes 8 cases, including `en_US` → `en-US` and `zh-Hant_HK@...` → `zh-Hant-HK`; it is not a test of the Swift function. The workspace has no Swift or Xcode toolchain, so the Swift change is covered by hosted `ios` run [48378653230](https://github.com/FredTheFork/swolofitness/actions/runs/48378653230) only; that run built, launched and published the simulator app. The `backend` run on the same commit (48378653488) stopped in `Start the zero-cost stack` before the integration tests; the docs-only commit ran the same job successfully (48381390879), and no backend file changed, so the stack failure is reported as a CI failure, not a pass.
 
 ### 2026-12-09 — Appetize origin inputs accept every URL shape
 
