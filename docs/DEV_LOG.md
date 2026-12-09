@@ -34,6 +34,7 @@ This is the "what actually happened" record — intent, decisions, surprises, lo
 - `AccountAPIError` now carries the API `detail` and `errors`, so account screens name a refused field instead of showing only the status.
 - Android `ApiTransport` and `HttpAuthApi` accept every 2xx response. Android also decodes `errors` and shows `field message` on the auth screens.
 - The iOS date-of-birth picker stops at the 18-year boundary, so the form cannot offer an age the API refuses.
+- `AuthAPIClientTests` proves that registration succeeds on `201 Created`, that a refused field keeps its name, and that a `500` still fails. The hosted `ios` workflow now runs `swift test` for `SwoloSession` before it builds the app, so this defect cannot return silently.
 
 **Decisions**: success is the 2xx class, not one pinned code. The equality check caused this defect and could fail any create endpoint; declared statuses remain in the call sites and the contract as documentation, not as the pass condition.
 

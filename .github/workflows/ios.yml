@@ -33,6 +33,20 @@ jobs:
         run: |
           xcodebuild -version
           xcodebuild -workspace apps/ios/Swolo.xcworkspace -list
+      - name: Test session package
+        run: |
+          set -o pipefail
+          swift test --package-path apps/ios/Packages/SwoloSession 2>&1 | tee "$RUNNER_TEMP/swift-test.log"
+      - name: Report package test errors
+        if: failure()
+        run: |
+          LOG="$RUNNER_TEMP/swift-test.log"
+          if [ ! -f "$LOG" ]; then exit 0; fi
+          grep -E 'error:|XCTAssert|failed' "$LOG" | head -20 | while IFS= read -r line; do
+            line="${line//'%'/'%25'}"
+            line="${line//$'\r'/}"
+            echo "::error title=Swift test::$line"
+          done
       - name: Build
         run: |
           set -o pipefail

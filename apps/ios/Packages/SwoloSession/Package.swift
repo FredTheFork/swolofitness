@@ -24,7 +24,10 @@ let package = Package(
         ),
         .testTarget(
             name: "SwoloSessionTests",
-            dependencies: ["SwoloSession"],
+            dependencies: [
+                "SwoloSession",
+                .product(name: "SwoloNetworking", package: "SwoloNetworking")
+            ],
             path: "Tests/SwoloSessionTests"
         )
     ],

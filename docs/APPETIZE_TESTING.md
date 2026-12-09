@@ -207,7 +207,7 @@ the app showed an error. Sign in with the same email and password, or reset the
 password. Do not register that address again; the API answers `409`.
 
 Rebuild before you test. The current client names any refused field and accepts
-`200`, `201`, `202` and `204` as success.
+any 2xx response as success, including `200`, `201`, `202` and `204`.
 
 Appetize also accepts a `launchUrl` deep link when a session starts. If your
 plan supports it, open the session URL with the encoded link:

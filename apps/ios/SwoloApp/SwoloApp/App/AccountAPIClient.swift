@@ -401,7 +401,7 @@ struct AccountAPIClient: @unchecked Sendable {
             request.setValue(value, forHTTPHeaderField: name)
         }
         let (_, response) = try await session.data(for: request)
-        guard response.httpStatusCode == 202 else {
+        guard (200..<300).contains(response.httpStatusCode) else {
             throw AccountAPIError(status: response.httpStatusCode, code: nil)
         }
     }
@@ -819,6 +819,9 @@ struct AccountAPIClient: @unchecked Sendable {
         )
     }
 
+    /// Any 2xx code is success. `accepting` records the contract's success
+    /// status for the call site; it does not decide failure, because pinning
+    /// one code turned a valid 201 create into a failed request.
     @discardableResult
     private func sendData(
         url: URL,
@@ -849,8 +852,7 @@ struct AccountAPIClient: @unchecked Sendable {
             request.setValue(value, forHTTPHeaderField: name)
         }
         let (data, response) = try await session.data(for: request)
-        let allowed = (200..<300).contains(response.httpStatusCode)
-        guard allowed else {
+        guard (200..<300).contains(response.httpStatusCode) else {
             let problem = try? decoder.decode(APIProblem.self, from: data)
             throw AccountAPIError(
                 status: response.httpStatusCode,
@@ -860,11 +862,5 @@ struct AccountAPIClient: @unchecked Sendable {
             )
         }
         return data
-    }
-
-    private struct APIProblem: Decodable {
-        let code: String?
-        let detail: String?
-        let errors: [APIProblemIssue]?
     }
 }
