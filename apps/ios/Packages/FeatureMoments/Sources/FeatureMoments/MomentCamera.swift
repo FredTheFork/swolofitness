@@ -10,7 +10,7 @@ import UIKit
 /// simulators and older iPhones) the controller falls back to sequential
 /// capture: rear, switch, front. If only one camera exists it captures that one.
 /// No path assumes multi-camera support, and no capture failure crashes the UI.
-final class MomentCamera: NSObject, ObservableObject, AVCapturePhotoCaptureDelegate {
+final class MomentCamera: NSObject, ObservableObject, AVCapturePhotoCaptureDelegate, @unchecked Sendable {
     @Published private(set) var session = AVCaptureSession()
     @Published private(set) var supportsMultiCam = AVCaptureMultiCamSession.isMultiCamSupported
     @Published private(set) var hasFront = false
