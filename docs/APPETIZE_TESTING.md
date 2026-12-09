@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Implemented in `.github/workflows/appetize.yml`. Hosted run [48336638586](https://github.com/FredTheFork/swolofitness/actions/runs/48336638586) built and published both files; no Appetize session or API upload has been run yet. Hosted run 48366195789 stopped at the origin check although the owner passed a working realtime origin, so the inputs are now normalized by `scripts/appetize-origins.sh` and checked by `pnpm check:appetize`. A GitHub Codespace can provide the public origins instead of the tunnel; see [`CODESPACE_BACKEND.md`](CODESPACE_BACKEND.md) |
+| Status | Implemented in `.github/workflows/appetize.yml`. Hosted run [48336638586](https://github.com/FredTheFork/swolofitness/actions/runs/48336638586) built and published both files; no Appetize session or API upload has been run yet. Hosted run 48366195789 stopped at the origin check although the owner passed a working realtime origin, so the inputs are now normalized by `scripts/appetize-origins.sh` and checked by `pnpm check:appetize`; hosted run [48368469227](https://github.com/FredTheFork/swolofitness/actions/runs/48368469227) passed all four jobs after that change with the empty local-only pair, and a run with a real pair is not yet observed. A GitHub Codespace can provide the public origins instead of the tunnel; see [`CODESPACE_BACKEND.md`](CODESPACE_BACKEND.md) |
 | Last reviewed | 2026-12-09 |
 | Authority | How to build, upload and run SWOLO in Appetize, and what Appetize can and cannot prove |
 | Companions | [`TESTING.md`](TESTING.md), [`LOCAL_DEV_INFRASTRUCTURE.md`](LOCAL_DEV_INFRASTRUCTURE.md), [`DEPLOYMENT.md`](DEPLOYMENT.md) |

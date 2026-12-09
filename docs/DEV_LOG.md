@@ -40,7 +40,7 @@ This is the "what actually happened" record — intent, decisions, surprises, lo
 
 **Left undone**: a hosted run of the new workflow, and an Appetize session against a Codespaces origin.
 
-**Verification**: `pnpm check:appetize` passes locally; `bash -n` passes on the new script; both workflow files parse as YAML; `pnpm check:docs` passes. The hosted run is not yet observed, so the normalized build is not yet verified in CI.
+**Verification**: `pnpm check:appetize` passes locally; `bash -n` passes on the new script and on all 17 `run` blocks of the workflow; both workflow files parse as YAML; `pnpm check:docs` passes (622 links, 61 files). Hosted run [48368469227](https://github.com/FredTheFork/swolofitness/actions/runs/48368469227) passed all four jobs (`origins`, `ios`, `android`, `publish`) with empty inputs, which proves the new job wiring and the local-only pair. A run with a real origin pair is not yet observed, so a signed-in Appetize session remains unverified.
 
 ### 2026-12-09 — GitHub Codespaces backend path
 
