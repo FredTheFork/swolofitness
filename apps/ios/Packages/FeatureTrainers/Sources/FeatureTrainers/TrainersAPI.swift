@@ -331,7 +331,7 @@ public struct TrainersAPI: Sendable {
     ) async throws -> T {
         let urlRequest = try await request(path: path, method: method, query: query, body: body)
         let (data, response) = try await transport.data(for: urlRequest)
-        guard response.statusCode == expected else {
+        guard response.httpStatusCode == expected else {
             throw problem(data: data, response: response)
         }
         return try decoder().decode(T.self, from: data)
@@ -344,7 +344,7 @@ public struct TrainersAPI: Sendable {
     ) async throws {
         let urlRequest = try await request(path: path, method: method, query: [], body: body)
         let (data, response) = try await transport.data(for: urlRequest)
-        guard [200, 201, 202, 204].contains(response.statusCode) else {
+        guard [200, 201, 202, 204].contains(response.httpStatusCode) else {
             throw problem(data: data, response: response)
         }
     }
@@ -352,7 +352,7 @@ public struct TrainersAPI: Sendable {
     private func problem(data: Data, response: HTTPURLResponse) -> TrainersAPIError {
         let problem = try? decoder().decode(TrainerAPIProblem.self, from: data)
         return TrainersAPIError(
-            status: response.statusCode,
+            status: response.httpStatusCode,
             code: problem?.code,
             detail: problem?.detail
         )

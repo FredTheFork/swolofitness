@@ -392,8 +392,8 @@ struct AccountAPIClient: @unchecked Sendable {
             request.setValue(value, forHTTPHeaderField: name)
         }
         let (_, response) = try await session.data(for: request)
-        guard response.statusCode == 202 else {
-            throw AccountAPIError(status: response.statusCode, code: nil)
+        guard response.httpStatusCode == 202 else {
+            throw AccountAPIError(status: response.httpStatusCode, code: nil)
         }
     }
 
@@ -456,8 +456,8 @@ struct AccountAPIClient: @unchecked Sendable {
             request.setValue(value, forHTTPHeaderField: name)
         }
         let (_, response) = try await session.data(for: request)
-        guard (200..<300).contains(response.statusCode) else {
-            throw AccountAPIError(status: response.statusCode, code: nil)
+        guard (200..<300).contains(response.httpStatusCode) else {
+            throw AccountAPIError(status: response.httpStatusCode, code: nil)
         }
     }
 
@@ -782,8 +782,8 @@ struct AccountAPIClient: @unchecked Sendable {
             request.setValue(value, forHTTPHeaderField: name)
         }
         let (data, response) = try await session.data(for: request)
-        guard (200..<300).contains(response.statusCode) else {
-            throw AccountAPIError(status: response.statusCode, code: nil)
+        guard (200..<300).contains(response.httpStatusCode) else {
+            throw AccountAPIError(status: response.httpStatusCode, code: nil)
         }
         return try decoder.decode(T.self, from: data)
     }
@@ -835,11 +835,11 @@ struct AccountAPIClient: @unchecked Sendable {
             request.setValue(value, forHTTPHeaderField: name)
         }
         let (data, response) = try await session.data(for: request)
-        let allowed = expected.map { $0 == response.statusCode }
-            ?? ((200..<300).contains(response.statusCode) || response.statusCode == 204)
+        let allowed = expected.map { $0 == response.httpStatusCode }
+            ?? ((200..<300).contains(response.httpStatusCode) || response.httpStatusCode == 204)
         guard allowed else {
             let problem = try? decoder.decode(APIProblem.self, from: data)
-            throw AccountAPIError(status: response.statusCode, code: problem?.code)
+            throw AccountAPIError(status: response.httpStatusCode, code: problem?.code)
         }
         return data
     }

@@ -172,7 +172,7 @@ public struct AuthAPIClient: SessionAPI {
         let (data, response) = try await transport.data(
             for: request(path: path, method: method, body: body, token: token)
         )
-        guard response.statusCode == expected else {
+        guard response.httpStatusCode == expected else {
             throw problem(from: data, response: response)
         }
         return try decoder.decode(T.self, from: data)
@@ -188,13 +188,13 @@ public struct AuthAPIClient: SessionAPI {
         let (data, response) = try await transport.data(
             for: request(path: path, method: method, body: body, token: token)
         )
-        guard response.statusCode == expected else {
+        guard response.httpStatusCode == expected else {
             throw problem(from: data, response: response)
         }
     }
 
     private func problem(from data: Data, response: HTTPURLResponse) -> SessionHTTPError {
         let problem = try? decoder.decode(APIProblem.self, from: data)
-        return SessionHTTPError(status: response.statusCode, code: problem?.code)
+        return SessionHTTPError(status: response.httpStatusCode, code: problem?.code)
     }
 }

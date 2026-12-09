@@ -729,7 +729,7 @@ public struct CommunityAPI: Sendable {
     ) async throws -> T {
         let urlRequest = try await request(path: path, method: method, query: query, body: body)
         let (data, response) = try await transport.data(for: urlRequest)
-        guard response.statusCode == expected else {
+        guard response.httpStatusCode == expected else {
             throw problem(data: data, response: response)
         }
         return try decoder().decode(T.self, from: data)
@@ -743,16 +743,16 @@ public struct CommunityAPI: Sendable {
     ) async throws -> Int {
         let urlRequest = try await request(path: path, method: method, query: [], body: body)
         let (data, response) = try await transport.data(for: urlRequest)
-        guard response.statusCode == 204 || response.statusCode == 202 else {
+        guard response.httpStatusCode == 204 || response.httpStatusCode == 202 else {
             throw problem(data: data, response: response)
         }
-        return response.statusCode
+        return response.httpStatusCode
     }
 
     private func problem(data: Data, response: HTTPURLResponse) -> CommunityAPIError {
         let problem = try? decoder().decode(APIProblem.self, from: data)
         return CommunityAPIError(
-            status: response.statusCode,
+            status: response.httpStatusCode,
             code: problem?.code,
             detail: problem?.detail
         )

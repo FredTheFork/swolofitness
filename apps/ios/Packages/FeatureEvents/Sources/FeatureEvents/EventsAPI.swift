@@ -350,8 +350,8 @@ public struct EventsAPI: Sendable {
             upload.setValue(value, forHTTPHeaderField: name)
         }
         let (_, response) = try await transport.data(for: upload)
-        guard (200..<300).contains(response.statusCode) else {
-            throw EventAPIError(status: response.statusCode, code: "upload_failed", detail: nil)
+        guard (200..<300).contains(response.httpStatusCode) else {
+            throw EventAPIError(status: response.httpStatusCode, code: "upload_failed", detail: nil)
         }
         try await sendNoContent(
             path: "v1/media/\(ticket.mediaId.uuidString.lowercased())/complete",
@@ -493,7 +493,7 @@ public struct EventsAPI: Sendable {
     ) async throws -> T {
         let urlRequest = try await request(path: path, method: method, query: query, body: body)
         let (data, response) = try await transport.data(for: urlRequest)
-        guard response.statusCode == expected else {
+        guard response.httpStatusCode == expected else {
             throw problem(data: data, response: response)
         }
         return try decoder().decode(T.self, from: data)
@@ -507,16 +507,16 @@ public struct EventsAPI: Sendable {
     ) async throws -> Int {
         let urlRequest = try await request(path: path, method: method, query: [], body: body)
         let (data, response) = try await transport.data(for: urlRequest)
-        guard [200, 201, 202, 204].contains(response.statusCode) else {
+        guard [200, 201, 202, 204].contains(response.httpStatusCode) else {
             throw problem(data: data, response: response)
         }
-        return response.statusCode
+        return response.httpStatusCode
     }
 
     private func problem(data: Data, response: HTTPURLResponse) -> EventAPIError {
         let problem = try? decoder().decode(APIProblem.self, from: data)
         return EventAPIError(
-            status: response.statusCode,
+            status: response.httpStatusCode,
             code: problem?.code,
             detail: problem?.detail
         )

@@ -467,9 +467,9 @@ public struct MessageAPI: Sendable {
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         }
         let (data, response) = try await transport.data(for: request)
-        guard response.statusCode == expected else {
+        guard response.httpStatusCode == expected else {
             let problem = try? decoder.decode(APIProblem.self, from: data)
-            throw MessageAPIError.http(status: response.statusCode, detail: problem?.detail)
+            throw MessageAPIError.http(status: response.httpStatusCode, detail: problem?.detail)
         }
         return data
     }

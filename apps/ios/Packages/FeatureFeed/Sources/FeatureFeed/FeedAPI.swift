@@ -357,9 +357,9 @@ public struct FeedAPI: Sendable {
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         }
         let (data, response) = try await transport.data(for: request)
-        guard response.statusCode == expected else {
+        guard response.httpStatusCode == expected else {
             let problem = try? decoder.decode(FeedProblem.self, from: data)
-            throw FeedAPIError.http(status: response.statusCode, detail: problem?.detail)
+            throw FeedAPIError.http(status: response.httpStatusCode, detail: problem?.detail)
         }
         return data
     }
