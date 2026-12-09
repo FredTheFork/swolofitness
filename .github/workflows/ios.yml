@@ -107,25 +107,35 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          set -euo pipefail
+          stage="prepare"
+          trap 'echo "::error title=Publish::$stage failed"; exit 1' ERR
           TAG=ios-simulator-latest
+          REPO="$GITHUB_REPOSITORY"
           ZIP="$RUNNER_TEMP/artifact/SwoloApp-ios-simulator.zip"
           test -f "$ZIP"
-          RUN_URL="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          RUN_URL="$GITHUB_SERVER_URL/$REPO/actions/runs/$GITHUB_RUN_ID"
           NOTES=$(printf 'Simulator build from commit %s, built %s.\n\nWorkflow run: %s\n\nUnzip, then drag SwoloApp.app onto a booted iOS Simulator or upload the zip to Appetize. This is an unsigned simulator build; it is not a device or TestFlight build. The launch check is a separate job in the same workflow.' \
             "$GITHUB_SHA" "$(date -u +%FT%TZ)" "$RUN_URL")
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release edit "$TAG" --notes "$NOTES"
+          stage="update release notes"
+          if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
+            gh release edit "$TAG" --repo "$REPO" --notes "$NOTES"
           else
-            gh release create "$TAG" \
+            gh release create "$TAG" --repo "$REPO" \
               --target "$GITHUB_SHA" \
               --title "SWOLO iOS Simulator (latest)" \
               --notes "$NOTES"
           fi
-          gh release delete-asset "$TAG" SwoloApp-launch.png --yes >/dev/null 2>&1 || true
-          gh release upload "$TAG" "$ZIP" --clobber
-          gh release download "$TAG" --pattern SwoloApp-ios-simulator.zip --dir "$RUNNER_TEMP/verify"
+          stage="remove stale screenshot"
+          gh release delete-asset "$TAG" SwoloApp-launch.png --repo "$REPO" --yes >/dev/null 2>&1 || true
+          stage="upload simulator zip"
+          gh release upload "$TAG" "$ZIP" --repo "$REPO" --clobber
+          stage="verify download"
+          mkdir -p "$RUNNER_TEMP/verify"
+          gh release download "$TAG" --repo "$REPO" --pattern SwoloApp-ios-simulator.zip --dir "$RUNNER_TEMP/verify"
           test -s "$RUNNER_TEMP/verify/SwoloApp-ios-simulator.zip"
-          gh release view "$TAG" --json url --jq .url >> "$GITHUB_STEP_SUMMARY"
+          stage="write summary"
+          gh release view "$TAG" --repo "$REPO" --json url --jq .url >> "$GITHUB_STEP_SUMMARY"
 
   launch:
     name: Launch downloaded app in simulator
