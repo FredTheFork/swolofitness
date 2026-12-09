@@ -37,6 +37,20 @@ function closeWithin<T>(work: Promise<T>, milliseconds: number): Promise<T | voi
   ]);
 }
 
+function queueOptions(redisUrl: string, connectionName: string) {
+  const parsed = new URL(redisUrl);
+  const db = parsed.pathname.length > 1 ? Number(parsed.pathname.slice(1)) : undefined;
+  return {
+    host: parsed.hostname,
+    port: parsed.port ? Number(parsed.port) : 6379,
+    username: parsed.username || undefined,
+    password: parsed.password || undefined,
+    db,
+    maxRetriesPerRequest: null,
+    connectionName,
+  };
+}
+
 function withTimeout<T>(work: Promise<T>, milliseconds: number, message: string): Promise<T> {
   let timer: NodeJS.Timeout | undefined;
   return Promise.race([
@@ -80,8 +94,6 @@ export function createWorkerRuntime(
   }),
 ): WorkerRuntime {
   let heartbeat: Redis | undefined;
-  let queueConnection: Redis | undefined;
-  let domainConnection: Redis | undefined;
   let queueWorker: Worker | undefined;
   let domainWorker: Worker | undefined;
   let mailer: SmtpEmailAdapter | undefined;
@@ -131,14 +143,7 @@ export function createWorkerRuntime(
       await closeWithin(worker.close(), 2_000).catch(() => undefined);
       await closeWithin(worker.disconnect(), 2_000).catch(() => undefined);
     }
-    if (queueConnection) {
-      queueConnection.disconnect();
-      queueConnection = undefined;
-    }
-    if (domainConnection) {
-      domainConnection.disconnect();
-      domainConnection = undefined;
-    }
+
     if (mailer) {
       mailer.close();
       mailer = undefined;
@@ -167,10 +172,6 @@ export function createWorkerRuntime(
         });
         await heartbeat.ping();
 
-        queueConnection = new Redis(config.redisUrl, {
-          maxRetriesPerRequest: null,
-          connectionName: 'swolo-worker-system',
-        });
         queueWorker = new Worker(
           SYSTEM_QUEUE,
           (job: Job) => {
@@ -180,16 +181,12 @@ export function createWorkerRuntime(
             return Promise.resolve({ worker: 'ready', at: new Date().toISOString() });
           },
           {
-            connection: queueConnection,
+            connection: queueOptions(config.redisUrl, 'swolo-worker-system'),
             concurrency: 1,
             maxStalledCount: 2,
           },
         );
 
-        domainConnection = new Redis(config.redisUrl, {
-          maxRetriesPerRequest: null,
-          connectionName: 'swolo-worker-domain',
-        });
         domainWorker = new Worker(
           DOMAIN_QUEUE,
           async (job: Job) => {
@@ -209,7 +206,7 @@ export function createWorkerRuntime(
             return { delivered: true };
           },
           {
-            connection: domainConnection,
+            connection: queueOptions(config.redisUrl, 'swolo-worker-domain'),
             concurrency: 5,
             maxStalledCount: 2,
           },

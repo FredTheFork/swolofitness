@@ -29,18 +29,26 @@ jobs:
       - name: Install pinned SDK components
         run: sdkmanager --install "platforms;android-36" "build-tools;36.0.0"
       - uses: gradle/actions/setup-gradle@v4
-        with:
-          cache-provider: basic
       - name: Build and verify
         working-directory: apps/android
         run: |
-          ./gradlew --no-daemon \
+          set -o pipefail
+          ./gradlew --no-daemon --console=plain \
             :app:assembleDebug \
             :app:assembleClosedTest \
             :app:assembleRelease \
             :app:testDebugUnitTest \
             :app:lintDebug \
-            checkArchitecture
+            checkArchitecture 2>&1 | tee "$RUNNER_TEMP/gradle.log"
+      - name: Report Gradle errors
+        if: failure()
+        run: |
+          LOG="$RUNNER_TEMP/gradle.log"
+          [ -f "$LOG" ] || exit 0
+          grep -E '^e:|error:|FAILURE:|What went wrong|Execution failed|Could not|Caused by:' "$LOG" | tail -20 | while IFS= read -r line; do
+            line="${line//'%'/'%25'}"
+            echo "::error title=Gradle::$line"
+          done
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:

@@ -113,7 +113,7 @@ public struct MomentCommentPage: Codable, Sendable {
     public let data: [MomentComment]
 }
 
-public struct CapturedMoment {
+public struct CapturedMoment: Sendable {
     public let front: Data?
     public let rear: Data?
     public let mode: String
