@@ -38,9 +38,9 @@ This is the "what actually happened" record — intent, decisions, surprises, lo
 
 **Surprises**: the device record validates `locale` too, so login would have failed the same way, not only registration.
 
-**Left undone**: the hosted iOS compile of this commit and a new Appetize registration are not yet observed.
+**Left undone**: a new Appetize registration is not yet observed.
 
-**Verification**: `pnpm check:docs` and `pnpm check:appetize` pass locally; the Swift change cannot be compiled here because the workspace has no Swift or Xcode toolchain.
+**Verification**: `pnpm check:docs` and `pnpm check:appetize` pass locally; the locale mapping passes 8 cases, including `en_US` → `en-US` and `zh-Hant_HK@...` → `zh-Hant-HK`. The workspace has no Swift or Xcode toolchain, so the compile came from hosted `ios` run [48378653230](https://github.com/FredTheFork/swolofitness/actions/runs/48378653230), which built the simulator app with this change.
 
 ### 2026-12-09 — Appetize origin inputs accept every URL shape
 
