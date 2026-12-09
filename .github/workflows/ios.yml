@@ -94,6 +94,25 @@ jobs:
           path: ${{ runner.temp }}/SwoloApp-launch.png
           retention-days: 14
           if-no-files-found: warn
+      - name: Report Xcode errors
+        if: failure()
+        run: |
+          LOG="$RUNNER_TEMP/xcodebuild.log"
+          if [ ! -f "$LOG" ]; then
+            echo "::error title=Xcode::The Xcode log was not created"
+            exit 0
+          fi
+          {
+            echo '## Xcode failure'
+            echo '```text'
+            grep -E 'error:|fatal error:|The following build commands failed|xcodebuild: error:' "$LOG" | head -40 || tail -40 "$LOG"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          grep -E 'error:|fatal error:|The following build commands failed|xcodebuild: error:' "$LOG" | head -20 | while IFS= read -r line; do
+            line="${line//'%'/'%25'}"
+            line="${line//$'\r'/}"
+            echo "::error title=Xcode::$line"
+          done
       - name: Upload Xcode log
         if: always()
         uses: actions/upload-artifact@v4
