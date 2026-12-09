@@ -40,7 +40,7 @@ This is the "what actually happened" record — intent, decisions, surprises, lo
 
 **Left undone**: iOS XCTest targets, device signing/install, TestFlight, Appetize upload and visual review of every screen after launch.
 
-**Verification**: iOS run [48305517948](https://github.com/FredTheFork/swolofitness/actions/runs/48305517948) — Build, Package, Upload, Launch, screenshot and log all success; artifacts `SwoloApp-ios-simulator`, `SwoloApp-ios-simulator-launch`, `SwoloApp-ios-xcode-log`. Android, Backend and Security workflows pass on GitHub.
+**Verification**: iOS run [48305517948](https://github.com/FredTheFork/swolofitness/actions/runs/48305517948) — Build, Package, Upload, Launch, screenshot and log all success. The split workflow then passed all three jobs in [run 48323156613](https://github.com/FredTheFork/swolofitness/actions/runs/48323156613): build, public release publish and simulator launch. Artifacts: `SwoloApp-ios-simulator`, `SwoloApp-ios-simulator-launch`, `SwoloApp-ios-xcode-log`. Android, Backend and Security workflows pass on GitHub.
 
 ### 2026-12-08 — Phases 14–19: completion, QA evidence and release preparation
 

@@ -93,7 +93,7 @@ No Mac is required to compile and launch the simulator app. The workflow in
 The workflow runs on pushes to `main` that change `apps/ios/**`, and can be
 started manually from the **Actions** tab. Standard GitHub-hosted runners are
 free for public repositories. A run on 2026-12-09 built, published and launched
-the app ([run 48305517948](https://github.com/FredTheFork/swolofitness/actions/runs/48305517948)).
+the app through all three jobs ([run 48323156613](https://github.com/FredTheFork/swolofitness/actions/runs/48323156613)).
 
 Download the `.app` from the run's **Artifacts** section while signed in to
 GitHub, or from the public [latest simulator release](https://github.com/FredTheFork/swolofitness/releases/tag/ios-simulator-latest)
@@ -131,7 +131,7 @@ are enabled at 18B/18C with their provisioning profiles.
 The build job verifies package resolution, compile, asset-catalog and
 privacy-manifest processing, `.app` packaging and release publishing. The
 separate launch job verifies Simulator boot, install and launch. The run linked
-above passed both jobs.
+above passed all three jobs.
 
 Still unverified on this Linux host and in CI:
 
