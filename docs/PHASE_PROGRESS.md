@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Status | **Authoritative** phase state |
-| Last updated | 2026-12-08 (Phases 14–19 completion pass and release preparation) |
+| Last updated | 2026-12-09 (hosted iOS simulator build and GitHub Actions verification) |
 | Companions | [`ROADMAP.md`](ROADMAP.md), [`DEV_LOG.md`](DEV_LOG.md), [`KNOWN_ISSUES.md`](KNOWN_ISSUES.md) |
 
 If this file disagrees with any other file, **this file is right about status** and the other file is a defect to fix.
@@ -17,28 +17,28 @@ If this file disagrees with any other file, **this file is right about status** 
 | 0 | Project audit, requirements and foundation | **Accepted** (2026-12-06) | Documentation set produced; no code exists by design | §2 below |
 | 1 | System architecture and technical design | **Accepted** (2026-12-06) | All eight acceptance criteria met; contracts validate; consistency checks pass | §3 below |
 | 1.5 | Zero-upfront-cost development amendment | **Accepted** (2026-12-06) | Architecture preserved; local stack/provider ports/release gates documented; checks pass | §4 below |
-| 2 | Repository and zero-cost local environment | **Implemented — verification incomplete** | Backend, Android, migrations, integration suite and live processes verified; iOS build, Compose orchestration and CI execution are not yet verified | §5 below |
+| 2 | Repository and zero-cost local environment | **Implemented — verification incomplete** | Backend, Android, migrations, integration suite, live processes, all four CI workflows and the iOS simulator build/launch verified; Compose orchestration, iOS tests, Android device run and tunnel not verified | §5 below |
 | 3 | Backend foundation, database, core services | **Implemented — backend locally verified; not accepted** | Migrations from empty DB, 145 tables, PostGIS, guards/validation/rate limits, 53 integration tests | §6 below |
-| 4 | Authentication, accounts, profiles, privacy | **Implemented — backend verified; iOS unbuilt and no device-run pass** | Real auth/account/profile/deletion flows pass integration; Android app builds and its session tests pass; both native UIs implemented; iOS unbuilt | §7 below |
-| 5 | Venues, location, discovery map | **Implemented — backend verified; Android compiled; iOS unbuilt** | 14 venue types, PostGIS search/radius, claims/merge/admin verification, places port, MapKit/MapLibre maps, native search/detail/favourite/claim/report/announcement; 48 integration tests | §8 below |
-| 6 | Social graph, people discovery, matching | **Implemented — backend verified; Android compiled; iOS unbuilt** | Follow/connection/block/mute, preferences, DST-aware availability, routine learning, explainable matching, partner/group invitations, discoverability controls; 59 unit/process and 53 integration tests | §9 below |
-| 7 | Clubs, crews, community management | **Implemented — backend verified; Android compiled; iOS unbuilt** | Club lifecycle/privacy/roles/channels/posts/crews/milestones/newcomers pass integration; no native device run | §10 below |
-| 8 | Activities, open invites, events, attendance | **Implemented — backend verified; Android compiled; iOS unbuilt** | Discovery, recurrence, capacity/waitlist, separate RSVP/attendance, recap/albums/feedback/safety pass integration; no native device run | §11 below |
-| 9 | Messaging and realtime | **Implemented — backend verified; Android compiled; iOS unbuilt** | DM/group/club/crew/event/trainer/organiser conversations, requests, roles, attachments, replies/reactions/edit/delete, read and unread state, mute/archive/block/report, authenticated WebSocket fan-out with acks/reconnect/cursor recovery, push queue | §12 below |
-| 10 | Media processing and social feed | **Implemented — backend verified; Android compiled; iOS unbuilt** | Chronological home/following/topic feeds, image/video/multi-media posts, tags/mentions, interactions/shares/hides, moderation, processed variants, video posters | §12 below |
-| 11 | Check-ins, routine discovery, Moments | **Implemented — backend verified; Android compiled; iOS unbuilt** | Proximity/self-reported check-ins, expiry/cancel/history, active status, routine controls, Moments with dual/sequential/single camera fallback and club audiences | §12 below |
-| 12 | Trainers and professional community | **Implemented — backend verified; Android compiled; iOS unbuilt** | Applications, staff verification, profiles, services, availability/slots, bookings, classes/waitlists, reviews and moderation pass integration | §13 below |
-| 13 | Payments, subscriptions, monetisation | **Implemented — backend verified; Android compiled; iOS unbuilt** | Server-authoritative orders, rails, webhooks/signatures, retries/idempotency, refunds, subscriptions/entitlements, payouts and ledger pass integration; external providers not configured | §13 below |
-| 14 | Notifications, search, personalisation | **Implemented — backend verified; clients compiled (Android) / unbuilt (iOS)** | APNs/FCM adapters, preferences/quiet hours, delivery logs, deep links, PostgreSQL FTS/PostGIS search, personal discovery; no provider credentials or device delivery yet | §14 below |
+| 4 | Authentication, accounts, profiles, privacy | **Implemented — backend verified; iOS simulator build/launch verified in CI; device unrun and no device-run pass** | Real auth/account/profile/deletion flows pass integration; Android app builds and its session tests pass; both native UIs implemented; iOS simulator build/launch verified in CI; device unrun | §7 below |
+| 5 | Venues, location, discovery map | **Implemented — backend verified; Android compiled; iOS simulator build/launch verified in CI; device unrun** | 14 venue types, PostGIS search/radius, claims/merge/admin verification, places port, MapKit/MapLibre maps, native search/detail/favourite/claim/report/announcement; 48 integration tests | §8 below |
+| 6 | Social graph, people discovery, matching | **Implemented — backend verified; Android compiled; iOS simulator build/launch verified in CI; device unrun** | Follow/connection/block/mute, preferences, DST-aware availability, routine learning, explainable matching, partner/group invitations, discoverability controls; 59 unit/process and 53 integration tests | §9 below |
+| 7 | Clubs, crews, community management | **Implemented — backend verified; Android compiled; iOS simulator build/launch verified in CI; device unrun** | Club lifecycle/privacy/roles/channels/posts/crews/milestones/newcomers pass integration; no native device run | §10 below |
+| 8 | Activities, open invites, events, attendance | **Implemented — backend verified; Android compiled; iOS simulator build/launch verified in CI; device unrun** | Discovery, recurrence, capacity/waitlist, separate RSVP/attendance, recap/albums/feedback/safety pass integration; no native device run | §11 below |
+| 9 | Messaging and realtime | **Implemented — backend verified; Android compiled; iOS simulator build/launch verified in CI; device unrun** | DM/group/club/crew/event/trainer/organiser conversations, requests, roles, attachments, replies/reactions/edit/delete, read and unread state, mute/archive/block/report, authenticated WebSocket fan-out with acks/reconnect/cursor recovery, push queue | §12 below |
+| 10 | Media processing and social feed | **Implemented — backend verified; Android compiled; iOS simulator build/launch verified in CI; device unrun** | Chronological home/following/topic feeds, image/video/multi-media posts, tags/mentions, interactions/shares/hides, moderation, processed variants, video posters | §12 below |
+| 11 | Check-ins, routine discovery, Moments | **Implemented — backend verified; Android compiled; iOS simulator build/launch verified in CI; device unrun** | Proximity/self-reported check-ins, expiry/cancel/history, active status, routine controls, Moments with dual/sequential/single camera fallback and club audiences | §12 below |
+| 12 | Trainers and professional community | **Implemented — backend verified; Android compiled; iOS simulator build/launch verified in CI; device unrun** | Applications, staff verification, profiles, services, availability/slots, bookings, classes/waitlists, reviews and moderation pass integration | §13 below |
+| 13 | Payments, subscriptions, monetisation | **Implemented — backend verified; Android compiled; iOS simulator build/launch verified in CI; device unrun** | Server-authoritative orders, rails, webhooks/signatures, retries/idempotency, refunds, subscriptions/entitlements, payouts and ledger pass integration; external providers not configured | §13 below |
+| 14 | Notifications, search, personalisation | **Implemented — backend verified; clients compiled; iOS simulator launch verified; device unrun** | APNs/FCM adapters, preferences/quiet hours, delivery logs, deep links, PostgreSQL FTS/PostGIS search, personal discovery; no provider credentials or device delivery yet | §14 below |
 | 15 | Trust, safety, moderation, administration | **Implemented — backend verified; admin API tested; clients unrun** | Reporting, blocking, screening, cases/decisions/enforcement/appeals, audited staff API, privacy requests, trusted contacts and safety share; no staff web console by design | §15 below |
-| 16 | Internationalisation, accessibility, platform completeness | **Implemented in source — iOS unbuilt; no device accessibility pass** | Locale formatting, IANA timezones/DST, RTL-ready native components, dynamic type, labels, lifecycle and permission handling; device verification outstanding | §16 below |
+| 16 | Internationalisation, accessibility, platform completeness | **Implemented in source — iOS simulator build/launch verified in CI; device unrun; no device accessibility pass** | Locale formatting, IANA timezones/DST, RTL-ready native components, dynamic type, labels, lifecycle and permission handling; device verification outstanding | §16 below |
 | 17 | QA, security, performance, load | **Evidence produced — scope-limited** | 68/68 integration, 29 unit, lint/typecheck/contracts/architecture/docs pass; local load to 100 concurrent; no iOS run, devices, penetration test or production-scale load | §17 below |
 | 18A | Free pre-release validation | **Prepared — blocked externally** | Release checklists, privacy manifest, store-policy audit, reviewer plan and support site exist; iOS archive, signed AAB and live support/privacy URLs require external accounts/values | §18 below |
 | 18B | Paid distribution activation (deferred) | Not started — requires explicit spend approval | — | — |
 | 18C | Production infrastructure activation (deferred) | Not started — requires explicit spend approval | — | — |
 | 19 | Operations, scaling, continuous improvement | **Runbook and runtime flags implemented — production monitoring not active** | Feature flags now enforced for search, discovery and push with Redis invalidation; monitoring/backup/rollback checklists written; no production environment | §19 below |
 
-**Nothing in this project is production-ready or approved by a store.** Phases 3–15 implement the backend, native feature surface and operational controls, and the local automated evidence is green (68/68 integration, 29 unit, lint, typecheck, contracts, architecture, docs). Android now builds both a debug APK and a 21 MB **unsigned** release AAB. The iOS app is written and linked but remains unbuilt because this Linux host has no Xcode. No physical device, push provider, payment provider, production infrastructure or store account has been exercised. Phase 2 is not formally accepted because the Docker/Xcode/CI checks in §5.3 remain unrun; the owner explicitly asked later phases to proceed, and that exception is recorded rather than hidden. Phase 18A is prepared but blocked externally; 18B/18C remain deferred and require explicit spend approval.
+**Nothing in this project is production-ready or approved by a store.** Phases 3–15 implement the backend, native feature surface and operational controls, and the local automated evidence is green (68/68 integration, 29 unit, lint, typecheck, contracts, architecture, docs). Android now builds both a debug APK and a 21 MB **unsigned** release AAB. The iOS app is written, linked, and now builds and launches as a simulator app in hosted CI; its XCTest targets and device flows remain unrun. No physical device, push provider, payment provider, production infrastructure or store account has been exercised. Phase 2 is not formally accepted because the remaining Docker, iOS-test and device checks in §5.3 are unrun; the owner explicitly asked later phases to proceed, and that exception is recorded rather than hidden. Phase 18A is prepared but blocked externally; 18B/18C remain deferred and require explicit spend approval.
 
 Every phase report must use the seven statuses in [`RELEASE_GATES.md`](RELEASE_GATES.md) §1: locally verified, implemented but not fully tested, requires physical device, requires external credentials, requires paid infrastructure, deferred until approval, or blocked. "Complete" without the matching evidence status is not allowed.
 
@@ -267,9 +267,9 @@ A 2026-12-07 session ran the runtime path end to end on native services (Postgre
 | Migration runner + extensions | Completed and locally verified | `0001_extensions.sql` applied to an empty database; rerun reported `skip`; PostGIS, pg_trgm, btree_gist, citext and pgcrypto present |
 | Licence-clean MapLibre fixture | Completed and locally verified | API unit and process smoke tests serve style; CC0 licence; production returns 404 |
 | Developer scripts | Partially verified | `bash -n` passes; `dev-seed` ran and copied the fixtures; `dev-up` correctly refuses without Docker |
-| Free CI workflows | Implemented but not fully tested | 4 workflows parse as YAML; never executed on GitHub |
+| Free CI workflows | Completed and executed | Security, Android, Backend and iOS workflows all pass on GitHub; the latest iOS run built, packaged, uploaded and launched the simulator app |
 | Native Android project | Completed and locally verified | JDK 17 / SDK 36: debug, closedTest and unsigned release builds, 6 unit tests, lint 0 errors, boundary check |
-| Native iOS project | Implemented but not fully tested | 23 manifests parsed; 9 Foundation tests; `.pbxproj` parsed; **no xcodebuild** |
+| Native iOS project | Build and launch verified in hosted CI | `xcodebuild` compiles the app for the simulator, packages and launches it; XCTest targets are still unrun |
 | Live process behaviour | Completed and locally verified | `/v1/config` rewrote the realtime host to `10.0.2.2`; readiness returned 503 with Redis stopped and 200 again after restart; zero pooled database connections remained after SIGTERM |
 | Redis reconnect defect | Fixed and locally verified | `Cache` stopped reconnecting after the first disconnect, so a restarted Redis left the API permanently unready. Bounded retry added with tests for the configured strategy and the `wait`/`end` reconnect path; recovery verified live |
 | Contract/docs/architecture checks | Completed and locally verified | 138/168/74; valid WS schema; boundary check; relative links; real-process smoke on source and built API |
@@ -278,31 +278,30 @@ A 2026-12-07 session ran the runtime path end to end on native services (Postgre
 ### 5.3 Not verified — Phase 2 gate blockers
 
 1. `./scripts/dev-up` **Compose orchestration** itself (no Docker runtime here). Its steps — migrate, seed, all four processes, health and worker heartbeat — were executed directly against native PostgreSQL/PostGIS and Redis on 2026-12-07.
-2. iOS simulator build, unit/UI tests and launch with Xcode 26+/iOS 26 SDK (no macOS).
-3. GitHub Actions execution. The workflows pass `actionlint` 1.7.7 but have never run on GitHub, including the self-hosted macOS runner's Xcode version.
-4. Android `connectedDebugAndroidTest` and app launch on an emulator or device (no device attached).
-5. Quick Tunnel exposure and shutdown.
-6. The 16 KB native page-size check once native SDKs are added.
+2. iOS **unit/UI tests**. The simulator build and launch now pass in hosted CI on `macos-26-intel`; `xcodebuild test` does not run in the workflow.
+3. Android `connectedDebugAndroidTest` and app launch on an emulator or device (no device attached).
+4. Quick Tunnel exposure and shutdown.
+5. The 16 KB native page-size check once native SDKs are added.
 
 ### 5.4 Phase 2 acceptance criteria
 
 | Criterion | Status |
 |---|---|
-| Both native projects compile | **Not met** — Android builds on JDK 17/SDK 36; iOS requires macOS/Xcode |
+| Both native projects compile | **Met** — Android builds on JDK 17/SDK 36; iOS simulator build passes in hosted CI |
 | Backend compiles | Met |
-| CI executes successfully | **Not met** — `actionlint` clean; never executed on GitHub, and the tree is not yet committed (KI-21) |
+| CI executes successfully | **Met** — Security, Android, Backend and iOS workflows pass on GitHub |
 | Development environment starts | **Partially met** — migrations, seed, all four processes, health and worker heartbeat verified natively; the Compose wrapper is unrun |
 | Environment separation works | Partially met — guards and live member/admin listener separation verified; Compose orchestration not |
-| No committed production credentials | Met in the working tree | `.env.local` is mode 600 and gitignored; nothing is committed yet (KI-21) |
+| No committed production credentials | Met | `.env.local` and generated builds are gitignored; no secret is committed |
 | Initial automated tests pass | Met — 44 backend unit/process plus 3 live integration, 6 Android, 9 iOS Foundation |
 
 ### 5.5 Owner action
 
-Phase 2 cannot be marked accepted until §5.3 is executed: the iOS build/tests on
-macOS/Xcode, GitHub Actions execution (which also requires the initial commit,
-KI-21), the Compose orchestration on a Docker host, Android instrumentation/device
-launch and the tunnel matrix — or the owner explicitly accepts the documented
-verification gap. No paid account is required for either path.
+Phase 2 cannot be marked accepted until §5.3 is executed: the iOS XCTest targets
+on macOS/Xcode, the Compose orchestration on a Docker host, Android
+instrumentation/device launch and the tunnel matrix — or the owner explicitly
+accepts the documented verification gap. No paid account is required for either
+path.
 
 ---
 
@@ -335,7 +334,7 @@ iOS build/tests, Android instrumentation, Docker Compose, GitHub Actions and a p
 
 ### 7.1 Status
 
-**Implemented on the backend and in both native apps; iOS remains unbuilt and no device-run acceptance pass exists.** Backend flows are covered by the integration suite. Android compiles with real login, registration, a verification gate with resend/check actions, recovery, onboarding, profile/privacy and account-settings screens; its six session tests pass. The equivalent iOS SwiftUI screens are linked into the app target but cannot be compiled on this Linux host. Acceptance is limited to compiled Android code and tested API behaviour, not observed two-platform use.
+**Implemented on the backend and in both native apps; no device-run acceptance pass exists.** Backend flows are covered by the integration suite. Android compiles with real login, registration, a verification gate with resend/check actions, recovery, onboarding, profile/privacy and account-settings screens; its six session tests pass. The equivalent iOS SwiftUI screens compile and launch in hosted CI. Acceptance is limited to compiled native code and tested API behaviour, not observed two-platform use.
 
 ### 7.2 Acceptance criteria
 
@@ -419,7 +418,7 @@ iOS build/tests, Android instrumentation, Docker Compose, GitHub Actions and a p
 
 ### 9.3 Not verified / gaps
 
-- Native matching screens are compiled only where Android compiles; iOS remains unbuilt.
+- Native matching screens compile on Android and iOS; iOS simulator launch is verified, but no device run has exercised search, recommendations or invitations.
 - No device-run cross-platform scenario has exercised search, recommendations or invitations.
 - Recommendation quality and weights are not calibrated against production data; the model is deliberately explainable, not learned.
 - Group invitation/chat delivery belongs to the messaging phase; group matching returns compatible members and a recommended activity, not a conversation.
@@ -526,7 +525,7 @@ iOS build/tests, Android instrumentation, Docker Compose, GitHub Actions and a p
 
 ### 12.3 Not verified / gaps
 
-- No iOS compile or run: this Linux host has no Xcode. Swift sources parse with zero syntax errors, but type-checking and runtime behaviour are unverified.
+- The iOS app compiles and launches in hosted CI, but no feature flow, camera session, socket or upload was exercised after launch.
 - No Android emulator/device: `:app:assembleDebug` passes, but no screen, camera, socket, upload or push flow was exercised interactively.
 - No APNs/FCM credentials or device tokens: push is queued and the worker's provider path is covered only by unit/process behaviour, not delivery. Clients do not register provider tokens because the iOS entitlements and Android Firebase configuration are deferred to signed builds.
 - No S3/CDN adapter: media uses the local signed store. The API exposes short-lived signed URLs, and the adapter boundary is documented, but no object storage or CDN was exercised.
@@ -575,11 +574,11 @@ Payments are server-authoritative: products resolve a server-side purchase-rail 
 | OpenAPI contract | **Pass — 163 paths / 207 operations / 103 schemas** |
 | Phase 12/13 integration | **Pass — 10/10**, including unverified discovery, staff approval, services, slots, overlap, review eligibility, waitlist promotion, class-cancellation refunds, store-entitlement revocation, payouts and moderation |
 | Android | `:feature:trainers:compileDebugKotlin` **pass**; full `:app:assembleDebug` **pass** after trainer tab, business-detail form and payment-state wiring |
-| iOS | Sources syntax-parse with zero errors and the package is linked into the Xcode project; **not compiled** (no Xcode) |
+| iOS | Compiles, packages and launches in hosted CI; trainer and payment flows are not device-run |
 
 ### 13.4 Not verified / gaps
 
-- No iOS compilation or device run; Swift type-checking and runtime behaviour are unverified (KI-39).
+- iOS compiles and launches, but trainer and payment flows are not device-run; runtime behaviour is unverified (KI-39).
 - No Android emulator/device; screens and booking interactions are unrun (KI-39).
 - No Stripe, Apple or Google credentials/accounts. The Stripe adapter is implemented but no live/test API call or webhook delivery occurred. Production store receipt verification is deliberately unavailable (503) until approved verification credentials exist (KI-40).
 - No tax engine or jurisdiction configuration. The schema stores `tax_record`, but no rate is invented and finance totals exclude tax; tax must be configured before live commerce (KI-41).
@@ -631,7 +630,7 @@ Payments are server-authoritative: products resolve a server-side purchase-rail 
 
 ## 16. Phase 16 — internationalisation, accessibility and platform completeness
 
-**Status: implemented in source; Android compiles; iOS unbuilt; no device accessibility or lifecycle pass.**
+**Status: implemented in source; Android compiles; iOS simulator build/launch verified in CI; device unrun; no device accessibility or lifecycle pass.**
 
 - **i18n/time**: wire timestamps are UTC RFC 3339; event payloads carry IANA timezone and local wall clock; availability and recurrence are DST-aware. Android `SwoloFormatting` and iOS `SwoloFormatting` use locale-aware date/time/number formatting; iOS session locale is bounded and country/timezone fields exist. English is the only shipped translation; strings are migrated through native resource mechanisms where used.
 - **Accessibility**: native semantic controls, content descriptions/accessibility labels on key actions, dynamic-type-friendly layouts, functional contrast tokens, non-colour-only state labels and standard platform navigation are present. **No VoiceOver/TalkBack, keyboard, Switch Access or large-text device pass was possible**; this is a release gate, not a passed check.
@@ -652,7 +651,7 @@ Payments are server-authoritative: products resolve a server-side purchase-rail 
 | Unit/default suite | **29/29 pass** (integration suites skipped without `RUN_INTEGRATION=1`) |
 | Static gates | typecheck, lint (0 warnings), contracts (163/207/103), architecture, documentation links all **pass** |
 | Android | `:app:assembleDebug` passed; fresh `:app:bundleRelease` **passed**, AAB is **unsigned** without the owner's upload key |
-| iOS | **Not compiled or run**; no Xcode/Swift toolchain. No iOS result is claimed |
+| iOS | Compiles, packages and launches in hosted CI; no XCTest or feature-flow result is claimed |
 | Load | 10/50/100 concurrent clients, zero errors; final p95 reads 13–221 ms except discovery 74/240/699 ms (feature-flag evaluation included). Discovery passes the 300 ms objective through 50 concurrent and exceeds it at 100, recorded as the local saturation point |
 | Rate limiting | Production limits returned 429 under sustained overload; not presented as a latency result |
 | Failure/recovery | Auth/session expiry, readiness and duplicate/idempotent paths are covered by existing suites; database/Redis/worker failure injection and offline native recovery were not run |

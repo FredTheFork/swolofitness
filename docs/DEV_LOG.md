@@ -23,6 +23,25 @@ This is the "what actually happened" record — intent, decisions, surprises, lo
 
 ## 1. Entries
 
+### 2026-12-09 — Hosted iOS simulator build and first green GitHub Actions run
+
+**Intended**: make the full project available on GitHub and produce a free iOS Simulator build without a Mac.
+
+**Done**:
+- Pushed the complete source to `main` in `FredTheFork/swolofitness`.
+- Replaced the self-hosted iOS workflow with a free hosted `macos-26-intel` job that builds the workspace, packages `SwoloApp.app`, uploads it with a launch screenshot and Xcode log, then installs and launches it on a Simulator.
+- Fixed the compile and project defects exposed by real macOS builds: actor-isolated Core Location and notification delegates, missing session-gate state, the duplicated Xcode group path, `URLResponse.statusCode` use, and several feature-package type errors.
+- Fixed CI setup: action versions, pnpm before cache setup, Nest decorator metadata in source mode, `Reflector` injection, and production dependency advisories.
+- Security, Android, Backend and iOS workflows now pass. iOS run 48305517948 built, packaged, uploaded and launched the app; `SwoloApp-ios-simulator` is 12.9 MB.
+
+**Decisions**: use GitHub's free Intel macOS runner and a generic Simulator destination; do not spend hosted ARM minutes on queue time. Surface Xcode errors as check annotations because public artifact/log downloads need a GitHub session.
+
+**Surprises**: the project had never been compiled on macOS, so the first real builds exposed a chain of Swift 6 isolation errors, a resource path that resolved one directory too deep, and API clients that called the HTTP-only `statusCode` on `URLResponse`.
+
+**Left undone**: iOS XCTest targets, device signing/install, TestFlight, Appetize upload and visual review of every screen after launch.
+
+**Verification**: iOS run [48305517948](https://github.com/FredTheFork/swolofitness/actions/runs/48305517948) — Build, Package, Upload, Launch, screenshot and log all success; artifacts `SwoloApp-ios-simulator`, `SwoloApp-ios-simulator-launch`, `SwoloApp-ios-xcode-log`. Android, Backend and Security workflows pass on GitHub.
+
 ### 2026-12-08 — Phases 14–19: completion, QA evidence and release preparation
 
 **Intended**: finish notifications/search/personalisation, trust and safety, i18n/accessibility/platform, QA/security/performance/load, release preparation and operational controls without inventing provider evidence.

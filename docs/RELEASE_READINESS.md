@@ -38,7 +38,7 @@ Owners are roles: **Owner**, **Backend**, **iOS**, **Android**, **Operations**.
 | Architecture/docs checks | **Pass** — 184 backend, 135 Swift, 122 Kotlin; 597 links | Structural checks only |
 | Android debug APK | **Pass** in this workspace | Not release-signed, not device-run |
 | Android release AAB | **Built — unsigned, not a submission artifact** | `:app:bundleRelease` passed; `jarsigner` reports the 21 MB AAB is unsigned, and it was compiled with placeholder `api.invalid` hosts until the owner supplies production URLs |
-| iOS compile/test/archive | **Not run** | Linux host has no Xcode/Swift toolchain |
+| iOS compile/package/launch | **Pass in hosted CI** (run 48305517948) | Simulator `.app` artifact; XCTest, archive, signing and TestFlight not run |
 | Local load | **Zero errors at 10/50/100 clients** | Rate limits disabled; one local API and synthetic account. See [`OPERATIONS.md`](OPERATIONS.md) §10 |
 | Push, live payments, physical QA | **Not verified** | No credentials/devices |
 

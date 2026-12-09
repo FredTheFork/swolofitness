@@ -32,7 +32,7 @@
 | Auth/account/profile/deletion integration suite | 26/26 pass against PostgreSQL/PostGIS and Redis |
 | Android auth unit tests | 6/6 pass |
 | Android debug build | Pass |
-| iOS build/tests | **Not run** — no Xcode/Swift toolchain on this host |
+| iOS simulator build/launch | **Pass in hosted CI** (run 48305517948); XCTest not run |
 | Native login/onboarding/profile screens | **Implemented; compile-checked on Android only** |
 
 ## 3. Known gaps

@@ -77,8 +77,8 @@ build the dependencies. A package that imports SwiftUI cannot be tested with
 
 No Mac is required to compile and launch the simulator app. The hosted macOS
 job in [`.github/workflows/ios.yml`](../../.github/workflows/ios.yml) runs on
-GitHub's `macos-26` image, builds the `SwoloApp` scheme for the simulator, and
-uploads these artifacts:
+GitHub's `macos-26-intel` image, builds the `SwoloApp` scheme for the simulator,
+launches it, and uploads these artifacts:
 
 - `SwoloApp-ios-simulator` — a zipped `.app` that can be opened in a simulator
   or uploaded to Appetize;
@@ -87,8 +87,15 @@ uploads these artifacts:
 
 The job runs on pushes to `main` that change `apps/ios/**`, and can be started
 manually from the **Actions** tab. Standard GitHub-hosted runners are free for
-public repositories. This artifact is **not** a signed iPhone build and cannot
-be installed on a physical iPhone or uploaded to TestFlight.
+public repositories. A green run on 2026-12-09 built, packaged, uploaded and
+launched the app ([run 48305517948](https://github.com/FredTheFork/swolofitness/actions/runs/48305517948)).
+
+Download the `.app` from the run's **Artifacts** section while signed in to
+GitHub, or from the public [latest simulator release](https://github.com/FredTheFork/swolofitness/releases/tag/ios-simulator-latest)
+without signing in. Unzip `SwoloApp-ios-simulator.zip`, then drag `SwoloApp.app`
+onto a booted iOS Simulator or upload the zip to Appetize. This artifact is **not**
+a signed iPhone build and cannot be installed on a physical iPhone or uploaded to
+TestFlight.
 
 ## Configurations and transport
 
@@ -114,14 +121,16 @@ empty at Phase 2. Push, associated domains and App Attest require an Apple
 Developer Program account, a registered app and/or a production domain, so they
 are enabled at 18B/18C with their provisioning profiles.
 
-## Not verified on this host
+## Verification status
 
-This project was authored on Linux. The following have **not** been run and
-must be run on macOS before Phase 2 is considered gate-complete:
+The hosted CI job now verifies package resolution, compile, asset-catalog and
+privacy-manifest processing, `.app` packaging and a simulator launch. The last
+successful run is linked above.
 
-- `xcodebuild -list`, package resolution and any compile;
-- simulator launch and both test targets;
-- asset catalog and privacy manifest processing;
+Still unverified on this Linux host and in CI:
+
+- both XCTest targets (`xcodebuild test`);
+- behaviour of every screen after the launch screen;
 - device install/signing with a Personal Team;
 - App Store validation (deferred to 18C).
 

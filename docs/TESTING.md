@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| Status | Phases 3–15 backend, schema and Android checks executed; iOS remains unbuilt in this environment. Full evidence: [`QA_REPORT.md`](QA_REPORT.md) |
-| Last reviewed | 2026-12-08 |
+| Status | Phases 3–15 backend, schema and Android checks executed; the iOS simulator app builds and launches in hosted CI, but iOS tests and device flows remain unrun. Full evidence: [`QA_REPORT.md`](QA_REPORT.md) |
+| Last reviewed | 2026-12-09 |
 | Authority | What "verified" means, test layers, gates, evidence, performance methodology |
 | Companions | [`API_SPECIFICATION.md`](API_SPECIFICATION.md), [`SECURITY.md`](SECURITY.md), [`DEPLOYMENT.md`](DEPLOYMENT.md) |
 
@@ -56,7 +56,7 @@ corepack pnpm check             # typecheck, tests, lint, all three checks, thre
 
 The contract check validates **163 paths / 207 operations / 103 schemas** and the WebSocket fixtures. The architecture check also asserts the presence of the native projects, backend processes, local stack, scripts and CI workflows, so a deleted scaffold fails a gate instead of disappearing silently. The docs checker verifies every relative Markdown link.
 
-These commands (including **29 backend unit/process tests** and real-process API/worker smoke checks) run locally and are wired into `.github/workflows/backend.yml`; that workflow has **not executed on GitHub** (KI-20). The database integration suite has been executed against a live PostgreSQL/PostGIS and Redis instance (**68/68 pass**): 16 auth/account/profile/privacy lifecycle tests, 7 schema/constraint tests, 3 readiness/process tests, 14 Phase 5/6 venue/discovery/matching tests, 8 Phase 7/8 community/event tests, 5 Phase 9/10/11 messaging/feed/check-in/Moment tests, 10 Phase 12/13 trainer/payment tests and 4 Phase 14/15 notifications/search/safety tests, including mixed-type search, block filtering, duplicate suppression, enforcement and appeals. Android `:app:assembleDebug` and `:app:bundleRelease` pass on JDK 17 / SDK 36; the release AAB is unsigned. iOS package manifests parse and the Swift tests exist, but **no `xcodebuild` or Swift test run is possible on this Linux host** (KI-02); the free GitHub-hosted `macos-26` job builds and launches the simulator app and uploads the `.app`, screenshot and log. Local load and failure evidence is in [`QA_REPORT.md`](QA_REPORT.md).
+These commands (including **29 backend unit/process tests** and real-process API/worker smoke checks) run locally and are wired into `.github/workflows/backend.yml`, which now passes on GitHub (KI-20 tracks the remaining environment gaps). The database integration suite has been executed against a live PostgreSQL/PostGIS and Redis instance (**68/68 pass**): 16 auth/account/profile/privacy lifecycle tests, 7 schema/constraint tests, 3 readiness/process tests, 14 Phase 5/6 venue/discovery/matching tests, 8 Phase 7/8 community/event tests, 5 Phase 9/10/11 messaging/feed/check-in/Moment tests, 10 Phase 12/13 trainer/payment tests and 4 Phase 14/15 notifications/search/safety tests, including mixed-type search, block filtering, duplicate suppression, enforcement and appeals. Android `:app:assembleDebug` and `:app:bundleRelease` pass on JDK 17 / SDK 36; the release AAB is unsigned. The free GitHub-hosted `macos-26-intel` job now builds, packages and launches the iOS simulator app, and uploads the `.app`, screenshot and Xcode log (run 48305517948). iOS XCTest targets and device flows are still unrun. Local load and failure evidence is in [`QA_REPORT.md`](QA_REPORT.md).
 
 ### 2.2 Phase 3/4 additions
 
@@ -138,7 +138,7 @@ Time bugs are the most common silent defect in scheduling products. Therefore:
 
 - Backend: typecheck, lint, unit, database integration, API integration, permission matrix and adapter contract suites for touched modules.
 - Contract: spec and JSON Schema validity today; lint, breaking-change diff, client generation and response-schema validation arrive with the generated-client work in Phase 3.
-- iOS: build for simulator, unit tests, SwiftLint on a self-hosted macOS runner or a local Mac. No hosted macOS minutes or paid runner are required. If the job cannot run, record it as not run.
+- iOS: simulator build and launch on the free GitHub-hosted `macos-26-intel` runner; unit/UI tests and SwiftLint still require a local Mac or a later CI step. If a check cannot run, record it as not run.
 - Android: `assembleDebug`, `assembleClosedTest`, `assembleRelease`, unit tests and lint. Detekt/ktlint are added with the feature modules.
 - Secret scan, dependency audit.
 - Documentation check: relative links, architecture-required files and contract counts. Entity ownership and ADR-index checks are added when Phase 3 creates the entities.

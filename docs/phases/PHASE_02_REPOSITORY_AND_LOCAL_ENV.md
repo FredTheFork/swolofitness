@@ -28,7 +28,7 @@ payments) begin in their owning phases.
 | Deliverable | Location | Status |
 |---|---|---|
 | Monorepo layout and pnpm workspace | root, `apps/`, `backend/`, `infrastructure/`, `contracts/`, `docs/`, `scripts/`, `testing/` | Completed and locally verified |
-| Native Xcode workspace, app/test/UI targets, 23 Swift packages, configurations | `apps/ios/` | Implemented but not fully tested — no Xcode on this host |
+| Native Xcode workspace, app/test/UI targets, 23 Swift packages, configurations | `apps/ios/` | Compiles and launches in hosted CI |
 | Native Android Studio project, Gradle wrapper, 26 modules, convention plugins, variants | `apps/android/` | Completed and locally verified (build, unit tests, lint, boundary check) |
 | NestJS member API + separate admin listener | `backend/api/` | Completed and verified live (health/config/map/listener separation against PostgreSQL/PostGIS and Redis) |
 | Realtime WebSocket foundation | `backend/realtime/` | Completed and locally verified |
@@ -161,7 +161,7 @@ device interaction is claimed. Those belong to the phases that implement them.
 |---|---|---|
 | Both native projects compile | **Not met** | Android builds on JDK 17/SDK 36; iOS requires macOS/Xcode |
 | Backend compiles | **Met** | strict typecheck + three production bundles |
-| CI pipelines execute successfully | **Not met** | `actionlint` clean; never executed on GitHub, and the tree is not yet committed (KI-21) |
+| CI pipelines execute successfully | **Met** | Security, Android, Backend and iOS workflows pass on GitHub; iOS build and simulator launch verified |
 | Development environment starts | **Partially met** | migrations, seed, all four processes, health and worker heartbeat verified natively; the Compose wrapper is unrun |
 | Environment separation works | **Partially met** | configuration guards and live member/admin listener separation verified; Compose orchestration not |
 | No committed production credentials | **Met in the working tree** | generated `.env.local` (mode 600, gitignored), no signing material, secret scan config; no commit exists yet (KI-21) |
@@ -180,9 +180,9 @@ device interaction is claimed. Those belong to the phases that implement them.
 | Worker queue | One real queue consumer and heartbeat. Domain jobs are added by the modules that produce them. |
 | Infrastructure | Terraform layout is documented; modules, `terraform validate` and apply are deferred to 18C (ADR-062). No AWS account exists. |
 | Support pages | Allocated under `apps/support-web/` as static compliance pages, explicitly not a consumer web app. |
-| iOS project | Hand-authored `.xcodeproj` is canonical; XcodeGen is not required. It is present but not yet committed (KI-21). |
+| iOS project | Hand-authored `.xcodeproj` is canonical; XcodeGen is not required. It is committed and builds in CI. |
 | CI | GitHub Actions on free Linux/Android capacity; iOS on a self-hosted Mac or local Xcode. No paid macOS runner, no AWS deployment. |
-| Package manager | pnpm 10.15.0 with a lockfile present in the working tree (not yet committed, KI-21). Corepack fallback keeps the root scripts working where `pnpm` is not on `PATH`. |
+| Package manager | pnpm 10.15.0 with a committed lockfile. Corepack fallback keeps the root scripts working where `pnpm` is not on `PATH`. |
 
 ---
 

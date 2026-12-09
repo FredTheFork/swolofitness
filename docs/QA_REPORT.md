@@ -178,7 +178,8 @@ automated tests is **not** a security clearance; qualified review remains a rele
 | Android debug build | `:app:assembleDebug` passes; no emulator/device installed or launched it |
 | Android release bundle | `:app:bundleRelease` **passes**; 21 MB AAB at `apps/android/app/build/outputs/bundle/release/app-release.aab`; `jarsigner` confirms it is **unsigned** without the owner's upload key |
 | Android emulator/device, camera matrix | Not run |
-| iOS compile, runtime and XCTest | **Not run** — no Xcode/Swift toolchain |
+| iOS compile, package and simulator launch | **Pass in hosted CI** — run 48305517948 |
+| iOS XCTest and feature runtime flows | **Not run** |
 | Cross-platform account consistency | Not exercised on two clients |
 | Push delivery | Not exercised — no APNs/FCM credentials |
 | Store purchases and entitlement sync | Not exercised — no store credentials/products |
@@ -200,7 +201,7 @@ automated tests is **not** a security clearance; qualified review remains a rele
 
 ## 10. Release blockers
 
-1. **iOS has never been compiled.** The app cannot be submitted until it builds and passes tests on macOS/Xcode.
+1. **iOS is compiled only for the simulator.** The app cannot be submitted until it is archived with signing and passes XCTest and device flows on macOS/Xcode.
 2. **Android runtime verification is incomplete.** The debug APK and unsigned release AAB build successfully, but neither has been installed, signed for Play or exercised on a device/emulator.
 3. **Push is unverified.** APNs/FCM credentials and real-device delivery are absent.
 4. **Real payments are unverified.** Store and Stripe sandbox flows are not configured.

@@ -16,7 +16,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: ios-${{ github.ref }}
@@ -68,13 +68,13 @@ jobs:
       - name: Package simulator app
         run: |
           ditto -c -k --sequesterRsrc --keepParent \
-            "$APP_PATH" "$RUNNER_TEMP/SwoloApp-simulator.zip"
-          ls -lh "$RUNNER_TEMP/SwoloApp-simulator.zip"
+            "$APP_PATH" "$RUNNER_TEMP/SwoloApp-ios-simulator.zip"
+          ls -lh "$RUNNER_TEMP/SwoloApp-ios-simulator.zip"
       - name: Upload simulator build
         uses: actions/upload-artifact@v4
         with:
           name: SwoloApp-ios-simulator
-          path: ${{ runner.temp }}/SwoloApp-simulator.zip
+          path: ${{ runner.temp }}/SwoloApp-ios-simulator.zip
           retention-days: 14
           if-no-files-found: error
       - name: Launch in simulator
@@ -121,3 +121,18 @@ jobs:
           path: ${{ runner.temp }}/xcodebuild.log
           retention-days: 14
           if-no-files-found: warn
+      - name: Publish downloadable simulator build
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG=ios-simulator-latest
+          gh release view "$TAG" >/dev/null 2>&1 || \
+            gh release create "$TAG" \
+              --title "SWOLO iOS Simulator (latest)" \
+              --notes "Unzip, then drag SwoloApp.app onto a booted iOS Simulator or upload the zip to Appetize. This is an unsigned simulator build; it is not a device or TestFlight build."
+          gh release upload "$TAG" \
+            "$RUNNER_TEMP/SwoloApp-ios-simulator.zip" \
+            "$RUNNER_TEMP/SwoloApp-launch.png" \
+            --clobber
+          gh release view "$TAG" --json url --jq .url >> "$GITHUB_STEP_SUMMARY"

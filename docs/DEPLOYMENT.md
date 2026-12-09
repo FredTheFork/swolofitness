@@ -85,12 +85,11 @@ unverified is the Compose orchestration itself and this workflow's own execution
 **`android.yml`:** JDK 17 and API 36; debug, closed-test and unsigned release
 builds; six unit tests; lint; module-boundary check.
 
-**`ios.yml`:** opt-in (`workflow_dispatch`) self-hosted macOS runner with Xcode 26
-(no hosted macOS minutes or paid runner); workspace listing, a generic simulator
-build and the app scheme's tests with code signing disabled. If no self-hosted
-runner is registered, run the same commands locally and record the result as not
-run. The first run may expose project-file or scheme defects that Linux parsing
-cannot.
+**`ios.yml`:** free GitHub-hosted `macos-26-intel` runner with Xcode 26; a generic
+simulator build with code signing disabled, `.app` packaging and artifact upload,
+then a Simulator install, launch and screenshot. It runs on iOS changes and manual
+dispatch. The XCTest targets are not part of this workflow. Run 48305517948 passed
+on 2026-12-09.
 
 **`security.yml`:** Gitleaks secret scan plus `pnpm audit --prod --audit-level high`.
 The Gitleaks action needs its own licence for organisations; if absent, that job is

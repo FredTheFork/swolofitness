@@ -303,10 +303,10 @@ It is **not** complete.
 | Full stack health, worker heartbeat success, admin live checks | **Pass (native, 2026-12-07)** — health 200, `system.probe` consumed, heartbeat TTL 30 s; the Compose wrapper itself is unrun |
 | Readiness after Redis stops and restarts | **Pass (native, 2026-12-07)** — 503 while down, 200 again after restart; the reconnect defect this exposed is fixed |
 | Build the Android debug, closed-test and release variants | **Pass** — plus six unit tests, lint and boundary check |
-| Build the iOS simulator app and run its tests | **Not run** — no Xcode; Foundation-only packages were tested on Linux |
+| Build the iOS simulator app and launch it | **Pass in hosted CI** — run 48305517948; XCTest targets not run |
 | Redis job enqueue/retry/dead-letter | **Partial** — a real BullMQ probe was consumed and an unknown job rejected; retry/dead-letter arrive with domain queues |
 | Tunnel exposure matrix | **Not run** — script syntax only; no tunnel started |
-| GitHub Actions execution | **Not run** — workflow definitions parse |
+| GitHub Actions execution | **Pass** — Security, Android, Backend and iOS workflows executed; latest iOS run built and launched the app |
 
 Feature-level checks that this document lists — image processing, email
 registration, login/session refresh, fake-payment scenarios and push delivery —
