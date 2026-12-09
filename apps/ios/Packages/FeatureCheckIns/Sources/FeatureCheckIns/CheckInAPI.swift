@@ -220,15 +220,15 @@ public struct CheckInAPI: Sendable {
 }
 
 private extension ISO8601DateFormatter {
-    static let fractional: ISO8601DateFormatter = {
+    static var fractional: ISO8601DateFormatter {
         let formatter = ISO8601DateFormatter()
         formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
         return formatter
-    }()
+    }
 
-    static let standard: ISO8601DateFormatter = {
+    static var standard: ISO8601DateFormatter {
         let formatter = ISO8601DateFormatter()
         formatter.formatOptions = [.withInternetDateTime]
         return formatter
-    }()
+    }
 }
