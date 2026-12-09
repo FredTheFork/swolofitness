@@ -53,7 +53,9 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Start the zero-cost stack
-        run: ./scripts/dev-up
+        run: |
+          set -o pipefail
+          ./scripts/dev-up 2>&1 | tee "$RUNNER_TEMP/dev-up.log"
       - name: Prove health and listener separation
         run: ./scripts/dev-health
       - name: Run real database integration tests
@@ -65,6 +67,12 @@ jobs:
       - name: Report stack failure
         if: failure()
         run: |
+          if [ -f "$RUNNER_TEMP/dev-up.log" ]; then
+            tail -25 "$RUNNER_TEMP/dev-up.log" | while IFS= read -r line; do
+              line="${line//'%'/'%25'}"
+              echo "::error title=dev-up::$line"
+            done
+          fi
           docker compose --env-file .env.local ps -a || true
           for f in .local/logs/*.log; do
             [ -f "$f" ] || continue
