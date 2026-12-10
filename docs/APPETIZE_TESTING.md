@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Status | Implemented in `.github/workflows/appetize.yml`. Hosted run [48336638586](https://github.com/FredTheFork/swolofitness/actions/runs/48336638586) built and published both files; no Appetize session or API upload has been run yet. Hosted run 48366195789 stopped at the origin check although the owner passed a working realtime origin, so the inputs are now normalized by `scripts/appetize-origins.sh` and checked by `pnpm check:appetize`; hosted run [48368469227](https://github.com/FredTheFork/swolofitness/actions/runs/48368469227) passed all four jobs after that change with the empty local-only pair, and a run with a real pair is not yet observed. A GitHub Codespace can provide the public origins instead of the tunnel; see [`CODESPACE_BACKEND.md`](CODESPACE_BACKEND.md) |
-| Last reviewed | 2026-12-09 |
+| Last reviewed | 2026-12-10 |
 | Authority | How to build, upload and run SWOLO in Appetize, and what Appetize can and cannot prove |
 | Companions | [`TESTING.md`](TESTING.md), [`LOCAL_DEV_INFRASTRUCTURE.md`](LOCAL_DEV_INFRASTRUCTURE.md), [`DEPLOYMENT.md`](DEPLOYMENT.md) |
 
@@ -280,6 +280,8 @@ real data from the local backend. Record any device-only gap as unverified in
 | App says "The request failed: validation failed" | A field was refused. Builds before 2026-12-09 sent the locale as `en_US`, which the API refuses | Rebuild with the current client. The message now names the field, for example `locale must be a BCP-47 language tag` |
 | App says "The request failed (HTTP 201)" after **Create account** | An old build accepted only `200`, but registration answers `201 Created`. The account was created | Rebuild. Then sign in with that email and password; do not register the same address again. The API will answer `409 email_taken` |
 | Registration says "An account already uses this email address" after an `HTTP 201` error | The `201` attempt created the account before the old client showed the error | Sign in with that password, or use **Forgot password**; verify the email to unlock the app |
+| App says "The session could not be saved securely on this device" | The password was correct, but the Keychain refused the write. Builds before 2026-12-10 had no fallback, and the Appetize job built an unsigned binary. An unsigned Simulator app has no `application-identifier` entitlement, so every Keychain call answers `errSecMissingEntitlement (-34018)` | Rebuild with the current client. It keeps the session in a protected file when the Keychain refuses, and the message names the failing layer if both fail |
+| Sign-in works, but a new Appetize session shows the sign-in screen | The build is unsigned, so the session is in the protected file and the Keychain is empty. Appetize also starts a fresh simulator | Expected. Read the build log for "carries application-identifier"; a signed build uses the Keychain |
 
 ## 10. Security rules
 
@@ -290,5 +292,9 @@ real data from the local backend. Record any device-only gap as unverified in
 - Stop the tunnel when the test ends: `./scripts/dev-tunnel stop`.
 - Do not commit a tunnel URL. The workflow build is temporary; rebuild it when
   the tunnel changes.
-- The iOS build is unsigned and the Android build is a debug APK. Neither is a
-  release artifact.
+- The iOS build is a Debug Simulator app, ad hoc signed when the runner permits
+  it. The Android build is a debug APK. Neither is a release artifact.
+- The iOS app stores the session in the Keychain. When the Keychain refuses the
+  write, as in an unsigned Simulator build, it uses a protected file in
+  Application Support instead and moves the session back to the Keychain on a
+  later successful read. See `apps/ios/Packages/SwoloSession/Sources/SwoloSession/SessionStore.swift`.

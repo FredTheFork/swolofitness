@@ -4,7 +4,8 @@ public enum SessionError: Error, Sendable, Equatable {
     case unauthenticated
     case invalidToken
     case api(SessionHTTPError)
-    case storage
+    /// `detail` names the failing storage layer, for example `keychain -34018`.
+    case storage(detail: String?)
 }
 
 public enum DeepLinkOutcome: Equatable, Sendable {
@@ -18,7 +19,10 @@ extension SessionError: LocalizedError {
         case .unauthenticated: return "Your session has ended. Sign in again."
         case .invalidToken: return "The server returned an invalid access token."
         case .api(let error): return error.localizedDescription
-        case .storage: return "The session could not be saved securely on this device."
+        case .storage(let detail):
+            let base = "The session could not be saved securely on this device."
+            guard let detail, !detail.isEmpty else { return base }
+            return "\(base) (\(detail))"
         }
     }
 }
@@ -135,7 +139,7 @@ public actor SessionManager {
             if var current = credentials, result.verified {
                 current.emailVerified = true
                 credentials = current
-                try store.save(encoder.encode(current))
+                try persist(current)
             }
             return result
         } catch let error as SessionHTTPError {
@@ -208,11 +212,7 @@ public actor SessionManager {
             emailVerified: tokens.emailVerified,
             accessExpiresAt: now().addingTimeInterval(TimeInterval(tokens.expiresIn))
         )
-        do {
-            try store.save(encoder.encode(next))
-        } catch {
-            throw SessionError.storage
-        }
+        try persist(next)
         credentials = next
         setState(.authenticated(userID: userID))
     }
@@ -251,7 +251,7 @@ public actor SessionManager {
         do {
             let refreshed = try await task.value
             refreshTask = nil
-            try store.save(encoder.encode(refreshed))
+            try persist(refreshed)
             credentials = refreshed
             setState(.authenticated(userID: refreshed.userID))
             return refreshed
@@ -269,6 +269,24 @@ public actor SessionManager {
             }
             throw error
         }
+    }
+
+    private func persist(_ next: SessionCredentials) throws {
+        do {
+            try store.save(encoder.encode(next))
+        } catch {
+            throw storageError(for: error)
+        }
+    }
+
+    private func storageError(for error: Error) -> SessionError {
+        if let keychain = error as? KeychainSessionError {
+            return .storage(detail: "keychain \(keychain.status)")
+        }
+        if let failure = error as? SessionStorageFailure {
+            return .storage(detail: failure.diagnostic)
+        }
+        return .storage(detail: nil)
     }
 
     private func clearLocalSession() {

@@ -166,7 +166,7 @@ workspace, including `.env.local`, is kept. After a rebuild, run
 - Set the two ports back to private when the test ends.
 - `.env.local` is generated at mode 600 and is gitignored. It never holds a real
   provider credential.
-- The Appetize build is unsigned or debug-only. It is not a release artifact.
+- The Appetize build is a Debug Simulator app, ad hoc signed when the runner permits it, and a debug APK. Neither is a release artifact.
 
 ## 9. Limits and cost
 

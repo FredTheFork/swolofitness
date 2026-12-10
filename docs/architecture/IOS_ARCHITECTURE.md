@@ -372,9 +372,10 @@ struct Endpoint<Response: Decodable & Sendable>: Sendable {
 | Apple user identifier | Generic password | `AfterFirstUnlockThisDeviceOnly` | Only if needed for revocation on deletion |
 
 - Access group is the app's own; no shared group, no iCloud keychain.
-- Writes use `SecItemUpdate`/`SecItemAdd` with a serial queue to avoid duplicate-item races.
-- A Keychain read failure is treated as "signed out", not as a crash. `errSecInteractionNotAllowed` is retried after first unlock.
-- Tokens never appear in `UserDefaults`, files, logs, crash reports, analytics events or screenshots. The app sets a privacy overlay when backgrounded.
+- Writes use `SecItemUpdate` and fall back to `SecItemAdd` when no item exists, so a duplicate-item race cannot fail the write.
+- A Keychain read failure is treated as "signed out", not as a crash. `errSecInteractionNotAllowed` and `errSecNotAvailable` are retried with the weaker accessibility classes.
+- A Keychain **write** can be impossible: an unsigned Simulator build has no `application-identifier` entitlement, so `SecItemAdd` answers `errSecMissingEntitlement (-34018)`. `ResilientSessionStore` then writes the same payload to a file in Application Support with `completeFileProtectionUntilFirstUserAuthentication`, excluded from backups. The Keychain is always tried first; a later successful read moves the file copy back into the Keychain and deletes the file. The failure is named in the message (`keychain -34018`) so it is never silent.
+- Tokens never appear in `UserDefaults`, logs, crash reports, analytics events or screenshots. The fallback file is the only file copy, it is protected and backup-excluded, and it is deleted on logout. The app sets a privacy overlay when backgrounded.
 
 ---
 

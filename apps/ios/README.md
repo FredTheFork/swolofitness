@@ -53,8 +53,15 @@ xcodebuild -version
 xcodebuild -workspace Swolo.xcworkspace \
   -scheme SwoloApp -configuration Debug \
   -destination 'platform=iOS Simulator,name=iPhone 17' \
-  CODE_SIGNING_ALLOWED=NO build
+  build
 ```
+
+Do not add `CODE_SIGNING_ALLOWED=NO`. An unsigned Simulator binary has no
+`application-identifier` entitlement, so every Keychain call fails with
+`errSecMissingEntitlement (-34018)`. The app then keeps the session in a
+protected file and reports the failure; it still signs in, but the Keychain
+path is not tested. Ad hoc signing (`CODE_SIGN_IDENTITY=-`) needs no Apple team
+and is enough for the Simulator.
 
 The simulator name depends on the installed runtime. List destinations with:
 

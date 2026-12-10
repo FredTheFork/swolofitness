@@ -40,7 +40,10 @@ final class SessionModel: ObservableObject {
                 baseURL: configuration.apiBaseURL,
                 clientVersion: version
             ),
-            store: KeychainSessionStore()
+            store: ResilientSessionStore(
+                primary: KeychainSessionStore(),
+                fallback: FileSessionStore()
+            )
         )
         self.device = device
         self.manager = manager

@@ -31,6 +31,14 @@ private final class MemoryStore: SessionStore, @unchecked Sendable {
     }
 }
 
+/// A store that always refuses the write, like an unsigned Simulator build
+/// whose Keychain answers `errSecMissingEntitlement`.
+private final class RejectingStore: SessionStore, @unchecked Sendable {
+    func load() throws -> Data? { nil }
+    func save(_ data: Data) throws { throw KeychainSessionError.unexpectedStatus(-34018) }
+    func clear() throws {}
+}
+
 private final class FakeAPI: SessionAPI, @unchecked Sendable {
     private let lock = NSLock()
     private(set) var refreshCalls = 0
@@ -213,6 +221,30 @@ final class SessionManagerTests: XCTestCase {
         XCTAssertNotNil(store.stored)
         let object = try JSONSerialization.jsonObject(with: store.stored!) as? [String: Any]
         XCTAssertEqual(object?["emailVerified"] as? Bool, true)
+    }
+
+    func testAStorageFailureIsReportedWithTheKeychainStatus() async {
+        let manager = SessionManager(api: FakeAPI(), store: RejectingStore())
+
+        do {
+            try await manager.login(
+                email: "member@example.com",
+                password: "CorrectHorseBattery1",
+                device: device
+            )
+            XCTFail("Expected a storage error")
+        } catch {
+            XCTAssertEqual(
+                error as? SessionError,
+                SessionError.storage(detail: "keychain -34018")
+            )
+            XCTAssertTrue(
+                error.localizedDescription.contains("keychain -34018"),
+                error.localizedDescription
+            )
+        }
+        let state = await manager.currentState
+        XCTAssertEqual(state, .launching)
     }
 
     func testDeepLinksParseVerificationAndReset() {

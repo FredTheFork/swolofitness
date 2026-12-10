@@ -23,6 +23,28 @@ This is the "what actually happened" record — intent, decisions, surprises, lo
 
 ## 1. Entries
 
+### 2026-12-10 — iOS sign-in could not save the session
+
+**Intended**: make iOS sign-in work in Appetize and make the signed-in flow testable end to end.
+
+**Found**: the password was correct and the API returned the tokens. `SessionManager.complete` then wrote them to the Keychain and the write failed, so the app threw away a valid session and showed `The session could not be saved securely on this device.` The Appetize job builds with `CODE_SIGNING_ALLOWED=NO`. An unsigned Simulator binary carries no `application-identifier` entitlement, and every Keychain call then answers `errSecMissingEntitlement (-34018)`. The app had no second store, so no account could enter the app. `IOS_ARCHITECTURE.md` §10 already promised an `errSecInteractionNotAllowed` retry that the code did not implement.
+
+**Done**:
+- `KeychainSessionStore.save` updates an existing item and adds a missing one, and retries the weaker accessibility classes on `errSecInteractionNotAllowed` and `errSecNotAvailable`.
+- `FileSessionStore` keeps the session in Application Support with `completeFileProtectionUntilFirstUserAuthentication`, excluded from backups.
+- `ResilientSessionStore` writes the Keychain first and falls back to that file only when the Keychain refuses. A later successful read moves the session back into the Keychain and deletes the file. Logout clears both.
+- `SessionError.storage` carries the failing layer, so the message reads `... (keychain -34018)` and a screenshot names the cause.
+- `SessionModel` composes the resilient store. The Appetize workflow signs the Simulator app ad hoc (no Apple team), rebuilds unsigned if that fails, and reports whether the binary carries `application-identifier`.
+- New `SessionStoreTests` cover the fallback, the file-to-Keychain move, the clear path, the file round trip and the diagnostic message. `SessionManagerTests` adds the `.storage` mapping case.
+
+**Decisions**: the Keychain stays the primary store. A protected, backup-excluded file is a second line of defence for builds where the Keychain cannot work, not a replacement; it is deleted as soon as a Keychain write succeeds. The storage error names its layer because a silent product message hid the real cause for a whole session.
+
+**Surprises**: the defect was in the build configuration, not the API or the session logic. The same source works when the binary is signed. The hosted workflow had been producing an app that could never keep a session.
+
+**Left undone**: no Keychain write has been observed yet. Read the Appetize build log for "carries application-identifier", then sign in, restart the app and check that it stays signed in. KI-50 tracks it.
+
+**Verification**: `node scripts/check-docs.mjs`, `node scripts/check-architecture.mjs`, `node scripts/check-contracts.mjs` and `node scripts/check-appetize-origins.mjs` pass locally, and the workflow YAML parses. No Swift or Xcode toolchain exists in this workspace, so the new tests are compiled and run only by the hosted `ios` workflow; its result is recorded in `PHASE_PROGRESS.md` when it finishes. No Keychain write, Appetize session or device run is observed.
+
 ### 2026-12-09 — iOS treated 201 Created as a failed registration
 
 **Intended**: fix `The request failed (HTTP 201)` on a correctly filled iOS registration form in Appetize, then check the rest of the client code for the same class of defect.

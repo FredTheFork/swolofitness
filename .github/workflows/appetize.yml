@@ -99,16 +99,37 @@ jobs:
             settings+=("REALTIME_URL=${REALTIME_ORIGIN}")
           fi
 
-          xcodebuild \
-            -workspace apps/ios/Swolo.xcworkspace \
-            -scheme SwoloApp \
-            -configuration Debug \
-            -sdk iphonesimulator \
-            -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
-            ${settings[@]+"${settings[@]}"} \
-            CODE_SIGNING_ALLOWED=NO \
-            build 2>&1 | tee "$RUNNER_TEMP/xcodebuild.log"
+          build_app() {
+            xcodebuild \
+              -workspace apps/ios/Swolo.xcworkspace \
+              -scheme SwoloApp \
+              -configuration Debug \
+              -sdk iphonesimulator \
+              -destination 'generic/platform=iOS Simulator' \
+              -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+              ${settings[@]+"${settings[@]}"} \
+              "$@" \
+              build
+          }
+
+          # A Simulator app needs a code signature to use the Keychain. An unsigned
+          # binary carries no application-identifier entitlement, and every Keychain
+          # call then answers errSecMissingEntitlement (-34018). Ad hoc signing needs
+          # no Apple team. If it fails, build unsigned: the app then keeps the
+          # session in its protected file store instead of refusing the sign-in.
+          echo "Signed=1" >> "$GITHUB_ENV"
+          if ! build_app \
+            CODE_SIGN_IDENTITY=- \
+            CODE_SIGN_STYLE=Manual \
+            DEVELOPMENT_TEAM= \
+            PROVISIONING_PROFILE_SPECIFIER= \
+            CODE_SIGNING_REQUIRED=NO \
+            2>&1 | tee "$RUNNER_TEMP/xcodebuild.log"; then
+            echo "::warning title=Keychain::The ad hoc signed Simulator build failed, so this build is unsigned. Sign-in still works: the app falls back to its protected file session store."
+            echo "Signed=0" >> "$GITHUB_ENV"
+            rm -rf "$RUNNER_TEMP/DerivedData"
+            build_app CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$RUNNER_TEMP/xcodebuild.log"
+          fi
 
           APP_PATH=$(find "$RUNNER_TEMP/DerivedData/Build/Products/Debug-iphonesimulator" \
             -maxdepth 1 -type d -name '*.app' -print -quit)
@@ -133,6 +154,14 @@ jobs:
           echo "API: $built_api"
           echo "Realtime: $built_realtime"
           echo "MinimumOSVersion: $minimum_os"
+          codesign -dv "$APP" 2>&1 | head -5 || true
+          if [ "${Signed:-0}" = "1" ]; then
+            if strings "$APP/SwoloApp" | grep -q 'application-identifier'; then
+              echo "The Simulator binary carries application-identifier, so Keychain writes are available."
+            else
+              echo "::warning title=Keychain::The Simulator binary carries no application-identifier. The app will keep the session in its protected file store. Check the Keychain row in docs/APPETIZE_TESTING.md."
+            fi
+          fi
           if [ -n "${API_ORIGIN}" ]; then
             test "$built_api" = "${API_ORIGIN}"
             test "$built_realtime" = "${REALTIME_ORIGIN}"
@@ -294,7 +323,7 @@ jobs:
           RUN_URL="$GITHUB_SERVER_URL/$REPO/actions/runs/$GITHUB_RUN_ID"
           API_SHOWN="${API_INPUT:-http://localhost:3000 (local only; Appetize cannot reach it)}"
           REALTIME_SHOWN="${REALTIME_INPUT:-ws://localhost:3001 (local only; Appetize cannot reach it)}"
-          NOTES=$(printf 'Test builds for Appetize from commit %s, built %s.\n\nWorkflow run: %s\n\n| Platform | File |\n|---|---|\n| iOS | SwoloApp-ios-simulator.zip |\n| Android | SwoloApp-debug.apk |\n\nThe iOS file is an unsigned Simulator .app. The Android file is a debug APK. Upload one file at https://appetize.io/upload, choose a device and press Tap to play.\n\nAPI in these builds: %s\nRealtime in these builds: %s\n\nFor a build that can sign in, start the backend, run ./scripts/dev-up and ./scripts/dev-tunnel (or ./scripts/dev-codespace), then run this workflow again with the two printed origins. Guide: docs/APPETIZE_TESTING.md' \
+          NOTES=$(printf 'Test builds for Appetize from commit %s, built %s.\n\nWorkflow run: %s\n\n| Platform | File |\n|---|---|\n| iOS | SwoloApp-ios-simulator.zip |\n| Android | SwoloApp-debug.apk |\n\nThe iOS file is a Debug Simulator .app, ad hoc signed when the runner permits it. The Android file is a debug APK. Upload one file at https://appetize.io/upload, choose a device and press Tap to play.\n\nAPI in these builds: %s\nRealtime in these builds: %s\n\nFor a build that can sign in, start the backend, run ./scripts/dev-up and ./scripts/dev-tunnel (or ./scripts/dev-codespace), then run this workflow again with the two printed origins. Guide: docs/APPETIZE_TESTING.md' \
             "$GITHUB_SHA" "$(date -u +%FT%TZ)" "$RUN_URL" "$API_SHOWN" "$REALTIME_SHOWN")
           if [ -z "$API_INPUT" ]; then
             NOTES=$(printf '**LOCAL ONLY BUILD.** These files point at localhost, so Appetize cannot sign in. Run the workflow with the two origins printed by ./scripts/dev-tunnel for a usable pair.\n\n%s' "$NOTES")

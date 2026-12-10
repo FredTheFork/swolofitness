@@ -82,7 +82,7 @@ SWOLO holds identity data, private conversations, photographs, approximate locat
 | SQL injection | Parameterised `pg` queries throughout; dynamic SQL is limited to fixed column/order allow-lists. |
 | Mass assignment | DTO classes plus whitelist validation; no entity is passed directly from a request body. |
 | Audit | `audit_log` writes for privileged/account actions; token reuse and deletion outcomes are logged without secrets. |
-| Token/client storage | iOS Keychain (`AfterFirstUnlockThisDeviceOnly`); Android AES-GCM with a non-exportable Keystore key; logout clears the stored session. |
+| Token/client storage | iOS Keychain (`AfterFirstUnlockThisDeviceOnly`), with a protected, backup-excluded Application Support file only when the Keychain refuses a write (unsigned Simulator build); Android AES-GCM with a non-exportable Keystore key; logout clears the stored session and the fallback file. |
 
 **Not yet implemented:** breached-password list checks, account/IP progressive lockout beyond rate limits, staff MFA and the staff console, cookie-based CSRF controls, database row-level security, production TLS termination and secret-manager activation. These remain Phase 15/18B/18C gates and must not be claimed as working.
 
@@ -199,7 +199,7 @@ A tunnel is not a security boundary. Application authentication and rate limits 
 
 | Control | iOS | Android |
 |---|---|---|
-| Credential storage | Keychain with `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly` | Android Keystore-backed encrypted storage |
+| Credential storage | Keychain with `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`. If the Keychain refuses the write (`errSecMissingEntitlement` in an unsigned Simulator build), a file in Application Support with `completeFileProtectionUntilFirstUserAuthentication`, excluded from backups, holds the session until a Keychain write succeeds | Android Keystore-backed encrypted storage |
 | Transport | App Transport Security, no arbitrary loads | Network security config, no cleartext, no user-installed CA trust in release |
 | Certificate pinning | **Accepted with a condition** (ADR-016): pin the API and realtime hosts with a primary and backup SPKI, plus a remotely-configurable kill switch, **only if** certificate rotation has been rehearsed against the 18C pre-production hosts. Closed-test uses platform TLS without pinning. Do **not** pin if rotation cannot be rehearsed — a broken pin is worse than no pin | Same |
 | Screen capture on sensitive screens | Considered for verification documents, not for general content | `FLAG_SECURE` on verification/document screens |
