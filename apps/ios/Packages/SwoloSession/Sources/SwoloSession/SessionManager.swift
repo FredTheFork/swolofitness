@@ -138,8 +138,8 @@ public actor SessionManager {
             let result = try await api.verifyEmail(token: token)
             if var current = credentials, result.verified {
                 current.emailVerified = true
-                credentials = current
                 try persist(current)
+                credentials = current
             }
             return result
         } catch let error as SessionHTTPError {

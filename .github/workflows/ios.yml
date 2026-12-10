@@ -1,8 +1,9 @@
 name: ios
 
 # Free simulator build on a GitHub-hosted macOS runner. Public repositories use
-# standard runners without charge. The .app is an unsigned simulator build, not
-# a device or TestFlight build; no Apple Developer account is required.
+# standard runners without charge. The .app is a Debug simulator build, ad hoc
+# signed so the Keychain works, not a device or TestFlight build; no Apple
+# Developer account is required.
 on:
   push:
     branches: [main]
@@ -50,20 +51,47 @@ jobs:
       - name: Build
         run: |
           set -o pipefail
-          xcodebuild \
-            -workspace apps/ios/Swolo.xcworkspace \
-            -scheme SwoloApp \
-            -configuration Debug \
-            -sdk iphonesimulator \
-            -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
-            CODE_SIGNING_ALLOWED=NO \
-            build 2>&1 | tee "$RUNNER_TEMP/xcodebuild.log"
+          build_app() {
+            xcodebuild \
+              -workspace apps/ios/Swolo.xcworkspace \
+              -scheme SwoloApp \
+              -configuration Debug \
+              -sdk iphonesimulator \
+              -destination 'generic/platform=iOS Simulator' \
+              -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+              "$@" \
+              build
+          }
+          # A Simulator app needs a code signature to use the Keychain. An
+          # unsigned binary has no application-identifier entitlement and every
+          # Keychain call answers errSecMissingEntitlement (-34018). Ad hoc
+          # signing needs no Apple team; if it fails, build unsigned, because the
+          # app keeps the session in its protected file store instead.
+          echo "Signed=1" >> "$GITHUB_ENV"
+          if ! build_app \
+            CODE_SIGN_IDENTITY=- \
+            CODE_SIGN_STYLE=Manual \
+            DEVELOPMENT_TEAM= \
+            PROVISIONING_PROFILE_SPECIFIER= \
+            CODE_SIGNING_REQUIRED=NO \
+            2>&1 | tee "$RUNNER_TEMP/xcodebuild.log"; then
+            echo "::warning title=Keychain::The ad hoc signed Simulator build failed, so this build is unsigned. Sign-in still works through the protected file fallback."
+            echo "Signed=0" >> "$GITHUB_ENV"
+            rm -rf "$RUNNER_TEMP/DerivedData"
+            build_app CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$RUNNER_TEMP/xcodebuild.log"
+          fi
           APP_PATH=$(find "$RUNNER_TEMP/DerivedData/Build/Products/Debug-iphonesimulator" \
             -maxdepth 1 -type d -name '*.app' -print -quit)
           test -n "$APP_PATH"
           echo "APP_PATH=$APP_PATH" >> "$GITHUB_ENV"
           echo "Built $APP_PATH"
+          if [ "${Signed:-0}" = "1" ]; then
+            if strings "$APP_PATH/SwoloApp" | grep -q 'application-identifier'; then
+              echo "The Simulator binary carries application-identifier, so Keychain writes are available."
+            else
+              echo "::warning title=Keychain::The Simulator binary carries no application-identifier. The app will keep the session in its protected file store."
+            fi
+          fi
       - name: Package simulator app
         run: |
           ditto -c -k --sequesterRsrc --keepParent \
@@ -129,7 +157,7 @@ jobs:
           ZIP="$RUNNER_TEMP/artifact/SwoloApp-ios-simulator.zip"
           test -f "$ZIP"
           RUN_URL="$GITHUB_SERVER_URL/$REPO/actions/runs/$GITHUB_RUN_ID"
-          NOTES=$(printf 'Simulator build from commit %s, built %s.\n\nWorkflow run: %s\n\nUnzip, then drag SwoloApp.app onto a booted iOS Simulator or upload the zip to Appetize. This is an unsigned simulator build; it is not a device or TestFlight build. The launch check is a separate job in the same workflow.' \
+          NOTES=$(printf 'Simulator build from commit %s, built %s.\n\nWorkflow run: %s\n\nUnzip, then drag SwoloApp.app onto a booted iOS Simulator or upload the zip to Appetize. This is a Debug simulator build, ad hoc signed when the runner permits it; it is not a device or TestFlight build. The launch check is a separate job in the same workflow.' \
             "$GITHUB_SHA" "$(date -u +%FT%TZ)" "$RUN_URL")
           stage="update release notes"
           if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then

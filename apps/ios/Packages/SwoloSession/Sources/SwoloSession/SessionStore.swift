@@ -1,4 +1,5 @@
 import Foundation
+import os
 import Security
 import SwoloPlatform
 
@@ -37,8 +38,7 @@ public struct SessionStorageFailure: Error, Equatable, Sendable {
 ///
 /// A Simulator binary with no code signature has no `application-identifier`
 /// entitlement, and every Keychain call then fails with
-/// `errSecMissingEntitlement (-34018)`. `save` therefore retries the weaker
-/// accessibility classes and reports the last status, so
+/// `errSecMissingEntitlement (-34018)`. `save` reports that status so
 /// `ResilientSessionStore` can fall back instead of blocking sign-in.
 public struct KeychainSessionStore: SessionStore {
     private let service: String
@@ -65,23 +65,16 @@ public struct KeychainSessionStore: SessionStore {
     }
 
     public func save(_ data: Data) throws {
-        let accessibilityLevels: [String] = [
-            kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly as String,
-            kSecAttrAccessibleWhenUnlockedThisDeviceOnly as String,
-            kSecAttrAccessibleWhenUnlocked as String
-        ]
-        var lastStatus = errSecSuccess
-        for accessibility in accessibilityLevels {
-            let status = write(data, accessibility: accessibility)
-            if status == errSecSuccess { return }
-            lastStatus = status
-            // A locked or unavailable keychain can succeed with a weaker class.
-            // Any other status is final: retrying would not change it.
-            guard status == errSecInteractionNotAllowed || status == errSecNotAvailable else {
-                break
-            }
+        // Device-only and available after the first unlock. A locked Keychain or
+        // a missing entitlement refuses this write; the caller then uses the
+        // protected file fallback rather than weaken the device-only class.
+        let status = write(
+            data,
+            accessibility: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly as String
+        )
+        guard status == errSecSuccess else {
+            throw KeychainSessionError.unexpectedStatus(status)
         }
-        throw KeychainSessionError.unexpectedStatus(lastStatus)
     }
 
     public func clear() throws {
@@ -179,6 +172,7 @@ public struct FileSessionStore: SessionStore {
 /// Keychain refuses the write. A later successful read from the Keychain is
 /// authoritative, and a recovered Keychain absorbs and clears the file copy.
 public struct ResilientSessionStore: SessionStore {
+    private static let logger = Logger(subsystem: "com.swolo.session", category: "store")
     private let primary: any SessionStore
     private let fallback: any SessionStore
 
@@ -194,6 +188,7 @@ public struct ResilientSessionStore: SessionStore {
         guard let data = try fallback.load() else { return nil }
         if (try? primary.save(data)) != nil {
             try? fallback.clear()
+            Self.logger.notice("Session moved from the file into the Keychain")
         }
         return data
     }
@@ -202,9 +197,13 @@ public struct ResilientSessionStore: SessionStore {
         do {
             try primary.save(data)
             try? fallback.clear()
+            Self.logger.notice("Session saved in the Keychain")
         } catch {
             do {
                 try fallback.save(data)
+                Self.logger.warning(
+                    "Keychain refused the session, saved in the protected file: \(Self.reason(for: error), privacy: .public)"
+                )
             } catch let fallbackError {
                 throw SessionStorageFailure(reasons: [
                     Self.reason(for: error),
@@ -215,20 +214,11 @@ public struct ResilientSessionStore: SessionStore {
     }
 
     public func clear() throws {
-        var reasons: [String] = []
-        do {
-            try primary.clear()
-        } catch let primaryError {
-            reasons.append(Self.reason(for: primaryError))
-        }
-        do {
-            try fallback.clear()
-        } catch let fallbackError {
-            reasons.append(Self.reason(for: fallbackError))
-        }
-        if !reasons.isEmpty {
-            throw SessionStorageFailure(reasons: reasons)
-        }
+        // The Keychain refusal is not worth failing a logout: the file is
+        // cleared either way. A file failure is reported, because the tokens
+        // would remain on disk.
+        try? primary.clear()
+        try fallback.clear()
     }
 
     private static func reason(for error: Error) -> String {
