@@ -49,7 +49,10 @@ describeIntegration('Phase 3 schema, constraints and PostGIS', () => {
         WHERE table_schema = 'public' AND table_type = 'BASE TABLE'
           AND table_name NOT IN ('schema_migrations', 'spatial_ref_sys')`,
     );
-    expect(result.rows[0]?.count).toBe(150);
+    // 150 application tables plus staff_recovery_code (0027), store_notification
+    // and order_receipt (0028), member_invite and member_invite_acceptance (0029).
+    // Update this count only with a migration that adds or drops a table.
+    expect(result.rows[0]?.count).toBe(156);
   });
 
   it('has PostGIS installed, a geography column and a spatial index', async () => {

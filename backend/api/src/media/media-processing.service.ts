@@ -1,6 +1,8 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { Database, LocalStore, transcodeVideo, uuidv7 } from '@swolo/platform';
 import sharp from 'sharp';
+import { ModerationService } from '../common/moderation/moderation.service.js';
+import type { MediaScreeningVerdict } from '../common/moderation/moderation-provider.js';
 
 interface AssetRow {
   id: string;
@@ -26,6 +28,7 @@ export class MediaProcessingService {
   constructor(
     @Inject(Database) private readonly database: Database,
     @Inject(LocalStore) private readonly store: LocalStore,
+    @Inject(ModerationService) private readonly moderation: ModerationService,
   ) {}
 
   /**
@@ -53,10 +56,51 @@ export class MediaProcessingService {
         "UPDATE media_asset SET status = 'processing', updated_at = now() WHERE id = $1",
         [mediaId],
       );
+
+      // Screen the original before publishing or spending time on variants.
+      // A rejection is final for this upload; an inconclusive verdict keeps the
+      // asset pending, which no post, message or profile may publish.
+      const verdict = await this.moderation.evaluateMedia({
+        mediaId,
+        purpose: asset.purpose,
+        contentType: asset.content_type,
+        bytes: original,
+      });
+      if (verdict.decision === 'reject') {
+        await this.database.query(
+          `UPDATE media_asset
+              SET status = 'rejected', moderation_state = 'rejected', rejection_code = $2,
+                  updated_at = now()
+            WHERE id = $1`,
+          [mediaId, verdict.reason?.slice(0, 120) ?? 'screening_rejected'],
+        );
+        await this.database.query(
+          `UPDATE media_processing_job SET state = 'failed', last_error = $2, updated_at = now()
+            WHERE id = $1`,
+          [jobId, 'screening_rejected'],
+        );
+        return;
+      }
+      if (verdict.decision === 'review') {
+        await this.database.query(
+          `UPDATE media_asset
+              SET status = 'ready', moderation_state = 'pending', rejection_code = 'pending_review',
+                  updated_at = now()
+            WHERE id = $1`,
+          [mediaId],
+        );
+        await this.database.query(
+          `UPDATE media_processing_job SET state = 'failed', last_error = $2, updated_at = now()
+            WHERE id = $1`,
+          [jobId, 'pending_human_review'],
+        );
+        return;
+      }
+
       if (asset.content_type.startsWith('image/')) {
-        await this.image(mediaId, asset, original);
+        await this.image(mediaId, asset, original, verdict);
       } else if (asset.content_type.startsWith('video/')) {
-        await this.video(mediaId, asset, original);
+        await this.video(mediaId, asset, original, verdict);
       } else {
         throw new Error('Unsupported media type');
       }
@@ -80,7 +124,12 @@ export class MediaProcessingService {
     }
   }
 
-  private async image(mediaId: string, asset: AssetRow, original: Buffer): Promise<void> {
+  private async image(
+    mediaId: string,
+    asset: AssetRow,
+    original: Buffer,
+    verdict: MediaScreeningVerdict,
+  ): Promise<void> {
     const pipeline = sharp(original, { failOn: 'error', limitInputPixels: 80_000_000 }).rotate();
     const metadata = await pipeline.metadata();
     if (!metadata.width || !metadata.height) throw new Error('Image has no decodable dimensions');
@@ -112,10 +161,15 @@ export class MediaProcessingService {
         byteSize: output.data.byteLength,
       });
     }
-    await this.persist(mediaId, asset, metadata.width, metadata.height, null, specs);
+    await this.persist(mediaId, asset, metadata.width, metadata.height, null, specs, verdict);
   }
 
-  private async video(mediaId: string, asset: AssetRow, original: Buffer): Promise<void> {
+  private async video(
+    mediaId: string,
+    asset: AssetRow,
+    original: Buffer,
+    verdict: MediaScreeningVerdict,
+  ): Promise<void> {
     const transcoded = await transcodeVideo(original);
     const playbackKey = `${mediaId}-playback.mp4`;
     const posterKey = `${mediaId}-poster.jpg`;
@@ -148,6 +202,7 @@ export class MediaProcessingService {
           byteSize: transcoded.poster.byteLength,
         },
       ],
+      verdict,
     );
   }
 
@@ -158,6 +213,7 @@ export class MediaProcessingService {
     height: number | null,
     durationMs: number | null,
     specs: readonly VariantSpec[],
+    verdict: MediaScreeningVerdict,
   ): Promise<void> {
     await this.database.transaction(async (client) => {
       for (const spec of specs) {
@@ -175,9 +231,16 @@ export class MediaProcessingService {
       await client.query(
         `UPDATE media_asset
             SET status = 'ready', width = $2, height = $3, duration_ms = $4,
-                moderation_state = 'approved', updated_at = now()
+                moderation_state = $5, rejection_code = $6, updated_at = now()
           WHERE id = $1`,
-        [mediaId, width, height, durationMs],
+        [
+          mediaId,
+          width,
+          height,
+          durationMs,
+          verdict.decision === 'approve' ? 'approved' : 'pending',
+          verdict.reason?.slice(0, 120) ?? null,
+        ],
       );
       await client.query(
         `INSERT INTO media_processing_job (id, media_id, kind, state)

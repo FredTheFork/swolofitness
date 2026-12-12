@@ -61,3 +61,6 @@ Thumbs.db
 
 # Local Redis snapshot
 dump.rdb
+
+# Local build output (the screenshot gallery the repo keeps is docs/preview)
+/build/

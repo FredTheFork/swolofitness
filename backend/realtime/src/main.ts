@@ -1,7 +1,8 @@
-import { loadConfig } from '@swolo/platform';
+import { loadAwsSecretsIntoEnv, loadConfig } from '@swolo/platform';
 import { createRealtimeServer } from './server.js';
 
 async function main(): Promise<void> {
+  await loadAwsSecretsIntoEnv();
   const config = loadConfig();
   const server = createRealtimeServer({ config });
 

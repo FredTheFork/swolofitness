@@ -1,19 +1,20 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
   Database,
-  LocalStore,
   ageBand,
   uuidv7,
   type AppConfig,
 } from '@swolo/platform';
 import { AuditService } from '../common/audit/audit.service.js';
-import { Errors } from '../common/app-error.js';
+import { AppError, Errors } from '../common/app-error.js';
 import { APP_CONFIG } from '../tokens.js';
 import { AuthService, type ConsentRow } from '../auth/auth.service.js';
 import { MediaService } from '../media/media.service.js';
 import { DeletionService } from './deletion.service.js';
 import { ExportService } from './export.service.js';
-import type { DeleteAccountDto, UpdateMeDto } from '../auth/dto.js';
+import type { UpdateMeDto } from '../auth/dto.js';
+import type { AccountDeletionDto } from './account-deletion.dto.js';
+import { chooseDeletionAuthorization } from './deletion-authorization.js';
 
 interface MeRow {
   id: string;
@@ -60,7 +61,6 @@ export class AccountService {
   constructor(
     @Inject(APP_CONFIG) private readonly config: AppConfig,
     @Inject(Database) private readonly database: Database,
-    @Inject(LocalStore) private readonly store: LocalStore,
     @Inject(AuthService) private readonly auth: AuthService,
     @Inject(AuditService) private readonly audit: AuditService,
     @Inject(DeletionService) private readonly deletion: DeletionService,
@@ -219,17 +219,41 @@ export class AccountService {
     });
   }
 
-  async deleteAccount(userId: string, dto: DeleteAccountDto): Promise<{ scheduled_for: string }> {
-    await this.auth.reauthenticate(userId, dto.password_or_provider_token);
+  async deleteAccount(userId: string, dto: AccountDeletionDto): Promise<{ scheduled_for: string }> {
+    const identity = await this.database.query<{
+      email: string;
+      username: string;
+      password_hash: string | null;
+    }>(
+      `SELECT u.email::text AS email, p.username, u.password_hash
+         FROM app_user u JOIN profile p ON p.user_id = u.id
+        WHERE u.id = $1`,
+      [userId],
+    );
+    const account = identity.rows[0];
+    if (!account) throw Errors.unauthenticated();
+    const method = chooseDeletionAuthorization({
+      hasPassword: account.password_hash !== null,
+      username: account.username,
+      ...(dto.password_or_provider_token
+        ? { providedToken: dto.password_or_provider_token }
+        : {}),
+      ...(dto.confirm_username ? { confirmUsername: dto.confirm_username } : {}),
+    });
+    if (method === 'provider_token' && dto.password_or_provider_token) {
+      await this.auth.reauthenticate(userId, dto.password_or_provider_token);
+    } else if (method === 'required') {
+      throw new AppError(
+        401,
+        'reauthentication_required',
+        'Confirm your username or provide a fresh sign-in token to delete the account',
+      );
+    }
     const requestId = uuidv7();
     const scheduledFor = dto.immediate
       ? new Date()
       : new Date(Date.now() + this.config.deletionGraceDays * 86_400_000);
-    const email = await this.database.query<{ email: string }>(
-      'SELECT email::text AS email FROM app_user WHERE id = $1',
-      [userId],
-    );
-    const requesterEmail = email.rows[0]?.email;
+    const requesterEmail = account.email;
     if (!requesterEmail) throw Errors.unauthenticated();
 
     await this.database.transaction(async (client) => {
@@ -311,9 +335,7 @@ export class AccountService {
     }
     const downloadUrl =
       state === 'ready'
-        ? `${this.config.appOrigin}/_local/exports/${encodeURIComponent(
-            this.store.sign('exports', exportId, 900),
-          )}`
+        ? this.exports.downloadUrl(exportId, this.config.appOrigin)
         : null;
     return {
       state,

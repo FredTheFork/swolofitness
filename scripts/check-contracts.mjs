@@ -45,8 +45,8 @@ const schemaCount = Object.keys(openapi.components?.schemas ?? {}).length;
 
 // The contract is the implemented Phase 1-18 surface. Planned future endpoints
 // are tracked in the roadmap rather than kept as empty contract placeholders.
-assert(pathCount === 163, `expected 163 paths, found ${pathCount}`);
-assert(operations.length === 207, `expected 207 operations, found ${operations.length}`);
+assert(pathCount === 293, `expected 293 paths, found ${pathCount}`);
+assert(operations.length === 361, `expected 361 operations, found ${operations.length}`);
 assert(schemaCount === 103, `expected 103 schemas, found ${schemaCount}`);
 assert(!('servers' in openapi), 'the contract must not embed servers');
 assert(
@@ -109,3 +109,7 @@ if (!process.exitCode) {
     `contracts valid: ${pathCount} paths, ${operations.length} operations, ${schemaCount} schemas, WebSocket protocol v1`,
   );
 }
+
+// A valid document is not a complete one. Every controller route must have an
+// operation, so run the route parity gate as part of the same check.
+await import('./check-contract-parity.mjs');

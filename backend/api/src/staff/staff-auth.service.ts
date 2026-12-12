@@ -14,6 +14,7 @@ import { AuditService } from '../common/audit/audit.service.js';
 import { APP_CONFIG } from '../tokens.js';
 import { dummyPasswordHash, verifyPassword } from '../auth/password.js';
 import type { StaffLoginDto } from './dto.js';
+import { StaffMfaService } from './mfa.service.js';
 import type { StaffPrincipal, StaffRole } from './principal.js';
 
 const STAFF_SESSION_SECONDS = 30 * 60;
@@ -32,6 +33,7 @@ export interface StaffSession {
   readonly access_token: string;
   readonly token_type: 'Bearer';
   readonly expires_in: number;
+  readonly session_id: string;
   readonly staff: {
     readonly id: string;
     readonly display_name: string;
@@ -46,39 +48,68 @@ export class StaffAuthService {
     @Inject(APP_CONFIG) private readonly config: AppConfig,
     @Inject(Database) private readonly database: Database,
     @Inject(AuditService) private readonly audit: AuditService,
+    @Inject(StaffMfaService) private readonly mfa: StaffMfaService,
   ) {}
 
-  async login(dto: StaffLoginDto, request: Request): Promise<StaffSession> {
-    const email = dto.email.trim().toLowerCase();
+  /** Verifies a staff email and password without creating a session. */
+  private async authenticate(email: string, password: string): Promise<StaffRow> {
     const result = await this.database.query<StaffRow>(
       `SELECT id, email::text AS email, display_name, password_hash, role,
               mfa_enabled, is_active
          FROM staff_user WHERE email = $1`,
-      [email],
+      [email.trim().toLowerCase()],
     );
     const staff = result.rows[0];
     if (!staff || !staff.is_active) {
-      await verifyPassword(await dummyPasswordHash(), dto.password);
+      await verifyPassword(await dummyPasswordHash(), password);
       throw Errors.invalidCredentials();
     }
-    if (!(await verifyPassword(staff.password_hash, dto.password))) {
+    if (!(await verifyPassword(staff.password_hash, password))) {
       throw Errors.invalidCredentials();
     }
+    return staff;
+  }
+
+  async enrolMfa(
+    dto: { readonly email: string; readonly password: string },
+    request: Request,
+  ): Promise<{ secret: string; otpauth_uri: string; recovery_codes: string[] }> {
+    const staff = await this.authenticate(dto.email, dto.password);
+    return this.mfa.beginEnrolment({ id: staff.id, email: staff.email }, request);
+  }
+
+  async activateMfa(dto: {
+    readonly email: string;
+    readonly password: string;
+    readonly mfa_code: string;
+  }): Promise<{ enabled: boolean; enrolled_at: string | null; recovery_codes_remaining: number }> {
+    const staff = await this.authenticate(dto.email, dto.password);
+    await this.mfa.activate(staff.id, dto.mfa_code);
+    return this.mfa.status(staff.id);
+  }
+
+  async mfaStatus(principal: StaffPrincipal) {
+    return this.mfa.status(principal.staffId);
+  }
+
+  async login(dto: StaffLoginDto, request: Request): Promise<StaffSession> {
+    const staff = await this.authenticate(dto.email, dto.password);
     if (staff.mfa_enabled) {
-      // TOTP verification is deliberately not faked: an enabled second factor
-      // must fail closed until the authenticator flow is implemented.
+      if (!dto.mfa_code) {
+        throw new AppError(
+          401,
+          'mfa_required',
+          'Enter the 6-digit code from your authenticator app, or a recovery code',
+        );
+      }
+      await this.mfa.verify(staff.id, dto.mfa_code);
+    } else if (this.config.isProduction) {
+      // Production must never accept a password-only staff login. The account
+      // must enrol an authenticator first; this is not a configuration switch.
       throw new AppError(
-        503,
-        'staff_mfa_not_supported',
-        'This staff account requires an authenticator app, which is not yet available',
-      );
-    }
-    if (this.config.isProduction) {
-      // Production must never accept a password-only staff login.
-      throw new AppError(
-        503,
-        'staff_mfa_required',
-        'Staff sign-in requires MFA; production staff MFA is not configured',
+        403,
+        'staff_mfa_enrolment_required',
+        'This staff account must enrol an authenticator before it can sign in',
       );
     }
 
@@ -118,6 +149,7 @@ export class StaffAuthService {
       access_token: accessToken,
       token_type: 'Bearer',
       expires_in: STAFF_SESSION_SECONDS,
+      session_id: sessionId,
       staff: {
         id: staff.id,
         email: staff.email,
@@ -144,6 +176,44 @@ export class StaffAuthService {
   me(principal: StaffPrincipal): StaffPrincipal {
     return principal;
   }
+
+  /**
+   * Validates a staff session for the server-rendered console, which cannot
+   * carry a bearer header on a browser navigation. The session row is the same
+   * one the API guard checks, so revoking it ends both channels.
+   */
+  async validateSession(sessionId: string): Promise<StaffPrincipal> {
+    const result = await this.database.query<{
+      staff_user_id: string;
+      display_name: string;
+      role: StaffRole;
+      is_active: boolean;
+      revoked_at: Date | null;
+      expires_at: Date;
+    }>(
+      `SELECT s.staff_user_id, u.display_name, u.role, u.is_active, s.revoked_at, s.expires_at
+         FROM staff_session s
+         JOIN staff_user u ON u.id = s.staff_user_id
+        WHERE s.id = $1`,
+      [sessionId],
+    );
+    const session = result.rows[0];
+    if (
+      !session ||
+      !session.is_active ||
+      session.revoked_at ||
+      session.expires_at.getTime() <= Date.now()
+    ) {
+      throw Errors.unauthenticated('The staff session has ended; sign in again');
+    }
+    return {
+      staffId: session.staff_user_id,
+      sessionId,
+      role: session.role,
+      displayName: session.display_name,
+    };
+  }
+
 
   static sessionSeconds(): number {
     return STAFF_SESSION_SECONDS;

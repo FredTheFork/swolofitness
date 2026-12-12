@@ -180,6 +180,24 @@ export class ContentService {
     return this.feed(userId, where, [], query);
   }
 
+  /**
+   * Posts the viewer saved, newest first. Same item shape, privacy rules and
+   * keyset pagination as the feed. Saves of posts the author later deleted or
+   * hid from this viewer are omitted by the shared feed query.
+   */
+  async saved(userId: string, query: FeedQueryDto) {
+    return this.feed(
+      userId,
+      `EXISTS (SELECT 1 FROM save sv WHERE sv.post_id = p.id AND sv.user_id = $1::uuid)
+       AND NOT EXISTS (
+         SELECT 1 FROM block b
+          WHERE (b.blocker_id = $1::uuid AND b.blocked_id = p.author_id)
+             OR (b.blocker_id = p.author_id AND b.blocked_id = $1::uuid))`,
+      [],
+      query,
+    );
+  }
+
   async following(userId: string, query: FeedQueryDto) {
     return this.feed(
       userId,

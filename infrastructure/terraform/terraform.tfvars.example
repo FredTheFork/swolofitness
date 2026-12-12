@@ -1,0 +1,44 @@
+# Copy to terraform.tfvars and fill the values. Never commit real values or
+# secrets. Provider credentials are NOT here: they live in AWS Secrets Manager
+# and are added to the secret created by this stack:
+#
+#   aws secretsmanager put-secret-value \
+#     --secret-id swolo-production/app \
+#     --secret-string file://updated-secret.json
+#
+# The JSON must merge the generated keys with:
+#   STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET,
+#   APPLE_IAP_KEY_ID, APPLE_IAP_ISSUER_ID, APPLE_IAP_PRIVATE_KEY,
+#   APPLE_IAP_SHARED_SECRET, GOOGLE_PLAY_SERVICE_ACCOUNT_JSON,
+#   MODERATION_API_URL, MODERATION_API_KEY, PLACES_API_KEY,
+#   APNS_* / FCM credentials, GOOGLE_PLAY_RTDN_TOKEN.
+
+project     = "swolo"
+environment = "production"
+aws_region  = "eu-west-2"
+
+api_origin  = "https://api.swolo.app"
+realtime_url = "wss://realtime.swolo.app"
+
+realtime_hostname = "realtime.swolo.app"
+admin_hostname    = "staff.swolo.app"
+admin_allowed_cidrs = ["203.0.113.0/24"]
+
+map_style_url = "https://tiles.example.com/style.json"
+certificate_arn = "arn:aws:acm:eu-west-2:000000000000:certificate/00000000-0000-0000-0000-000000000000"
+
+email_from          = "SWOLO <no-reply@swolo.app>"
+support_email       = "support@swolo.app"
+apple_bundle_id     = "com.swolo.app"
+google_play_package_name = "com.swolo.app"
+
+route53_zone_id = "Z00000000000000000000"
+
+# The images workflow publishes to ECR with the full commit SHA when
+# ECR_PUSH=true. Use that exact value for all four tags.
+api_image_tag      = "0123456789abcdef0123456789abcdef01234567"
+realtime_image_tag = "0123456789abcdef0123456789abcdef01234567"
+worker_image_tag   = "0123456789abcdef0123456789abcdef01234567"
+migrate_image_tag  = "0123456789abcdef0123456789abcdef01234567"
+
+alarm_email = "oncall@swolo.app"

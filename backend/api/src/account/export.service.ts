@@ -1,5 +1,5 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { Database, LocalStore, type AppConfig } from '@swolo/platform';
+import { Database, LocalStore, S3Store, type AppConfig } from '@swolo/platform';
 import { APP_CONFIG } from '../tokens.js';
 
 /**
@@ -158,6 +158,19 @@ export class ExportService {
         [exportId],
       );
     }
+  }
+
+  /**
+   * Expiring download URL for a completed export. The local adapter streams
+   * through the API; S3 signs a direct GET so an archive never transits the
+   * request workers.
+   */
+  downloadUrl(exportId: string, requestOrigin?: string): string {
+    if (!this.store.isLocal) {
+      return (this.store as S3Store).presignGet('exports', `${exportId}.json`, 900);
+    }
+    const token = this.store.sign('exports', exportId, 900);
+    return `${requestOrigin ?? this.config.appOrigin}/_local/exports/${encodeURIComponent(token)}`;
   }
 
   async readForToken(token: string): Promise<{ data: Buffer; filename: string }> {

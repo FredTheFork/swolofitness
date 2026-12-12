@@ -34,6 +34,19 @@ function platformHeader(request: Request): string | undefined {
 export class PaymentsController {
   constructor(private readonly payments: PaymentsService) {}
 
+  @Get('products')
+  listProducts(
+    @CurrentPrincipal() principal: AuthenticatedPrincipal,
+    @Query() query: ProductQueryDto,
+    @Req() request: Request,
+  ) {
+    return this.payments.listProducts(
+      principal.userId,
+      query.platform ?? platformHeader(request),
+      query.kind,
+    );
+  }
+
   @Get('products/:productId')
   getProduct(
     @CurrentPrincipal() principal: AuthenticatedPrincipal,
@@ -82,6 +95,24 @@ export class PaymentsController {
     @Body() dto: StoreVerifyDto,
   ) {
     return this.payments.verifyStorePurchase(principal.userId, dto);
+  }
+
+  @Get('orders/:orderId/receipt')
+  getReceipt(
+    @CurrentPrincipal() principal: AuthenticatedPrincipal,
+    @Param('orderId', UuidV7Pipe) orderId: string,
+  ) {
+    return this.payments.receipt(principal.userId, orderId);
+  }
+
+  @Post('orders/:orderId/receipt/email')
+  @HttpCode(202)
+  @RateLimit({ limit: 5, windowSeconds: 3600 })
+  emailReceipt(
+    @CurrentPrincipal() principal: AuthenticatedPrincipal,
+    @Param('orderId', UuidV7Pipe) orderId: string,
+  ) {
+    return this.payments.emailReceipt(principal.userId, orderId);
   }
 
   @Get('subscriptions/me')
@@ -147,6 +178,25 @@ export class PaymentsController {
     return this.payments.handleStripeWebhook(
       request.rawBody ?? Buffer.from(JSON.stringify(request.body)),
       request.header('stripe-signature'),
+    );
+  }
+
+  @Public()
+  @Post('webhooks/apple')
+  @HttpCode(200)
+  appleWebhook(@Body() body: unknown) {
+    return this.payments.handleAppleNotification(body);
+  }
+
+  @Public()
+  @Post('webhooks/google')
+  @HttpCode(200)
+  googleWebhook(@Body() body: unknown, @Req() request: Request) {
+    const queryToken =
+      typeof request.query.token === 'string' ? request.query.token : undefined;
+    return this.payments.handleGoogleNotification(
+      body,
+      request.header('x-swolo-rtdn-token') ?? queryToken,
     );
   }
 }

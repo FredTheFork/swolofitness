@@ -95,6 +95,24 @@ export class ContentController {
 
   @OptionalAuth()
   @AllowUnverified()
+  @Get('content/saved')
+  saved(@CurrentPrincipal() principal: AuthenticatedPrincipal, @Query() query: FeedQueryDto) {
+    return this.content.saved(principal.userId, query);
+  }
+
+  /** Canonical feed-scoped alias; both paths return the same list. */
+  @OptionalAuth()
+  @AllowUnverified()
+  @Get('feed/saved')
+  savedFromFeed(
+    @CurrentPrincipal() principal: AuthenticatedPrincipal,
+    @Query() query: FeedQueryDto,
+  ) {
+    return this.content.saved(principal.userId, query);
+  }
+
+  @OptionalAuth()
+  @AllowUnverified()
   @Get('hashtags/:slug')
   hashtag(
     @Param('slug') slug: string,

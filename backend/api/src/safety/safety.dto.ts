@@ -9,21 +9,42 @@ import {
   MinLength,
 } from 'class-validator';
 
+/**
+ * Canonical report reasons. Clients render these labels and send the code; the
+ * server stores the code in `report.reason` (3-60 characters). Keeping one list
+ * ends the drift where messages sent "inappropriate" and moments sent nothing.
+ */
+export const REPORT_REASONS = [
+  { code: 'harassment', label: 'Harassment or bullying' },
+  { code: 'hate', label: 'Hateful content' },
+  { code: 'violence', label: 'Violence or threats' },
+  { code: 'sexual_content', label: 'Sexual content' },
+  { code: 'self_harm', label: 'Self-harm or suicide' },
+  { code: 'spam', label: 'Spam' },
+  { code: 'scam', label: 'Scam or fraud' },
+  { code: 'impersonation', label: 'Impersonation' },
+  { code: 'misinformation', label: 'Misinformation' },
+  { code: 'unsafe_venue', label: 'Unsafe venue or event' },
+  { code: 'other', label: 'Something else' },
+] as const;
+
+export const REPORT_TARGET_TYPES = [
+  'user',
+  'profile',
+  'post',
+  'comment',
+  'message',
+  'moment',
+  'club',
+  'crew',
+  'event',
+  'venue',
+  'professional',
+  'booking_review',
+] as const;
+
 export class ReportCreateDto {
-  @IsIn([
-    'user',
-    'profile',
-    'post',
-    'comment',
-    'message',
-    'moment',
-    'club',
-    'crew',
-    'event',
-    'venue',
-    'professional',
-    'booking_review',
-  ])
+  @IsIn(REPORT_TARGET_TYPES)
   target_type!: string;
 
   @IsUUID()

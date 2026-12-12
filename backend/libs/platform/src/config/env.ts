@@ -137,6 +137,12 @@ export const envSchema = z
 
     TERMS_VERSION: z.string().min(1).default('2026-12-07'),
     PRIVACY_VERSION: z.string().min(1).default('2026-12-07'),
+    TERMS_URL: optionalString,
+    PRIVACY_URL: optionalString,
+    COMMUNITY_GUIDELINES_URL: optionalString,
+    SUPPORT_URL: optionalString,
+    ACCOUNT_DELETION_URL: optionalString,
+    SUPPORT_EMAIL: z.string().email().default('support@swolo.invalid'),
     EMAIL_FROM: z.string().min(3).default('SWOLO <no-reply@swolo.example>'),
     EXPORT_TTL_DAYS: z.coerce.number().int().min(1).max(30).default(7),
     DELETION_GRACE_DAYS: z.coerce.number().int().min(0).max(90).default(30),
@@ -148,7 +154,21 @@ export const envSchema = z
     LOCAL_MEDIA_ROOT: z.string().min(1).default('.local/media'),
     LOCAL_EXPORT_ROOT: z.string().min(1).default('.local/exports'),
     LOCAL_MAP_FIXTURES: z.string().min(1).default('.local/map-fixtures'),
+    S3_BUCKET: optionalString,
+    S3_REGION: optionalString,
+    S3_ENDPOINT: optionalString,
+    S3_ACCESS_KEY_ID: optionalString,
+    S3_SECRET_ACCESS_KEY: optionalString,
+    S3_PUBLIC_BASE_URL: optionalString,
+    S3_KMS_KEY_ID: optionalString,
+    S3_SIGNED_URL_TTL_SECONDS: z.coerce.number().int().min(60).max(86_400).default(900),
     QUEUE_DRIVER: z.enum(['bullmq', 'sqs']).default('bullmq'),
+    SQS_QUEUE_URL: optionalString,
+    SQS_REGION: optionalString,
+    SQS_ENDPOINT: optionalString,
+    SES_REGION: optionalString,
+    SES_CONFIGURATION_SET: optionalString,
+    AWS_SECRETS_MANAGER_SECRET_ID: optionalString,
     EMAIL_DRIVER: z.enum(['mailpit', 'ses']).default('mailpit'),
     SMTP_HOST: z.string().min(1).default('127.0.0.1'),
     SMTP_PORT: port.default(1025),
@@ -161,13 +181,24 @@ export const envSchema = z
     STRIPE_CONNECT_RETURN_URL: optionalString,
     PLATFORM_COMMISSION_BASIS_POINTS: z.coerce.number().int().min(0).max(5000).default(1500),
     APPLE_IAP_SHARED_SECRET: optionalString,
+    APPLE_IAP_KEY_ID: optionalString,
+    APPLE_IAP_ISSUER_ID: optionalString,
+    APPLE_IAP_PRIVATE_KEY: optionalString,
+    APPLE_BUNDLE_ID: optionalString,
+    APPLE_IAP_ENVIRONMENT: z.enum(['sandbox', 'production']).default('sandbox'),
+    APPLE_ALLOW_SANDBOX_IN_PRODUCTION: booleanString.default(false),
     GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: optionalString,
+    GOOGLE_PLAY_PACKAGE_NAME: optionalString,
+    GOOGLE_PLAY_RTDN_TOKEN: optionalString,
+    GOOGLE_PUBSUB_VERIFICATION_TOKEN: optionalString,
     PUSH_DRIVER: z.enum(['log', 'apns', 'fcm']).default('log'),
     PLACES_DRIVER: z.enum(['fixture', 'licensed']).default('fixture'),
     // A licensed places key is required only when PLACES_DRIVER=licensed. It is
     // never logged and never returned to a client.
     PLACES_API_KEY: optionalString,
     MODERATION_DRIVER: z.enum(['local', 'licensed']).default('local'),
+    MODERATION_API_URL: optionalString,
+    MODERATION_API_KEY: optionalString,
     ATTESTATION_DRIVER: z.enum(['test', 'platform']).default('test'),
     CRASH_REPORTING_DRIVER: z.enum(['noop', 'sentry']).default('noop'),
     SECRETS_DRIVER: z.enum(['env', 'aws-secrets-manager']).default('env'),
@@ -280,20 +311,69 @@ export const envSchema = z
         message: 'is required when PAYMENT_DRIVER=stripe',
       });
     }
-    if (env.STORE_BILLING_DRIVER === 'store') {
-      if (!env.APPLE_IAP_SHARED_SECRET) {
-        context.addIssue({
-          code: 'custom',
-          path: ['APPLE_IAP_SHARED_SECRET'],
-          message: 'is required when STORE_BILLING_DRIVER=store',
-        });
+    if (env.STORAGE_DRIVER === 's3') {
+      for (const key of ['S3_BUCKET', 'S3_REGION'] as const) {
+        if (!env[key]) {
+          context.addIssue({
+            code: 'custom',
+            path: [key],
+            message: 'is required when STORAGE_DRIVER=s3',
+          });
+        }
       }
-      if (!env.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON) {
-        context.addIssue({
-          code: 'custom',
-          path: ['GOOGLE_PLAY_SERVICE_ACCOUNT_JSON'],
-          message: 'is required when STORE_BILLING_DRIVER=store',
-        });
+    }
+    if (env.QUEUE_DRIVER === 'sqs') {
+      for (const key of ['SQS_QUEUE_URL', 'SQS_REGION'] as const) {
+        if (!env[key]) {
+          context.addIssue({
+            code: 'custom',
+            path: [key],
+            message: 'is required when QUEUE_DRIVER=sqs',
+          });
+        }
+      }
+    }
+    if (env.EMAIL_DRIVER === 'ses' && !env.SES_REGION) {
+      context.addIssue({
+        code: 'custom',
+        path: ['SES_REGION'],
+        message: 'is required when EMAIL_DRIVER=ses',
+      });
+    }
+    if (env.SECRETS_DRIVER === 'aws-secrets-manager' && !env.AWS_SECRETS_MANAGER_SECRET_ID) {
+      context.addIssue({
+        code: 'custom',
+        path: ['AWS_SECRETS_MANAGER_SECRET_ID'],
+        message: 'is required when SECRETS_DRIVER=aws-secrets-manager',
+      });
+    }
+    if (env.MODERATION_DRIVER === 'licensed') {
+      for (const key of ['MODERATION_API_URL', 'MODERATION_API_KEY'] as const) {
+        if (!env[key]) {
+          context.addIssue({
+            code: 'custom',
+            path: [key],
+            message: 'is required when MODERATION_DRIVER=licensed',
+          });
+        }
+      }
+    }
+    if (env.STORE_BILLING_DRIVER === 'store') {
+      for (const key of [
+        'APPLE_IAP_KEY_ID',
+        'APPLE_IAP_ISSUER_ID',
+        'APPLE_IAP_PRIVATE_KEY',
+        'APPLE_BUNDLE_ID',
+        'GOOGLE_PLAY_SERVICE_ACCOUNT_JSON',
+        'GOOGLE_PLAY_PACKAGE_NAME',
+      ] as const) {
+        if (!env[key]) {
+          context.addIssue({
+            code: 'custom',
+            path: [key],
+            message: 'is required when STORE_BILLING_DRIVER=store',
+          });
+        }
       }
     }
 
@@ -365,6 +445,12 @@ export interface AppConfig {
   readonly googleClientId?: string;
   readonly termsVersion: string;
   readonly privacyVersion: string;
+  readonly termsUrl?: string;
+  readonly privacyUrl?: string;
+  readonly communityGuidelinesUrl?: string;
+  readonly supportUrl?: string;
+  readonly accountDeletionUrl?: string;
+  readonly supportEmail: string;
   readonly emailFrom: string;
   readonly exportTtlDays: number;
   readonly deletionGraceDays: number;
@@ -377,8 +463,22 @@ export interface AppConfig {
   readonly localExportRoot: string;
   readonly localMapFixtures: string;
   readonly mapStyleUrl: string;
+  readonly s3Bucket?: string;
+  readonly s3Region?: string;
+  readonly s3Endpoint?: string;
+  readonly s3AccessKeyId?: string;
+  readonly s3SecretAccessKey?: string;
+  readonly s3PublicBaseUrl?: string;
+  readonly s3KmsKeyId?: string;
+  readonly s3SignedUrlTtlSeconds: number;
   readonly queueDriver: ParsedEnvironment['QUEUE_DRIVER'];
+  readonly sqsQueueUrl?: string;
+  readonly sqsRegion?: string;
+  readonly sqsEndpoint?: string;
   readonly emailDriver: ParsedEnvironment['EMAIL_DRIVER'];
+  readonly sesRegion?: string;
+  readonly sesConfigurationSet?: string;
+  readonly awsSecretsManagerSecretId?: string;
   readonly smtpHost: string;
   readonly smtpPort: number;
   readonly smtpUser?: string;
@@ -390,11 +490,22 @@ export interface AppConfig {
   readonly stripeConnectReturnUrl?: string;
   readonly platformCommissionBasisPoints: number;
   readonly appleIapSharedSecret?: string;
+  readonly appleIapKeyId?: string;
+  readonly appleIapIssuerId?: string;
+  readonly appleIapPrivateKey?: string;
+  readonly appleBundleId?: string;
+  readonly appleIapEnvironment: ParsedEnvironment['APPLE_IAP_ENVIRONMENT'];
+  readonly appleAllowSandboxInProduction: boolean;
   readonly googlePlayServiceAccountJson?: string;
+  readonly googlePlayPackageName?: string;
+  readonly googlePlayRtdnToken?: string;
+  readonly googlePubsubVerificationToken?: string;
   readonly pushDriver: ParsedEnvironment['PUSH_DRIVER'];
   readonly placesDriver: ParsedEnvironment['PLACES_DRIVER'];
   readonly placesApiKey?: string;
   readonly moderationDriver: ParsedEnvironment['MODERATION_DRIVER'];
+  readonly moderationApiUrl?: string;
+  readonly moderationApiKey?: string;
   readonly attestationDriver: ParsedEnvironment['ATTESTATION_DRIVER'];
   readonly crashReportingDriver: ParsedEnvironment['CRASH_REPORTING_DRIVER'];
   readonly secretsDriver: ParsedEnvironment['SECRETS_DRIVER'];
@@ -449,6 +560,16 @@ function toAppConfig(env: ParsedEnvironment, repositoryRoot: string): AppConfig 
     ...(env.GOOGLE_CLIENT_ID ? { googleClientId: env.GOOGLE_CLIENT_ID } : {}),
     termsVersion: env.TERMS_VERSION,
     privacyVersion: env.PRIVACY_VERSION,
+    ...(env.TERMS_URL ? { termsUrl: env.TERMS_URL } : {}),
+    ...(env.PRIVACY_URL ? { privacyUrl: env.PRIVACY_URL } : {}),
+    ...(env.COMMUNITY_GUIDELINES_URL
+      ? { communityGuidelinesUrl: env.COMMUNITY_GUIDELINES_URL }
+      : {}),
+    ...(env.SUPPORT_URL ? { supportUrl: env.SUPPORT_URL } : {}),
+    ...(env.ACCOUNT_DELETION_URL
+      ? { accountDeletionUrl: env.ACCOUNT_DELETION_URL }
+      : {}),
+    supportEmail: env.SUPPORT_EMAIL,
     emailFrom: env.EMAIL_FROM,
     exportTtlDays: env.EXPORT_TTL_DAYS,
     deletionGraceDays: env.DELETION_GRACE_DAYS,
@@ -461,8 +582,26 @@ function toAppConfig(env: ParsedEnvironment, repositoryRoot: string): AppConfig 
     localExportRoot: resolveFromRoot(repositoryRoot, env.LOCAL_EXPORT_ROOT),
     localMapFixtures: resolveFromRoot(repositoryRoot, env.LOCAL_MAP_FIXTURES),
     mapStyleUrl: env.MAP_STYLE_URL,
+    ...(env.S3_BUCKET ? { s3Bucket: env.S3_BUCKET } : {}),
+    ...(env.S3_REGION ? { s3Region: env.S3_REGION } : {}),
+    ...(env.S3_ENDPOINT ? { s3Endpoint: env.S3_ENDPOINT } : {}),
+    ...(env.S3_ACCESS_KEY_ID ? { s3AccessKeyId: env.S3_ACCESS_KEY_ID } : {}),
+    ...(env.S3_SECRET_ACCESS_KEY ? { s3SecretAccessKey: env.S3_SECRET_ACCESS_KEY } : {}),
+    ...(env.S3_PUBLIC_BASE_URL ? { s3PublicBaseUrl: env.S3_PUBLIC_BASE_URL } : {}),
+    ...(env.S3_KMS_KEY_ID ? { s3KmsKeyId: env.S3_KMS_KEY_ID } : {}),
+    s3SignedUrlTtlSeconds: env.S3_SIGNED_URL_TTL_SECONDS,
     queueDriver: env.QUEUE_DRIVER,
+    ...(env.SQS_QUEUE_URL ? { sqsQueueUrl: env.SQS_QUEUE_URL } : {}),
+    ...(env.SQS_REGION ? { sqsRegion: env.SQS_REGION } : {}),
+    ...(env.SQS_ENDPOINT ? { sqsEndpoint: env.SQS_ENDPOINT } : {}),
     emailDriver: env.EMAIL_DRIVER,
+    ...(env.SES_REGION ? { sesRegion: env.SES_REGION } : {}),
+    ...(env.SES_CONFIGURATION_SET
+      ? { sesConfigurationSet: env.SES_CONFIGURATION_SET }
+      : {}),
+    ...(env.AWS_SECRETS_MANAGER_SECRET_ID
+      ? { awsSecretsManagerSecretId: env.AWS_SECRETS_MANAGER_SECRET_ID }
+      : {}),
     smtpHost: env.SMTP_HOST,
     smtpPort: env.SMTP_PORT,
     ...(env.SMTP_USER ? { smtpUser: env.SMTP_USER } : {}),
@@ -478,13 +617,28 @@ function toAppConfig(env: ParsedEnvironment, repositoryRoot: string): AppConfig 
     ...(env.APPLE_IAP_SHARED_SECRET
       ? { appleIapSharedSecret: env.APPLE_IAP_SHARED_SECRET }
       : {}),
+    ...(env.APPLE_IAP_KEY_ID ? { appleIapKeyId: env.APPLE_IAP_KEY_ID } : {}),
+    ...(env.APPLE_IAP_ISSUER_ID ? { appleIapIssuerId: env.APPLE_IAP_ISSUER_ID } : {}),
+    ...(env.APPLE_IAP_PRIVATE_KEY ? { appleIapPrivateKey: env.APPLE_IAP_PRIVATE_KEY } : {}),
+    ...(env.APPLE_BUNDLE_ID ? { appleBundleId: env.APPLE_BUNDLE_ID } : {}),
+    appleIapEnvironment: env.APPLE_IAP_ENVIRONMENT,
+    appleAllowSandboxInProduction: env.APPLE_ALLOW_SANDBOX_IN_PRODUCTION,
     ...(env.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON
       ? { googlePlayServiceAccountJson: env.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }
+      : {}),
+    ...(env.GOOGLE_PLAY_PACKAGE_NAME
+      ? { googlePlayPackageName: env.GOOGLE_PLAY_PACKAGE_NAME }
+      : {}),
+    ...(env.GOOGLE_PLAY_RTDN_TOKEN ? { googlePlayRtdnToken: env.GOOGLE_PLAY_RTDN_TOKEN } : {}),
+    ...(env.GOOGLE_PUBSUB_VERIFICATION_TOKEN
+      ? { googlePubsubVerificationToken: env.GOOGLE_PUBSUB_VERIFICATION_TOKEN }
       : {}),
     pushDriver: env.PUSH_DRIVER,
     placesDriver: env.PLACES_DRIVER,
     ...(env.PLACES_API_KEY ? { placesApiKey: env.PLACES_API_KEY } : {}),
     moderationDriver: env.MODERATION_DRIVER,
+    ...(env.MODERATION_API_URL ? { moderationApiUrl: env.MODERATION_API_URL } : {}),
+    ...(env.MODERATION_API_KEY ? { moderationApiKey: env.MODERATION_API_KEY } : {}),
     attestationDriver: env.ATTESTATION_DRIVER,
     crashReportingDriver: env.CRASH_REPORTING_DRIVER,
     secretsDriver: env.SECRETS_DRIVER,

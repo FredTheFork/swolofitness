@@ -174,6 +174,40 @@ export class ModerationAdminService {
     return page(result.rows, limit, (row) => encodeCursor([row.created_at.toISOString(), row.id]));
   }
 
+  /** One report with its target snapshot, for the console detail page. */
+  async reportDetail(reportId: string) {
+    const result = await this.database.query<ReportRow>(
+      `SELECT r.id, r.reporter_id, reporter.username AS reporter_username,
+              r.target_type, r.target_id, r.reason, r.detail, r.status,
+              r.created_at, r.updated_at, cr.case_id
+         FROM report r
+         JOIN profile reporter ON reporter.user_id = r.reporter_id
+         LEFT JOIN case_report cr ON cr.report_id = r.id
+        WHERE r.id = $1`,
+      [reportId],
+    );
+    const report = result.rows[0];
+    if (!report) throw Errors.notFound('Report not found');
+    return {
+      id: report.id,
+      reporter_id: report.reporter_id,
+      reporter_username: report.reporter_username,
+      target_type: report.target_type,
+      target_id: report.target_id,
+      reason: report.reason,
+      detail: report.detail,
+      status: report.status,
+      case_id: report.case_id,
+      created_at: report.created_at.toISOString(),
+      updated_at: report.updated_at.toISOString(),
+      snapshot: await this.targetSnapshot(
+        report.target_type,
+        report.target_id,
+        this.database as unknown as QueryRunner,
+      ),
+    };
+  }
+
   async triage(staffId: string, reportId: string, dto: TriageReportDto) {
     return this.database.transaction(async (client) => {
       const reportResult = await client.query<ReportRow>(
@@ -396,7 +430,7 @@ export class ModerationAdminService {
     const assignee = dto.staff_id ?? staffId;
     if (dto.staff_id) {
       const staff = await this.database.query(
-        'SELECT 1 FROM staff_user WHERE id = $1 AND is_active AND revoked_at IS NULL',
+        'SELECT 1 FROM staff_user WHERE id = $1 AND is_active',
         [dto.staff_id],
       );
       if (staff.rows.length === 0) throw Errors.notFound('Staff member not found');

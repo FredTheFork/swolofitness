@@ -86,6 +86,28 @@ export class ConnectionRequestListQueryDto {
   limit?: number;
 }
 
+export class InviteCreateDto {
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(20)
+  max_uses?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(90)
+  expires_in_days?: number;
+}
+
+export class InviteAcceptDto {
+  @IsString()
+  @Matches(/^[A-Z0-9]{8,24}$/i)
+  code!: string;
+}
+
 export class PageQueryDto {
   @IsOptional()
   @IsString()

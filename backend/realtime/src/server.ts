@@ -1,6 +1,6 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import type { Duplex } from 'node:stream';
-import { Cache, type AppConfig, type HealthProbe } from '@swolo/platform';
+import { Cache, Database, type AppConfig, type HealthProbe } from '@swolo/platform';
 import { Redis } from 'ioredis';
 import { pino, type Logger } from 'pino';
 import { WebSocket, WebSocketServer } from 'ws';
@@ -23,6 +23,12 @@ import {
 const SOCKET_PATH = '/v1/socket';
 const MAX_CONNECTIONS_PER_USER = 5;
 const HELLO_TIMEOUT_MS = 10_000;
+const TYPING_TTL_MS = 6_000;
+const TYPING_MIN_INTERVAL_MS = 1_500;
+const PRESENCE_TTL_SECONDS = 90;
+const PRESENCE_FANOUT_LIMIT = 500;
+const UUID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 interface ConnectionState {
   readonly id: string;
@@ -34,11 +40,13 @@ interface ConnectionState {
   alive: boolean;
   readonly topics: Set<string>;
   helloTimer?: NodeJS.Timeout;
+  lastTypingAt: number;
 }
 
 export interface RealtimeServerOptions {
   readonly config: AppConfig;
   readonly cache?: HealthProbe;
+  readonly database?: Database;
   readonly logger?: Logger;
 }
 
@@ -104,13 +112,145 @@ export function createRealtimeServer(
   const connections = new Map<string, ConnectionState>();
   const byUser = new Map<string, Set<string>>();
   const wss = new WebSocketServer({ noServer: true, maxPayload: 64 * 1024 });
+  const ownedDatabase = options.database
+    ? undefined
+    : new Database({
+        connectionString: config.databaseUrl,
+        applicationName: 'swolo-realtime',
+        maxConnections: 4,
+      });
+  const database: Database = options.database ?? ownedDatabase!;
   const subscriber = new Redis(config.redisUrl, {
     maxRetriesPerRequest: null,
     connectionName: 'swolo-realtime-subscriber',
   });
+  const publisher = new Redis(config.redisUrl, {
+    maxRetriesPerRequest: 1,
+    connectionName: 'swolo-realtime-publisher',
+  });
   subscriber.on('error', (error) => {
     logger.warn({ err: error }, 'realtime Redis subscriber error');
   });
+  publisher.on('error', (error) => {
+    logger.warn({ err: error }, 'realtime Redis publisher error');
+  });
+
+  function presenceKey(userId: string): string {
+    return `swolo:presence:${config.appEnv}:${userId}`;
+  }
+
+  /**
+   * Presence is only ever derived from a live socket count and the member's
+   * stored presence_visibility. `nobody` publishes nothing at all.
+   */
+  async function announcePresence(
+    userId: string,
+    presence: 'online' | 'offline',
+  ): Promise<void> {
+    try {
+      const privacy = await database.query<{ presence_visibility: string }>(
+        'SELECT presence_visibility FROM profile_privacy WHERE user_id = $1',
+        [userId],
+      );
+      const visibility = privacy.rows[0]?.presence_visibility ?? 'nobody';
+      if (visibility === 'nobody') return;
+      const audienceSql =
+        visibility === 'connections'
+          ? `SELECT CASE WHEN user_a_id = $1::uuid THEN user_b_id ELSE user_a_id END AS id
+               FROM connection WHERE user_a_id = $1::uuid OR user_b_id = $1::uuid`
+          : `SELECT follower_id AS id FROM follow WHERE followee_id = $1::uuid`;
+      const audience = await database.query<{ id: string }>(
+        `${audienceSql}
+         EXCEPT SELECT blocked_id FROM block WHERE blocker_id = $1::uuid
+         EXCEPT SELECT blocker_id FROM block WHERE blocked_id = $1::uuid
+         LIMIT ${String(PRESENCE_FANOUT_LIMIT)}`,
+        [userId],
+      );
+      if (audience.rows.length === 0) return;
+      const envelope = {
+        id: newEventId(),
+        type: 'presence.changed',
+        v: 1,
+        ts: new Date().toISOString(),
+        data: {
+          user_id: userId,
+          state: presence,
+          at: new Date().toISOString(),
+        },
+      };
+      const pipeline = publisher.pipeline();
+      for (const row of audience.rows) {
+        pipeline.publish(`swolo:realtime:${config.appEnv}:${row.id}`, JSON.stringify(envelope));
+      }
+      await pipeline.exec();
+    } catch (error) {
+      logger.warn(
+        { err: error instanceof Error ? error.message : 'unknown' },
+        'presence announcement failed',
+      );
+    }
+  }
+
+  async function markConnected(userId: string): Promise<void> {
+    try {
+      const count = await publisher.incr(presenceKey(userId));
+      await publisher.expire(presenceKey(userId), PRESENCE_TTL_SECONDS);
+      if (count === 1) await announcePresence(userId, 'online');
+    } catch {
+      // Presence is best effort; a messaging failure never blocks the socket.
+    }
+  }
+
+  async function markDisconnected(userId: string): Promise<void> {
+    try {
+      const count = await publisher.decr(presenceKey(userId));
+      if (count <= 0) {
+        await publisher.del(presenceKey(userId));
+        await announcePresence(userId, 'offline');
+      }
+    } catch {
+      // See markConnected.
+    }
+  }
+
+  async function handleTyping(
+    state: ConnectionState,
+    conversationId: string,
+    typing: boolean,
+  ): Promise<void> {
+    try {
+      const member = await database.query(
+        `SELECT 1 FROM conversation_member
+          WHERE conversation_id = $1 AND user_id = $2 AND left_at IS NULL`,
+        [conversationId, state.principal.userId],
+      );
+      if (member.rows.length === 0) {
+        send(state.socket, errorEnvelope('not_a_member', 'You are not in that conversation'));
+        return;
+      }
+      const envelope = {
+        id: newEventId(),
+        type: typing ? 'typing.started' : 'typing.stopped',
+        v: 1,
+        ts: new Date().toISOString(),
+        topic: `conversation:${conversationId}`,
+        data: {
+          conversation_id: conversationId,
+          user_id: state.principal.userId,
+          expires_at: new Date(Date.now() + TYPING_TTL_MS).toISOString(),
+        },
+      };
+      await publisher.publish(
+        `swolo:typing:${config.appEnv}:${conversationId}`,
+        JSON.stringify(envelope),
+      );
+    } catch (error) {
+      logger.warn(
+        { err: error instanceof Error ? error.message : 'unknown' },
+        'typing relay failed',
+      );
+    }
+  }
 
   const httpServer = createServer((request, response) => {
     if (request.url === '/health/live') {
@@ -199,6 +339,7 @@ export function createRealtimeServer(
         ready: false,
         alive: true,
         topics: new Set<string>(),
+        lastTypingAt: 0,
       };
 
       const existing = byUser.get(principal.userId) ?? new Set<string>();
@@ -246,6 +387,7 @@ export function createRealtimeServer(
               clearTimeout(state.helloTimer);
             }
             send(socket, readyEnvelope(id, config.heartbeatIntervalSeconds));
+            void markConnected(principal.userId);
             return;
           }
 
@@ -288,6 +430,23 @@ export function createRealtimeServer(
                 ),
               },
             });
+            return;
+          }
+
+          if (envelope.type === 'typing.start' || envelope.type === 'typing.stop') {
+            const conversationId = envelope.data.conversation_id;
+            if (typeof conversationId !== 'string' || !UUID_PATTERN.test(conversationId)) {
+              throw new ProtocolError(
+                'invalid_typing',
+                'conversation_id must be a UUID',
+              );
+            }
+            if (envelope.type === 'typing.start') {
+              const elapsed = Date.now() - state.lastTypingAt;
+              if (elapsed < TYPING_MIN_INTERVAL_MS) return;
+              state.lastTypingAt = Date.now();
+            }
+            void handleTyping(state, conversationId, envelope.type === 'typing.start');
             return;
           }
 
@@ -348,6 +507,7 @@ export function createRealtimeServer(
           'realtime connection closed',
         );
         remove(state);
+        void markDisconnected(principal.userId);
       });
 
       socket.on('error', (error) => {
@@ -356,10 +516,36 @@ export function createRealtimeServer(
     },
   );
 
-  subscriber.psubscribe(`swolo:realtime:${config.appEnv}:*`).catch((error: unknown) => {
-    logger.warn({ err: error }, 'realtime subscription failed');
-  });
+  subscriber
+    .psubscribe(
+      `swolo:realtime:${config.appEnv}:*`,
+      `swolo:typing:${config.appEnv}:*`,
+    )
+    .catch((error: unknown) => {
+      logger.warn({ err: error }, 'realtime subscription failed');
+    });
   subscriber.on('pmessage', (_pattern, channel, raw) => {
+    if (channel.startsWith(`swolo:typing:${config.appEnv}:`)) {
+      let typingEnvelope: ServerEnvelope;
+      try {
+        typingEnvelope = JSON.parse(raw) as ServerEnvelope;
+      } catch {
+        return;
+      }
+      for (const state of connections.values()) {
+        if (!state.ready) continue;
+        if (
+          state.topics.size > 0 &&
+          typeof typingEnvelope.topic === 'string' &&
+          !state.topics.has(typingEnvelope.topic) &&
+          !state.topics.has('all')
+        ) {
+          continue;
+        }
+        send(state.socket, typingEnvelope);
+      }
+      return;
+    }
     const userId = channel.slice(channel.lastIndexOf(':') + 1);
     const targets = byUser.get(userId);
     if (!targets) return;
@@ -394,6 +580,9 @@ export function createRealtimeServer(
       }
       state.alive = false;
       state.socket.ping();
+    }
+    for (const userId of byUser.keys()) {
+      void publisher.expire(presenceKey(userId), PRESENCE_TTL_SECONDS).catch(() => undefined);
     }
   }, config.heartbeatIntervalSeconds * 1_000);
   heartbeat.unref();
@@ -433,6 +622,8 @@ export function createRealtimeServer(
         wss.close(() => resolve());
       });
       subscriber.disconnect();
+      publisher.disconnect();
+      if (ownedDatabase) await ownedDatabase.close();
       await new Promise<void>((resolve, reject) => {
         httpServer.close((error) => (error ? reject(error) : resolve()));
       });

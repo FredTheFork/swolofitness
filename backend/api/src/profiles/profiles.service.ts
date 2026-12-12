@@ -86,7 +86,10 @@ export class ProfilesService {
     @Inject(AuditService) private readonly audit: AuditService,
   ) {}
 
-  private async load(handle: string): Promise<ProfileRow> {
+  private async loadOne(
+    column: 'p.username' | 'p.user_id',
+    value: string,
+  ): Promise<ProfileRow> {
     const result = await this.database.query<ProfileRow>(
       `SELECT p.user_id, p.username, p.display_name, p.bio, p.city, p.region,
               p.country_code, p.timezone, p.avatar_media_id, p.profile_completeness,
@@ -95,8 +98,8 @@ export class ProfilesService {
          FROM profile p
          JOIN app_user u ON u.id = p.user_id
          JOIN profile_privacy pr ON pr.user_id = p.user_id
-        WHERE p.username = $1`,
-      [handle.toLowerCase()],
+        WHERE ${column} = $1`,
+      [value],
     );
     const row = result.rows[0];
     if (
@@ -109,6 +112,14 @@ export class ProfilesService {
       throw Errors.notFound('Profile not found');
     }
     return row;
+  }
+
+  private async load(handle: string): Promise<ProfileRow> {
+    return this.loadOne('p.username', handle.toLowerCase());
+  }
+
+  private async loadById(userId: string): Promise<ProfileRow> {
+    return this.loadOne('p.user_id', userId);
   }
 
   private async activities(userId: string): Promise<ActivityRow[]> {
@@ -134,7 +145,24 @@ export class ProfilesService {
     requestOrigin: string,
     includeSections = true,
   ) {
-    const row = await this.load(handle);
+    return this.present(await this.load(handle), viewerId, requestOrigin, includeSections);
+  }
+
+  async getById(
+    userId: string,
+    viewerId: string | null,
+    requestOrigin: string,
+    includeSections = true,
+  ) {
+    return this.present(await this.loadById(userId), viewerId, requestOrigin, includeSections);
+  }
+
+  private async present(
+    row: ProfileRow,
+    viewerId: string | null,
+    requestOrigin: string,
+    includeSections: boolean,
+  ) {
     const privacy = await this.privacyRow(row.user_id);
     await this.privacy.requireProfileAccess(viewerId, row.user_id, privacy);
 

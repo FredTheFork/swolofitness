@@ -33,6 +33,11 @@ export class RateLimitGuard implements CanActivate {
     const http = context.switchToHttp();
     const request = http.getRequest<Request>();
     const response = http.getResponse<Response>();
+    // Health checks must answer while a dependency is down, or the orchestrator
+    // kills a task that could still serve traffic when Redis recovers.
+    if (request.path.startsWith('/health')) {
+      return true;
+    }
     const configured = this.reflector.getAllAndOverride<RateLimitOptions>(RATE_LIMIT_KEY, [
       context.getHandler(),
       context.getClass(),
@@ -64,15 +69,19 @@ export class RateLimitGuard implements CanActivate {
       if (error instanceof Error && error.name === 'AppError') {
         throw error;
       }
-      // The edge also limits, and the service must remain available if Redis is
-      // briefly down. Auth routes are additionally slowed by Argon2id cost.
       if (error instanceof Error && error.message.startsWith('Retry after')) {
         throw error;
       }
       if (this.isRateLimitError(error)) {
         throw error;
       }
-      this.logger.warn({ route: routeKey }, 'rate limiter unavailable; request allowed');
+      // Fail closed in production. An unlimited API is a cheaper denial of
+      // service than one that silently drops its own rate limits.
+      if (this.config.isProduction) {
+        this.logger.error({ route: routeKey }, 'rate limiter unavailable; request denied');
+        throw Errors.dependency('Rate limiting is temporarily unavailable');
+      }
+      this.logger.warn({ route: routeKey }, 'rate limiter unavailable; request allowed locally');
     }
     return true;
   }

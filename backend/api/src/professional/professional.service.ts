@@ -114,6 +114,50 @@ export class ProfessionalService {
     @Inject(AuditService) private readonly audit: AuditService,
   ) {}
 
+  /**
+   * Releases trainer time held by a booking that was never paid for. The
+   * payment window is 30 minutes from creation; expired holds stop occupying
+   * the trainer's calendar and their pending order is cancelled so a late
+   * payment cannot settle against a released booking.
+   */
+  async sweepExpiredPaymentHolds(now: Date = new Date()): Promise<number> {
+    const expired = await this.database.query<{
+      id: string;
+      client_id: string;
+      trainer_id: string;
+      session_id: string | null;
+    }>(
+      `UPDATE booking
+          SET status = 'expired', cancelled_by = 'system',
+              cancellation_reason = 'payment_window_expired', updated_at = now()
+        WHERE status = 'pending_payment' AND payment_due_at <= $1
+        RETURNING id, client_id, trainer_id, session_id`,
+      [now.toISOString()],
+    );
+    if (expired.rows.length === 0) return 0;
+    const ids = expired.rows.map((row) => row.id);
+    await this.database.query(
+      `UPDATE payment_order SET state = 'cancelled', updated_at = now()
+        WHERE booking_id = ANY($1::uuid[]) AND state = 'pending'`,
+      [ids],
+    );
+    for (const row of expired.rows) {
+      await this.notifications.notify({
+        recipientIds: [row.client_id, row.trainer_id],
+        type: 'booking.payment_expired',
+        subjectType: 'booking',
+        subjectId: row.id,
+        category: 'trainers',
+        payload: {
+          booking_id: row.id,
+          ...(row.session_id ? { session_id: row.session_id } : {}),
+        },
+        preview: 'An unpaid booking hold was released',
+      });
+    }
+    return expired.rows.length;
+  }
+
   private async requireProfile(userId: string): Promise<ProfessionalRow> {
     const profile = await this.profileRow(userId);
     if (!profile) throw Errors.notFound('Professional profile not found');

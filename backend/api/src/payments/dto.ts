@@ -21,6 +21,11 @@ export class ProductQueryDto {
   @IsOptional()
   @IsIn(['ios', 'android'])
   platform?: 'ios' | 'android';
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  kind?: string;
 }
 
 export class OrderCreateDto {
@@ -52,6 +57,11 @@ export class StoreVerifyDto {
   @IsOptional()
   @Matches(UUID_SHAPE)
   product_id?: string;
+
+  /** The pending order this purchase pays for, when one already exists. */
+  @IsOptional()
+  @Matches(UUID_SHAPE)
+  order_id?: string;
 }
 
 export class RefundRequestDto {

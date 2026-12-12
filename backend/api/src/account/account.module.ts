@@ -8,6 +8,7 @@ import { DeletionService } from './deletion.service.js';
 import { DevicesController } from './devices.controller.js';
 import { ExportService } from './export.service.js';
 import { ExternalDeletionController } from './external-deletion.controller.js';
+import { LegalController } from './legal.controller.js';
 import { NotificationPreferencesController } from './notification-preferences.controller.js';
 
 @Module({
@@ -16,6 +17,7 @@ import { NotificationPreferencesController } from './notification-preferences.co
     AccountController,
     DevicesController,
     ExternalDeletionController,
+    LegalController,
     NotificationPreferencesController,
   ],
   providers: [AccountService, DeletionService, ExportService, DeletionScheduler],

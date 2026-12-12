@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
-import { Database, LocalStore, uuidv7, type AppConfig } from '@swolo/platform';
+import { Database, LocalStore, S3Store, uuidv7, type AppConfig } from '@swolo/platform';
 import { APP_CONFIG } from '../tokens.js';
 import { AppError, Errors } from '../common/app-error.js';
 import { MediaProcessingService } from './media-processing.service.js';
@@ -132,6 +132,21 @@ export class MediaService {
     const storageKey = `${mediaId}${extension}`;
     const token = this.store.sign('media', mediaId, TICKET_TTL_SECONDS);
     const expiresAt = new Date(Date.now() + TICKET_TTL_SECONDS * 1000);
+    let uploadUrl: string;
+    let uploadHeaders: Record<string, string>;
+    if (this.store.isLocal) {
+      uploadUrl = `${requestOrigin ?? this.config.appOrigin}/_local/storage/${encodeURIComponent(token)}`;
+      uploadHeaders = { 'content-type': input.content_type };
+    } else {
+      const presigned = (this.store as S3Store).presignPut(
+        'media',
+        storageKey,
+        input.content_type,
+        TICKET_TTL_SECONDS,
+      );
+      uploadUrl = presigned.url;
+      uploadHeaders = presigned.headers;
+    }
 
     await this.database.transaction(async (client) => {
       await client.query(
@@ -149,10 +164,10 @@ export class MediaService {
 
     return {
       media_id: mediaId,
-      upload_url: `${requestOrigin ?? this.config.appOrigin}/_local/storage/${encodeURIComponent(token)}`,
+      upload_url: uploadUrl,
       method: 'PUT',
       expires_at: expiresAt.toISOString(),
-      headers: { 'content-type': input.content_type },
+      headers: uploadHeaders,
     };
   }
 
@@ -222,8 +237,35 @@ export class MediaService {
     );
     const media = result.rows[0];
     if (!media) throw Errors.notFound('Media not found');
-    if (media.status !== 'uploaded' && media.status !== 'processing') {
+    const directUpload = !this.store.isLocal && media.status === 'pending';
+    if (media.status !== 'uploaded' && media.status !== 'processing' && !directUpload) {
       throw Errors.conflict('conflict', `Media is ${media.status} and cannot be completed`);
+    }
+
+    if (directUpload) {
+      // The client uploaded directly to object storage, so the API confirms the
+      // object and its size before it runs the decoder.
+      const object = await (this.store as S3Store).head('media', media.storage_key);
+      if (!object) {
+        throw Errors.conflict('upload_incomplete', 'The uploaded file was not found in storage');
+      }
+      if (object.contentLength !== Number(media.byte_size)) {
+        throw Errors.validation([
+          {
+            field: 'byte_size',
+            code: 'mismatch',
+            message: 'the stored object does not match the declared size',
+          },
+        ]);
+      }
+      await this.database.query(
+        "UPDATE media_asset SET status = 'uploaded', updated_at = now() WHERE id = $1",
+        [media.id],
+      );
+      await this.database.query(
+        'UPDATE media_upload_ticket SET consumed_at = now() WHERE media_id = $1',
+        [media.id],
+      );
     }
 
     await this.processing.process(media.id);
@@ -276,7 +318,44 @@ export class MediaService {
   signedUrl(mediaId: string, ttlSeconds = 3600, requestOrigin?: string, variant?: string): string {
     const reference = variant ? `${mediaId}:${variant}` : mediaId;
     const token = this.store.sign('media', reference, ttlSeconds);
-    return `${requestOrigin ?? this.config.appOrigin}/_local/media/${encodeURIComponent(token)}`;
+    const origin = requestOrigin ?? this.config.appOrigin;
+    // Both adapters return an app URL. The local route streams the bytes; the
+    // object-storage route redirects to a fresh, short-lived presigned URL.
+    return this.store.isLocal
+      ? `${origin}/_local/media/${encodeURIComponent(token)}`
+      : `${origin}/v1/media/content/${encodeURIComponent(token)}`;
+  }
+
+  /**
+   * Resolves the opaque media token to a presigned object-storage URL. Only
+   * used by the redirect route when STORAGE_DRIVER=s3.
+   */
+  async presignedContentUrl(token: string): Promise<string> {
+    if (this.store.isLocal) throw Errors.notFound();
+    const { reference } = this.store.verify('media', token);
+    const [mediaId, variant] = reference.split(':', 2);
+    const ready = await this.database.query(
+      "SELECT 1 FROM media_asset WHERE id = $1 AND status = 'ready' AND deleted_at IS NULL",
+      [mediaId],
+    );
+    if (ready.rows.length === 0) throw Errors.notFound('Media not found');
+    let key = `${mediaId}`;
+    if (variant) {
+      const derivative = await this.database.query<{ storage_key: string }>(
+        'SELECT storage_key FROM media_variant WHERE media_id = $1 AND variant = $2',
+        [mediaId, variant],
+      );
+      const row = derivative.rows[0];
+      if (!row) throw Errors.notFound('Media variant not found');
+      key = row.storage_key;
+    } else {
+      const original = await this.database.query<{ storage_key: string }>(
+        'SELECT storage_key FROM media_asset WHERE id = $1',
+        [mediaId],
+      );
+      key = original.rows[0]?.storage_key ?? `${mediaId}`;
+    }
+    return (this.store as S3Store).presignGet('media', key, 300);
   }
 
   async urlIfReady(mediaId: string | null, requestOrigin?: string): Promise<string | null> {
@@ -345,12 +424,7 @@ export class MediaService {
         expires_at: expiresAt,
       })),
       created_at: media.created_at.toISOString(),
-      url:
-        media.status === 'ready'
-          ? `${requestOrigin ?? this.config.appOrigin}/_local/media/${encodeURIComponent(
-              this.store.sign('media', media.id, 3600),
-            )}`
-          : null,
+      url: media.status === 'ready' ? this.signedUrl(media.id, 3600, requestOrigin) : null,
     };
   }
 

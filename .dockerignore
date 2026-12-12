@@ -1,0 +1,26 @@
+# Build context hygiene for backend/Dockerfile. The image needs the pnpm
+# workspace manifests, backend sources and the migration SQL only.
+.git
+.github
+node_modules
+**/node_modules
+.local
+dist
+**/dist
+coverage
+**/coverage
+apps
+docs
+testing
+infrastructure
+contracts
+scripts
+*.apk
+*.zip
+*.rdb
+.env
+.env.*
+!.env.example
+**/.DS_Store
+**/*.log
+**/.turbo

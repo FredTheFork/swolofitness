@@ -1,9 +1,48 @@
 # SWOLO local data plane. Everything binds to loopback; no service is exposed
 # to the LAN or a tunnel. Images are pinned by tag and digest (ADR-058).
 #
-# Use ./scripts/dev-up, which supplies the generated .env.local. Running
-# `docker compose` directly requires `--env-file .env.local`.
+# Default profile — local development:
+#   ./scripts/dev-up          (supplies the generated .env.local)
+#
+# Production-like profile — the container images that ECS runs, against local
+# data services. It is the pre-deploy rehearsal, not a deployment:
+#   docker compose --env-file .env.production-like --profile production-like up -d
+# See infrastructure/README.md §4. Every secret is required; nothing has a
+# default that could leak into a real environment.
 name: swolo-local
+
+x-production-like-env: &production-like-env
+  APP_ENV: closed-test
+  APP_ORIGIN: ${APP_ORIGIN:-http://localhost:3000}
+  LOG_LEVEL: ${LOG_LEVEL:-info}
+  API_BIND: 0.0.0.0
+  ADMIN_BIND: 127.0.0.1
+  REALTIME_BIND: 0.0.0.0
+  DATABASE_URL: postgresql://${POSTGRES_USER:-swolo}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env.production-like}@postgres:5432/${POSTGRES_DB:-swolo}
+  REDIS_URL: redis://redis:6379
+  JWT_SIGNING_KEY: ${JWT_SIGNING_KEY:?set JWT_SIGNING_KEY in .env.production-like}
+  STAFF_JWT_SIGNING_KEY: ${STAFF_JWT_SIGNING_KEY:?set STAFF_JWT_SIGNING_KEY in .env.production-like}
+  REFRESH_TOKEN_PEPPER: ${REFRESH_TOKEN_PEPPER:?set REFRESH_TOKEN_PEPPER in .env.production-like}
+  CACHE_DRIVER: redis
+  STORAGE_DRIVER: local
+  LOCAL_MEDIA_ROOT: /data/media
+  LOCAL_EXPORT_ROOT: /data/exports
+  LOCAL_MAP_FIXTURES: /fixtures/maps
+  QUEUE_DRIVER: bullmq
+  EMAIL_DRIVER: mailpit
+  SMTP_HOST: mailpit
+  SMTP_PORT: 1025
+  PAYMENT_DRIVER: fake
+  STORE_BILLING_DRIVER: fake
+  PUSH_DRIVER: log
+  PLACES_DRIVER: fixture
+  MODERATION_DRIVER: local
+  ATTESTATION_DRIVER: test
+  CRASH_REPORTING_DRIVER: noop
+  SECRETS_DRIVER: env
+  MAP_STYLE_URL: /v1/map/style.json
+  AUTH_ALLOW_STAFF_MFA_BYPASS: "false"
+  OTEL_SERVICE_NAME: swolo-api
 
 services:
   postgres:
@@ -55,6 +94,134 @@ services:
       timeout: 3s
       retries: 30
 
+  # One-shot schema job. The API services wait for it to exit 0, so a bad
+  # migration stops the rehearsal before any new code serves traffic.
+  migrate:
+    profiles: ["production-like"]
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      target: migrate
+    restart: "no"
+    # Optional: values can come from the file passed with --env-file. The file
+    # is absent by default, so this does not break the dev profile.
+    env_file:
+      - path: .env.production-like
+        required: false
+    environment:
+      <<: *production-like-env
+      MIGRATIONS_DIR: /repo/backend/db/migrations
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - media-data:/data/media
+      - exports-data:/data/exports
+
+  api:
+    profiles: ["production-like"]
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      target: api
+    restart: unless-stopped
+    env_file:
+      - path: .env.production-like
+        required: false
+    environment:
+      <<: *production-like-env
+      API_PORT: "3000"
+      ADMIN_PORT: "3002"
+      REALTIME_URL: ws://realtime:3001
+    ports:
+      - "3000:3000"
+      - "127.0.0.1:3002:3002"
+    volumes:
+      - media-data:/data/media
+      - exports-data:/data/exports
+      - ./testing/fixtures/maps:/fixtures/maps:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health/live').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 4s
+      retries: 12
+      start_period: 20s
+
+  realtime:
+    profiles: ["production-like"]
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      target: realtime
+    restart: unless-stopped
+    env_file:
+      - path: .env.production-like
+        required: false
+    environment:
+      <<: *production-like-env
+      REALTIME_PORT: "3001"
+    ports:
+      - "3001:3001"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/health/live').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 4s
+      retries: 12
+      start_period: 20s
+
+  worker:
+    profiles: ["production-like"]
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      target: worker
+    restart: unless-stopped
+    env_file:
+      - path: .env.production-like
+        required: false
+    environment:
+      <<: *production-like-env
+    volumes:
+      - media-data:/data/media
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    # The worker has no listener. It writes a Redis heartbeat every five
+    # seconds, so readiness is checked against that key rather than a port.
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          node --input-type=module -e "import {Redis} from 'ioredis';
+          const c = new Redis(process.env.REDIS_URL, {maxRetriesPerRequest: 1,
+          connectTimeout: 2000, lazyConnect: true}); await c.connect();
+          const v = await c.get('swolo:' + process.env.APP_ENV + ':worker:heartbeat');
+          await c.quit(); process.exit(v ? 0 : 1);"
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
 volumes:
   postgres-data:
   redis-data:
+  media-data:
+  exports-data:

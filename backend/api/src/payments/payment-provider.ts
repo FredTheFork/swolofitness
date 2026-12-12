@@ -288,75 +288,15 @@ export function createPaymentProvider(config: AppConfig): PaymentProvider {
     : new FakePaymentProvider();
 }
 
-export interface StorePurchase {
-  readonly providerReference: string;
-  readonly state: 'active' | 'expired' | 'cancelled';
-  readonly currentPeriodEnd?: string;
-}
-
-export interface StoreBillingProvider {
-  readonly name: 'fake' | 'store';
-  verify(input: {
-    readonly provider: 'apple' | 'google';
-    readonly receipt: string;
-    readonly productId?: string;
-  }): Promise<StorePurchase>;
-}
-
-export class FakeStoreBillingProvider implements StoreBillingProvider {
-  readonly name = 'fake' as const;
-
-  verify(input: {
-    readonly provider: 'apple' | 'google';
-    readonly receipt: string;
-    readonly productId?: string;
-  }): Promise<StorePurchase> {
-    let parsed: {
-      provider_reference?: unknown;
-      state?: unknown;
-      current_period_end?: unknown;
-      product_id?: unknown;
-    };
-    try {
-      parsed = JSON.parse(input.receipt) as typeof parsed;
-    } catch {
-      throw Errors.validation([
-        { field: 'receipt', code: 'invalid_value', message: 'fake receipts are JSON objects' },
-      ]);
-    }
-    if (typeof parsed.provider_reference !== 'string' || parsed.provider_reference.length < 4) {
-      throw Errors.validation([
-        {
-          field: 'receipt',
-          code: 'invalid_value',
-          message: 'provider_reference is required in a fake receipt',
-        },
-      ]);
-    }
-    if (input.productId && parsed.product_id && parsed.product_id !== input.productId) {
-      throw Errors.conflict('receipt_product_mismatch', 'The receipt is for a different product');
-    }
-    return Promise.resolve({
-      providerReference: parsed.provider_reference,
-      state:
-        parsed.state === 'expired' || parsed.state === 'cancelled' ? parsed.state : 'active',
-      ...(typeof parsed.current_period_end === 'string'
-        ? { currentPeriodEnd: parsed.current_period_end }
-        : {}),
-    });
-  }
-}
-
-export class UnavailableStoreBillingProvider implements StoreBillingProvider {
-  readonly name = 'store' as const;
-
-  verify(): Promise<StorePurchase> {
-    return Promise.reject(Errors.providerNotConfigured('Store purchase verification'));
-  }
-}
-
-export function createStoreBillingProvider(config: AppConfig): StoreBillingProvider {
-  return config.storeBillingDriver === 'store'
-    ? new UnavailableStoreBillingProvider()
-    : new FakeStoreBillingProvider();
-}
+export {
+  AppleStoreBillingProvider,
+  createStoreBillingProvider,
+  FakeStoreBillingProvider,
+  GooglePlayBillingProvider,
+  StoreBillingProviderRouter,
+  type StoreBillingProvider,
+  type StoreNotification,
+  type StoreNotificationKind,
+  type StorePurchase,
+  type StoreVerifyInput,
+} from './store-billing.js';

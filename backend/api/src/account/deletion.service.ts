@@ -103,7 +103,6 @@ export class DeletionService {
       'DELETE FROM professional_availability WHERE user_id = $1',
       'DELETE FROM professional_availability_exception WHERE user_id = $1',
       'DELETE FROM professional_profile WHERE user_id = $1',
-      'DELETE FROM search_document WHERE entity_type = \'person\' AND entity_id = $1',
       'DELETE FROM media_usage WHERE media_id IN (SELECT id FROM media_asset WHERE owner_id = $1)',
       'DELETE FROM account_export_request WHERE user_id = $1',
       'DELETE FROM media_asset WHERE owner_id = $1',

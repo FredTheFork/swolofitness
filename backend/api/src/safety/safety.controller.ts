@@ -20,6 +20,8 @@ import {
   AppealCreateDto,
   PrivacyRequestCreateDto,
   PublicPrivacyRequestCreateDto,
+  REPORT_REASONS,
+  REPORT_TARGET_TYPES,
   ReportCreateDto,
   SafetyShareCreateDto,
   TrustedContactCreateDto,
@@ -43,6 +45,12 @@ export class SafetyController {
       dto.reason,
       dto.detail,
     );
+  }
+
+  /** The canonical list every report surface renders. Static route: declare it before :reportId. */
+  @Get('reports/reasons')
+  reasons() {
+    return { reasons: REPORT_REASONS, target_types: REPORT_TARGET_TYPES };
   }
 
   @Get('reports/:reportId')

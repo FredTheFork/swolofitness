@@ -19,6 +19,7 @@ import {
   RateLimit,
 } from '../common/http/decorators.js';
 import { requestOrigin } from '../common/http/origin.js';
+import { UuidV7Pipe } from '../common/http/uuid.pipe.js';
 import { APP_CONFIG } from '../tokens.js';
 import { ProfilesService } from './profiles.service.js';
 import {
@@ -44,6 +45,24 @@ export class ProfilesController {
   getProfile(@Param('handle') handle: string, @Req() request: Request) {
     return this.profiles.getByHandle(
       handle,
+      request.principal?.userId ?? null,
+      requestOrigin(request, this.config),
+    );
+  }
+
+  /**
+   * Deep links carry a member id, not a username. This route resolves the id
+   * through the same privacy and block rules as the username lookup.
+   */
+  @OptionalAuth()
+  @AllowUnverified()
+  @Get('profiles/id/:userId')
+  getProfileById(
+    @Param('userId', UuidV7Pipe) userId: string,
+    @Req() request: Request,
+  ) {
+    return this.profiles.getById(
+      userId,
       request.principal?.userId ?? null,
       requestOrigin(request, this.config),
     );

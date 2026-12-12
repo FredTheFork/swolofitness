@@ -18,6 +18,8 @@ function safeSegment(value: string): string {
  * client.
  */
 export class LocalStore {
+  readonly isLocal: boolean = true;
+
   constructor(
     private readonly roots: Readonly<Record<LocalStoreArea, string>>,
     private readonly signingKey: string,

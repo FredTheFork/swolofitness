@@ -1,7 +1,8 @@
-import { loadConfig } from '@swolo/platform';
+import { loadAwsSecretsIntoEnv, loadConfig } from '@swolo/platform';
 import { createWorkerRuntime } from './worker.js';
 
 async function main(): Promise<void> {
+  await loadAwsSecretsIntoEnv();
   const config = loadConfig();
   const runtime = createWorkerRuntime(config);
 

@@ -18,7 +18,14 @@ import { UuidV7Pipe } from '../common/http/uuid.pipe.js';
 import { APP_CONFIG } from '../tokens.js';
 import { VenueClaimListQueryDto } from '../venues/dto.js';
 import { VenuesService } from '../venues/venues.service.js';
-import { ClaimDecisionDto, AdminVenueMergeDto, AdminVenueVerificationDto, StaffLoginDto } from './dto.js';
+import {
+  AdminVenueMergeDto,
+  AdminVenueVerificationDto,
+  ClaimDecisionDto,
+  StaffLoginDto,
+  StaffMfaActivateDto,
+  StaffMfaEnrolDto,
+} from './dto.js';
 import { StaffAuthGuard } from './staff-auth.guard.js';
 import { StaffAuthService } from './staff-auth.service.js';
 import { requireStaff, type StaffPrincipal } from './principal.js';
@@ -36,6 +43,31 @@ export class StaffAuthController {
   @RateLimit({ limit: 10, windowSeconds: 900 })
   login(@Body() dto: StaffLoginDto, @Req() request: Request) {
     return this.auth.login(dto, request);
+  }
+
+  /**
+   * Enrolment is a password-authenticated action, not a session action, so a
+   * staff account created without an authenticator can still bootstrap one.
+   * The password is re-checked and the route is rate limited.
+   */
+  @Post('mfa/enrol')
+  @HttpCode(201)
+  @RateLimit({ limit: 5, windowSeconds: 900 })
+  enrolMfa(@Body() dto: StaffMfaEnrolDto, @Req() request: Request) {
+    return this.auth.enrolMfa(dto, request);
+  }
+
+  @Post('mfa/activate')
+  @HttpCode(200)
+  @RateLimit({ limit: 10, windowSeconds: 900 })
+  activateMfa(@Body() dto: StaffMfaActivateDto) {
+    return this.auth.activateMfa(dto);
+  }
+
+  @UseGuards(StaffAuthGuard)
+  @Get('mfa')
+  mfaStatus(@Req() request: Request) {
+    return this.auth.mfaStatus(currentStaff(request));
   }
 
   @UseGuards(StaffAuthGuard)

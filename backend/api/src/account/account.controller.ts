@@ -26,10 +26,10 @@ import { APP_CONFIG } from '../tokens.js';
 import { AuthService } from '../auth/auth.service.js';
 import {
   ConsentDto,
-  DeleteAccountDto,
   EmailChangeDto,
   UpdateMeDto,
 } from '../auth/dto.js';
+import { AccountDeletionDto } from './account-deletion.dto.js';
 import { AccountService } from './account.service.js';
 
 @Controller('v1/me')
@@ -104,7 +104,7 @@ export class AccountController {
   @UseInterceptors(IdempotencyInterceptor)
   deleteAccount(
     @CurrentPrincipal() principal: AuthenticatedPrincipal,
-    @Body() dto: DeleteAccountDto,
+    @Body() dto: AccountDeletionDto,
   ) {
     return this.account.deleteAccount(principal.userId, dto);
   }

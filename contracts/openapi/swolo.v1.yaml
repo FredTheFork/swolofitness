@@ -1423,6 +1423,28 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
 
+    post:
+      tags: [Venues]
+      operationId: createVenue
+      summary: Create a venue for later staff verification
+      x-required-role: member
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        '201':
+          description: Created venue
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Venue'
+        default:
+          $ref: '#/components/responses/Problem'
+
   /v1/venues/{venueId}:
     get:
       tags: [Venues]
@@ -1441,6 +1463,33 @@ paths:
       responses:
         '200':
           description: Venue
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Venue'
+        default:
+          $ref: '#/components/responses/Problem'
+
+    patch:
+      tags: [Venues]
+      operationId: patchVenueDetails
+      summary: Update venue details (owner or manager only)
+      x-required-role: member
+      parameters:
+        - name: venueId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        '200':
+          description: Updated venue
           content:
             application/json:
               schema:
@@ -3295,6 +3344,41 @@ paths:
 
   # ---------------------------------------------------------------- Payments
 
+  /v1/products:
+    get:
+      tags: [Payments]
+      operationId: listProducts
+      summary: Purchasable catalogue with the required rail per product
+      x-required-role: member
+      parameters:
+        - name: platform
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [ios, android]
+        - name: kind
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 40
+      responses:
+        '200':
+          description: Active products, newest catalogue first
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Product'
+        default:
+          $ref: '#/components/responses/Problem'
+
   /v1/products/{productId}:
     get:
       tags: [Payments]
@@ -4077,64 +4161,7 @@ paths:
 
   # ---------------------------------------------------------------- Analytics
 
-  /v1/events/batch:
-    post:
-      tags: [Analytics]
-      operationId: ingestProductEvents
-      summary: Batch first-party product events (no PII)
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [events]
-              properties:
-                events:
-                  type: array
-                  maxItems: 100
-                  items:
-                    $ref: '#/components/schemas/ProductEvent'
-      responses:
-        '202':
-          description: Accepted
-        default:
-          $ref: '#/components/responses/Problem'
 
-  # ---------------------------------------------------------------- Webhooks
-
-  /v1/webhooks/{provider}:
-    post:
-      tags: [Webhooks]
-      operationId: receiveWebhook
-      summary: Provider callback (signature verified; no user authentication)
-      security: []
-      parameters:
-        - name: provider
-          in: path
-          required: true
-          schema:
-            type: string
-            enum: [fake, stripe, apple_iap, google_play]
-        - name: signature
-          in: header
-          required: true
-          schema:
-            type: string
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              additionalProperties: true
-      responses:
-        '200':
-          description: Accepted or already processed
-        default:
-          $ref: '#/components/responses/Problem'
-
-  # ---------------------------------------------------------------- Completion (audit pass)
   /v1/me/email:
     patch:
       tags: [Account]
@@ -4500,6 +4527,34 @@ paths:
       responses:
         '204':
           description: Preference updated
+        default:
+          $ref: '#/components/responses/Problem'
+
+    patch:
+      tags: [Messaging]
+      operationId: updateConversationMute
+      summary: Mute or unmute a conversation until a time
+      x-required-role: member
+      parameters:
+        - name: conversationId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        '200':
+          description: Mute state
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
         default:
           $ref: '#/components/responses/Problem'
 
@@ -5220,129 +5275,6 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
 
-  /v1/admin/venue-claims:
-    get:
-      tags: [Administration]
-      operationId: adminVenueClaims
-      summary: Venue claim review queue
-      security:
-        - staffBearer: []
-      parameters:
-        - $ref: '#/components/parameters/Cursor'
-        - $ref: '#/components/parameters/Limit'
-      responses:
-        '200':
-          description: Claims
-          content:
-            application/json:
-              schema: {type: object, additionalProperties: true}
-        default:
-          $ref: '#/components/responses/Problem'
-
-  /v1/admin/venue-claims/{claimId}/decision:
-    post:
-      tags: [Administration]
-      operationId: adminVenueClaimDecision
-      summary: Approve or reject a venue claim (audited)
-      security:
-        - staffBearer: []
-      parameters:
-        - name: claimId
-          in: path
-          required: true
-          schema: {type: string, format: uuid}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [decision]
-              properties:
-                decision: {type: string, enum: [approve, reject]}
-                note: {type: string, maxLength: 1000}
-      responses:
-        '200':
-          description: Claim decided
-          content:
-            application/json:
-              schema: {type: object, additionalProperties: true}
-        default:
-          $ref: '#/components/responses/Problem'
-
-  /v1/admin/venues/duplicates:
-    get:
-      tags: [Administration]
-      operationId: adminVenueDuplicates
-      summary: Duplicate venue candidates
-      security:
-        - staffBearer: []
-      responses:
-        '200':
-          description: Candidates
-          content:
-            application/json:
-              schema: {type: object, additionalProperties: true}
-        default:
-          $ref: '#/components/responses/Problem'
-
-  /v1/admin/venues/{venueId}/verification:
-    post:
-      tags: [Administration]
-      operationId: adminVenueVerification
-      summary: Set venue verification status (audited)
-      security:
-        - staffBearer: []
-      parameters:
-        - name: venueId
-          in: path
-          required: true
-          schema: {type: string, format: uuid}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [status]
-              properties:
-                status: {type: string, enum: [unverified, pending, verified, rejected]}
-                note: {type: string, maxLength: 1000}
-      responses:
-        '200':
-          description: Venue updated
-          content:
-            application/json:
-              schema: {type: object, additionalProperties: true}
-        default:
-          $ref: '#/components/responses/Problem'
-
-  /v1/admin/venues/merge:
-    post:
-      tags: [Administration]
-      operationId: adminVenueMerge
-      summary: Merge duplicate venues (audited)
-      security:
-        - staffBearer: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [source_venue_id, target_venue_id, reason]
-              properties:
-                source_venue_id: {type: string, format: uuid}
-                target_venue_id: {type: string, format: uuid}
-                reason: {type: string, minLength: 3, maxLength: 1000}
-      responses:
-        '200':
-          description: Venues merged
-          content:
-            application/json:
-              schema: {type: object, additionalProperties: true}
-        default:
-          $ref: '#/components/responses/Problem'
 
   /v1/admin/professional-applications:
     get:
@@ -5532,6 +5464,3974 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
 
+  /v1/legal:
+    get:
+      tags: [Account]
+      operationId: "getV1Legal"
+      summary: "Read legal"
+      security: []
+      x-required-role: "public"
+      responses:
+        '200':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/checkins/{checkinId}/history:
+    delete:
+      tags: [CheckIns]
+      operationId: "deleteV1CheckinsByCheckinIdHistory"
+      summary: "Delete checkins checkinId history"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "checkinId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      responses:
+        '204':
+          description: "No content"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/users/{userId}/active-status:
+    get:
+      tags: [Social]
+      operationId: "getV1UsersByUserIdActiveStatus"
+      summary: "Read users userId active status"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "userId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      responses:
+        '200':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/clubs/{clubId}/members/requests:
+    get:
+      tags: [Communities]
+      operationId: "getV1ClubsByClubIdMembersRequests"
+      summary: "Read clubs clubId members requests"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "clubId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      responses:
+        '200':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/clubs/{clubId}/members/{userId}/accept:
+    post:
+      tags: [Communities]
+      operationId: "postV1ClubsByClubIdMembersByUserIdAccept"
+      summary: "Create clubs clubId members userId accept"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "clubId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+        -
+          name: "userId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              additionalProperties: true
+              description: "Validated by the controller DTO."
+      responses:
+        '204':
+          description: "No content"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/clubs/{clubId}/members/{userId}/reject:
+    post:
+      tags: [Communities]
+      operationId: "postV1ClubsByClubIdMembersByUserIdReject"
+      summary: "Create clubs clubId members userId reject"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "clubId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+        -
+          name: "userId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              additionalProperties: true
+              description: "Validated by the controller DTO."
+      responses:
+        '204':
+          description: "No content"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/clubs/{clubId}/members/{userId}/suspend:
+    post:
+      tags: [Communities]
+      operationId: "postV1ClubsByClubIdMembersByUserIdSuspend"
+      summary: "Create clubs clubId members userId suspend"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "clubId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+        -
+          name: "userId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              additionalProperties: true
+              description: "Validated by the controller DTO."
+      responses:
+        '204':
+          description: "No content"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/clubs/{clubId}/members/{userId}/ban:
+    post:
+      tags: [Communities]
+      operationId: "postV1ClubsByClubIdMembersByUserIdBan"
+      summary: "Create clubs clubId members userId ban"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "clubId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+        -
+          name: "userId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              additionalProperties: true
+              description: "Validated by the controller DTO."
+      responses:
+        '204':
+          description: "No content"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/clubs/{clubId}/members/{userId}/reinstate:
+    post:
+      tags: [Communities]
+      operationId: "postV1ClubsByClubIdMembersByUserIdReinstate"
+      summary: "Create clubs clubId members userId reinstate"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "clubId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+        -
+          name: "userId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              additionalProperties: true
+              description: "Validated by the controller DTO."
+      responses:
+        '204':
+          description: "No content"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/clubs/{clubId}/members/{userId}/buddy:
+    post:
+      tags: [Communities]
+      operationId: "postV1ClubsByClubIdMembersByUserIdBuddy"
+      summary: "Create clubs clubId members userId buddy"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "clubId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+        -
+          name: "userId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              additionalProperties: true
+              description: "Validated by the controller DTO."
+      responses:
+        '204':
+          description: "No content"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/me/club-invitations:
+    get:
+      tags: [Account]
+      operationId: "getV1MeClubInvitations"
+      summary: "Read me club invitations"
+      x-required-role: "member"
+      responses:
+        '200':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/club-invitations/{invitationId}/accept:
+    post:
+      tags: [Communities]
+      operationId: "postV1ClubInvitationsByInvitationIdAccept"
+      summary: "Create club invitations invitationId accept"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "invitationId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              additionalProperties: true
+              description: "Validated by the controller DTO."
+      responses:
+        '204':
+          description: "No content"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/club-invitations/{invitationId}/decline:
+    post:
+      tags: [Communities]
+      operationId: "postV1ClubInvitationsByInvitationIdDecline"
+      summary: "Create club invitations invitationId decline"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "invitationId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              additionalProperties: true
+              description: "Validated by the controller DTO."
+      responses:
+        '204':
+          description: "No content"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/clubs/{clubId}/permissions:
+    get:
+      tags: [Communities]
+      operationId: "getV1ClubsByClubIdPermissions"
+      summary: "Read clubs clubId permissions"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "clubId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      responses:
+        '200':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+    put:
+      tags: [Communities]
+      operationId: "putV1ClubsByClubIdPermissions"
+      summary: "Replace clubs clubId permissions"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "clubId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              additionalProperties: true
+              description: "Validated by the controller DTO."
+      responses:
+        '204':
+          description: "No content"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/community-channels/{channelId}/messages:
+    get:
+      tags: [Communities]
+      operationId: "getV1CommunityChannelsByChannelIdMessages"
+      summary: "Read community channels channelId messages"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "channelId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      responses:
+        '200':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      tags: [Communities]
+      operationId: "postV1CommunityChannelsByChannelIdMessages"
+      summary: "Create community channels channelId messages"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "channelId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              additionalProperties: true
+              description: "Validated by the controller DTO."
+      responses:
+        '201':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/clubs/{clubId}/posts:
+    get:
+      tags: [Communities]
+      operationId: "getV1ClubsByClubIdPosts"
+      summary: "Read clubs clubId posts"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "clubId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      responses:
+        '200':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      tags: [Communities]
+      operationId: "postV1ClubsByClubIdPosts"
+      summary: "Create clubs clubId posts"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "clubId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              additionalProperties: true
+              description: "Validated by the controller DTO."
+      responses:
+        '201':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/crews/{crewId}:
+    get:
+      tags: [Communities]
+      operationId: "getV1CrewsByCrewId"
+      summary: "Read crews crewId"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "crewId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      responses:
+        '200':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+    patch:
+      tags: [Communities]
+      operationId: "patchV1CrewsByCrewId"
+      summary: "Update crews crewId"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "crewId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              additionalProperties: true
+              description: "Validated by the controller DTO."
+      responses:
+        '200':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/crews/{crewId}/leave:
+    post:
+      tags: [Communities]
+      operationId: "postV1CrewsByCrewIdLeave"
+      summary: "Create crews crewId leave"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "crewId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              additionalProperties: true
+              description: "Validated by the controller DTO."
+      responses:
+        '204':
+          description: "No content"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/crews/{crewId}/members:
+    get:
+      tags: [Communities]
+      operationId: "getV1CrewsByCrewIdMembers"
+      summary: "Read crews crewId members"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "crewId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      responses:
+        '200':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/crews/{crewId}/requests:
+    get:
+      tags: [Communities]
+      operationId: "getV1CrewsByCrewIdRequests"
+      summary: "Read crews crewId requests"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "crewId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      responses:
+        '200':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/crews/{crewId}/members/{userId}/accept:
+    post:
+      tags: [Communities]
+      operationId: "postV1CrewsByCrewIdMembersByUserIdAccept"
+      summary: "Create crews crewId members userId accept"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "crewId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+        -
+          name: "userId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              additionalProperties: true
+              description: "Validated by the controller DTO."
+      responses:
+        '204':
+          description: "No content"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/crews/{crewId}/members/{userId}/reject:
+    post:
+      tags: [Communities]
+      operationId: "postV1CrewsByCrewIdMembersByUserIdReject"
+      summary: "Create crews crewId members userId reject"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "crewId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+        -
+          name: "userId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              additionalProperties: true
+              description: "Validated by the controller DTO."
+      responses:
+        '204':
+          description: "No content"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/crews/{crewId}/members/{userId}:
+    delete:
+      tags: [Communities]
+      operationId: "deleteV1CrewsByCrewIdMembersByUserId"
+      summary: "Delete crews crewId members userId"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "crewId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+        -
+          name: "userId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      responses:
+        '204':
+          description: "No content"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/crews/{crewId}/invitations:
+    post:
+      tags: [Communities]
+      operationId: "postV1CrewsByCrewIdInvitations"
+      summary: "Create crews crewId invitations"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "crewId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              additionalProperties: true
+              description: "Validated by the controller DTO."
+      responses:
+        '201':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/me/crew-invitations:
+    get:
+      tags: [Account]
+      operationId: "getV1MeCrewInvitations"
+      summary: "Read me crew invitations"
+      x-required-role: "member"
+      responses:
+        '200':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/crew-invitations/{invitationId}/accept:
+    post:
+      tags: [Communities]
+      operationId: "postV1CrewInvitationsByInvitationIdAccept"
+      summary: "Create crew invitations invitationId accept"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "invitationId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              additionalProperties: true
+              description: "Validated by the controller DTO."
+      responses:
+        '204':
+          description: "No content"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/crew-invitations/{invitationId}/decline:
+    post:
+      tags: [Communities]
+      operationId: "postV1CrewInvitationsByInvitationIdDecline"
+      summary: "Create crew invitations invitationId decline"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "invitationId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              additionalProperties: true
+              description: "Validated by the controller DTO."
+      responses:
+        '204':
+          description: "No content"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/crews/{crewId}/channels:
+    get:
+      tags: [Communities]
+      operationId: "getV1CrewsByCrewIdChannels"
+      summary: "Read crews crewId channels"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "crewId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      responses:
+        '200':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/crews/{crewId}/availability:
+    get:
+      tags: [Communities]
+      operationId: "getV1CrewsByCrewIdAvailability"
+      summary: "Read crews crewId availability"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "crewId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      responses:
+        '200':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+    put:
+      tags: [Communities]
+      operationId: "putV1CrewsByCrewIdAvailability"
+      summary: "Replace crews crewId availability"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "crewId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              additionalProperties: true
+              description: "Validated by the controller DTO."
+      responses:
+        '200':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/feed/following:
+    get:
+      tags: [Content]
+      operationId: "getV1FeedFollowing"
+      summary: "Read feed following"
+      x-required-role: "member"
+      responses:
+        '200':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/feed/clubs/{clubId}:
+    get:
+      tags: [Content]
+      operationId: "getV1FeedClubsByClubId"
+      summary: "Read feed clubs clubId"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "clubId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      responses:
+        '200':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/feed/crews/{crewId}:
+    get:
+      tags: [Content]
+      operationId: "getV1FeedCrewsByCrewId"
+      summary: "Read feed crews crewId"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "crewId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      responses:
+        '200':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/feed/venues/{venueId}:
+    get:
+      tags: [Content]
+      operationId: "getV1FeedVenuesByVenueId"
+      summary: "Read feed venues venueId"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "venueId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      responses:
+        '200':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/feed/users/{userId}:
+    get:
+      tags: [Content]
+      operationId: "getV1FeedUsersByUserId"
+      summary: "Read feed users userId"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "userId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      responses:
+        '200':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/feed/events/{eventId}:
+    get:
+      tags: [Content]
+      operationId: "getV1FeedEventsByEventId"
+      summary: "Read feed events eventId"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "eventId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      responses:
+        '200':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/content/saved:
+    get:
+      tags: [Content]
+      operationId: "getV1ContentSaved"
+      summary: "Read content saved"
+      x-required-role: "member"
+      responses:
+        '200':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/feed/saved:
+    get:
+      tags: [Content]
+      operationId: "getV1FeedSaved"
+      summary: "Read feed saved"
+      x-required-role: "member"
+      responses:
+        '200':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/comments/{commentId}:
+    delete:
+      tags: [Content]
+      operationId: "deleteV1CommentsByCommentId"
+      summary: "Delete comments commentId"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "commentId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      responses:
+        '204':
+          description: "No content"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/posts/{postId}/save:
+    post:
+      tags: [Content]
+      operationId: "postV1PostsByPostIdSave"
+      summary: "Create posts postId save"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "postId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              additionalProperties: true
+              description: "Validated by the controller DTO."
+      responses:
+        '204':
+          description: "No content"
+        default:
+          $ref: "#/components/responses/Problem"
+    delete:
+      tags: [Content]
+      operationId: "deleteV1PostsByPostIdSave"
+      summary: "Delete posts postId save"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "postId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      responses:
+        '204':
+          description: "No content"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/posts/{postId}/hide:
+    post:
+      tags: [Content]
+      operationId: "postV1PostsByPostIdHide"
+      summary: "Create posts postId hide"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "postId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              additionalProperties: true
+              description: "Validated by the controller DTO."
+      responses:
+        '204':
+          description: "No content"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/posts/{postId}/share:
+    post:
+      tags: [Content]
+      operationId: "postV1PostsByPostIdShare"
+      summary: "Create posts postId share"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "postId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              additionalProperties: true
+              description: "Validated by the controller DTO."
+      responses:
+        '201':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/events/by-ids:
+    post:
+      tags: [Events]
+      operationId: "postV1EventsByIds"
+      summary: "Create events by ids"
+      x-required-role: "member"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              additionalProperties: true
+              description: "Validated by the controller DTO."
+      responses:
+        '201':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/events/{eventId}/rsvp/{userId}/accept:
+    post:
+      tags: [Events]
+      operationId: "postV1EventsByEventIdRsvpByUserIdAccept"
+      summary: "Create events eventId rsvp userId accept"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "eventId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+        -
+          name: "userId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              additionalProperties: true
+              description: "Validated by the controller DTO."
+      responses:
+        '204':
+          description: "No content"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/events/{eventId}/rsvp/{userId}/reject:
+    post:
+      tags: [Events]
+      operationId: "postV1EventsByEventIdRsvpByUserIdReject"
+      summary: "Create events eventId rsvp userId reject"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "eventId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+        -
+          name: "userId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              additionalProperties: true
+              description: "Validated by the controller DTO."
+      responses:
+        '204':
+          description: "No content"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/events/{eventId}/attendance/confirm:
+    post:
+      tags: [Events]
+      operationId: "postV1EventsByEventIdAttendanceConfirm"
+      summary: "Create events eventId attendance confirm"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "eventId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              additionalProperties: true
+              description: "Validated by the controller DTO."
+      responses:
+        '201':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/events/{eventId}/visibility:
+    patch:
+      tags: [Events]
+      operationId: "patchV1EventsByEventIdVisibility"
+      summary: "Update events eventId visibility"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "eventId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              additionalProperties: true
+              description: "Validated by the controller DTO."
+      responses:
+        '204':
+          description: "No content"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/events/{eventId}/albums:
+    get:
+      tags: [Events]
+      operationId: "getV1EventsByEventIdAlbums"
+      summary: "Read events eventId albums"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "eventId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      responses:
+        '200':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      tags: [Events]
+      operationId: "postV1EventsByEventIdAlbums"
+      summary: "Create events eventId albums"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "eventId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              additionalProperties: true
+              description: "Validated by the controller DTO."
+      responses:
+        '201':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/events/{eventId}/albums/{albumId}/items:
+    post:
+      tags: [Events]
+      operationId: "postV1EventsByEventIdAlbumsByAlbumIdItems"
+      summary: "Create events eventId albums albumId items"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "eventId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+        -
+          name: "albumId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              additionalProperties: true
+              description: "Validated by the controller DTO."
+      responses:
+        '201':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/events/{eventId}/feedback:
+    post:
+      tags: [Events]
+      operationId: "postV1EventsByEventIdFeedback"
+      summary: "Create events eventId feedback"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "eventId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              additionalProperties: true
+              description: "Validated by the controller DTO."
+      responses:
+        '201':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+    get:
+      tags: [Events]
+      operationId: "getV1EventsByEventIdFeedback"
+      summary: "Read events eventId feedback"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "eventId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      responses:
+        '200':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/events/{eventId}/changes:
+    get:
+      tags: [Events]
+      operationId: "getV1EventsByEventIdChanges"
+      summary: "Read events eventId changes"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "eventId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      responses:
+        '200':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/events/{eventId}/report:
+    post:
+      tags: [Events]
+      operationId: "postV1EventsByEventIdReport"
+      summary: "Create events eventId report"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "eventId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              additionalProperties: true
+              description: "Validated by the controller DTO."
+      responses:
+        '202':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/events/{eventId}/invitations:
+    post:
+      tags: [Events]
+      operationId: "postV1EventsByEventIdInvitations"
+      summary: "Create events eventId invitations"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "eventId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              additionalProperties: true
+              description: "Validated by the controller DTO."
+      responses:
+        '204':
+          description: "No content"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/events/{eventId}/invitations/accept:
+    post:
+      tags: [Events]
+      operationId: "postV1EventsByEventIdInvitationsAccept"
+      summary: "Create events eventId invitations accept"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "eventId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              additionalProperties: true
+              description: "Validated by the controller DTO."
+      responses:
+        '204':
+          description: "No content"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/events/{eventId}/invitations/decline:
+    post:
+      tags: [Events]
+      operationId: "postV1EventsByEventIdInvitationsDecline"
+      summary: "Create events eventId invitations decline"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "eventId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              additionalProperties: true
+              description: "Validated by the controller DTO."
+      responses:
+        '204':
+          description: "No content"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/events/{eventId}/suggestions:
+    get:
+      tags: [Events]
+      operationId: "getV1EventsByEventIdSuggestions"
+      summary: "Read events eventId suggestions"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "eventId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      responses:
+        '200':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/me/location:
+    get:
+      tags: [Account]
+      operationId: "getV1MeLocation"
+      summary: "Read me location"
+      x-required-role: "member"
+      responses:
+        '200':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+    put:
+      tags: [Account]
+      operationId: "putV1MeLocation"
+      summary: "Replace me location"
+      x-required-role: "member"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              additionalProperties: true
+              description: "Validated by the controller DTO."
+      responses:
+        '200':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+    delete:
+      tags: [Account]
+      operationId: "deleteV1MeLocation"
+      summary: "Delete me location"
+      x-required-role: "member"
+      responses:
+        '204':
+          description: "No content"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/partner-invitations:
+    get:
+      tags: [Matching]
+      operationId: "getV1PartnerInvitations"
+      summary: "Read partner invitations"
+      x-required-role: "member"
+      responses:
+        '200':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      tags: [Matching]
+      operationId: "postV1PartnerInvitations"
+      summary: "Create partner invitations"
+      x-required-role: "member"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              additionalProperties: true
+              description: "Validated by the controller DTO."
+      responses:
+        '201':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/partner-invitations/{invitationId}/accept:
+    post:
+      tags: [Matching]
+      operationId: "postV1PartnerInvitationsByInvitationIdAccept"
+      summary: "Create partner invitations invitationId accept"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "invitationId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              additionalProperties: true
+              description: "Validated by the controller DTO."
+      responses:
+        '204':
+          description: "No content"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/partner-invitations/{invitationId}/decline:
+    post:
+      tags: [Matching]
+      operationId: "postV1PartnerInvitationsByInvitationIdDecline"
+      summary: "Create partner invitations invitationId decline"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "invitationId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              additionalProperties: true
+              description: "Validated by the controller DTO."
+      responses:
+        '204':
+          description: "No content"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/partner-invitations/{invitationId}:
+    delete:
+      tags: [Matching]
+      operationId: "deleteV1PartnerInvitationsByInvitationId"
+      summary: "Delete partner invitations invitationId"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "invitationId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      responses:
+        '204':
+          description: "No content"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/me/routine/signals/{signalId}:
+    delete:
+      tags: [Account]
+      operationId: "deleteV1MeRoutineSignalsBySignalId"
+      summary: "Delete me routine signals signalId"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "signalId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      responses:
+        '204':
+          description: "No content"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/media/content/{token}:
+    get:
+      tags: [Media]
+      operationId: "getV1MediaContentByToken"
+      summary: "Read media content token"
+      security: []
+      x-required-role: "public"
+      parameters:
+        -
+          name: "token"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        '200':
+          description: "Media bytes"
+          content:
+            application/octet-stream:
+              schema:
+                type: "string"
+                format: "binary"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/conversation-invites:
+    get:
+      tags: [Messaging]
+      operationId: "getV1ConversationInvites"
+      summary: "Read conversation invites"
+      x-required-role: "member"
+      responses:
+        '200':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/message-requests:
+    get:
+      tags: [Messaging]
+      operationId: "getV1MessageRequests"
+      summary: "Read message requests"
+      x-required-role: "member"
+      responses:
+        '200':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/message-requests/{requestId}/decline:
+    post:
+      tags: [Messaging]
+      operationId: "postV1MessageRequestsByRequestIdDecline"
+      summary: "Create message requests requestId decline"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "requestId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              additionalProperties: true
+              description: "Validated by the controller DTO."
+      responses:
+        '204':
+          description: "No content"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/conversations/{conversationId}:
+    get:
+      tags: [Messaging]
+      operationId: "getV1ConversationsByConversationId"
+      summary: "Read conversations conversationId"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "conversationId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      responses:
+        '200':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+    patch:
+      tags: [Messaging]
+      operationId: "patchV1ConversationsByConversationId"
+      summary: "Update conversations conversationId"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "conversationId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              additionalProperties: true
+              description: "Validated by the controller DTO."
+      responses:
+        '200':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/conversations/{conversationId}/delivered:
+    post:
+      tags: [Messaging]
+      operationId: "postV1ConversationsByConversationIdDelivered"
+      summary: "Create conversations conversationId delivered"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "conversationId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              additionalProperties: true
+              description: "Validated by the controller DTO."
+      responses:
+        '200':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/conversations/{conversationId}/archive:
+    post:
+      tags: [Messaging]
+      operationId: "postV1ConversationsByConversationIdArchive"
+      summary: "Create conversations conversationId archive"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "conversationId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              additionalProperties: true
+              description: "Validated by the controller DTO."
+      responses:
+        '204':
+          description: "No content"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/conversations/{conversationId}/members:
+    get:
+      tags: [Messaging]
+      operationId: "getV1ConversationsByConversationIdMembers"
+      summary: "Read conversations conversationId members"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "conversationId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      responses:
+        '200':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      tags: [Messaging]
+      operationId: "postV1ConversationsByConversationIdMembers"
+      summary: "Create conversations conversationId members"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "conversationId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              additionalProperties: true
+              description: "Validated by the controller DTO."
+      responses:
+        '204':
+          description: "No content"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/conversations/{conversationId}/members/{userId}:
+    patch:
+      tags: [Messaging]
+      operationId: "patchV1ConversationsByConversationIdMembersByUserId"
+      summary: "Update conversations conversationId members userId"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "conversationId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+        -
+          name: "userId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              additionalProperties: true
+              description: "Validated by the controller DTO."
+      responses:
+        '204':
+          description: "No content"
+        default:
+          $ref: "#/components/responses/Problem"
+    delete:
+      tags: [Messaging]
+      operationId: "deleteV1ConversationsByConversationIdMembersByUserId"
+      summary: "Delete conversations conversationId members userId"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "conversationId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+        -
+          name: "userId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      responses:
+        '204':
+          description: "No content"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/conversations/{conversationId}/invites:
+    post:
+      tags: [Messaging]
+      operationId: "postV1ConversationsByConversationIdInvites"
+      summary: "Create conversations conversationId invites"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "conversationId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              additionalProperties: true
+              description: "Validated by the controller DTO."
+      responses:
+        '201':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/conversation-invites/{inviteId}/accept:
+    post:
+      tags: [Messaging]
+      operationId: "postV1ConversationInvitesByInviteIdAccept"
+      summary: "Create conversation invites inviteId accept"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "inviteId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              additionalProperties: true
+              description: "Validated by the controller DTO."
+      responses:
+        '201':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/conversation-invites/{inviteId}/decline:
+    post:
+      tags: [Messaging]
+      operationId: "postV1ConversationInvitesByInviteIdDecline"
+      summary: "Create conversation invites inviteId decline"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "inviteId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              additionalProperties: true
+              description: "Validated by the controller DTO."
+      responses:
+        '204':
+          description: "No content"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/conversations/{conversationId}/leave:
+    post:
+      tags: [Messaging]
+      operationId: "postV1ConversationsByConversationIdLeave"
+      summary: "Create conversations conversationId leave"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "conversationId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              additionalProperties: true
+              description: "Validated by the controller DTO."
+      responses:
+        '204':
+          description: "No content"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/messages/{messageId}/reactions:
+    post:
+      tags: [Messaging]
+      operationId: "postV1MessagesByMessageIdReactions"
+      summary: "Create messages messageId reactions"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "messageId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              additionalProperties: true
+              description: "Validated by the controller DTO."
+      responses:
+        '204':
+          description: "No content"
+        default:
+          $ref: "#/components/responses/Problem"
+    patch:
+      tags: [Messaging]
+      operationId: "patchV1MessagesByMessageIdReactions"
+      summary: "Update messages messageId reactions"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "messageId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              additionalProperties: true
+              description: "Validated by the controller DTO."
+      responses:
+        '204':
+          description: "No content"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/messages/{messageId}/reactions/{reaction}:
+    delete:
+      tags: [Messaging]
+      operationId: "deleteV1MessagesByMessageIdReactionsByReaction"
+      summary: "Delete messages messageId reactions reaction"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "messageId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+        -
+          name: "reaction"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        '204':
+          description: "No content"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/admin/reports:
+    get:
+      tags: [Administration]
+      operationId: "getV1AdminReports"
+      summary: "Read admin reports"
+      x-required-role: "staff"
+      responses:
+        '200':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/admin/cases/{caseId}:
+    get:
+      tags: [Administration]
+      operationId: "getV1AdminCasesByCaseId"
+      summary: "Read admin cases caseId"
+      x-required-role: "staff"
+      parameters:
+        -
+          name: "caseId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      responses:
+        '200':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/admin/enforcements/{enforcementId}/revoke:
+    post:
+      tags: [Administration]
+      operationId: "postV1AdminEnforcementsByEnforcementIdRevoke"
+      summary: "Create admin enforcements enforcementId revoke"
+      x-required-role: "staff"
+      parameters:
+        -
+          name: "enforcementId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              additionalProperties: true
+              description: "Validated by the controller DTO."
+      responses:
+        '201':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/moments/{momentId}:
+    get:
+      tags: [Moments]
+      operationId: "getV1MomentsByMomentId"
+      summary: "Read moments momentId"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "momentId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      responses:
+        '200':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+    delete:
+      tags: [Moments]
+      operationId: "deleteV1MomentsByMomentId"
+      summary: "Delete moments momentId"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "momentId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      responses:
+        '204':
+          description: "No content"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/moments/{momentId}/comments:
+    get:
+      tags: [Moments]
+      operationId: "getV1MomentsByMomentIdComments"
+      summary: "Read moments momentId comments"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "momentId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      responses:
+        '200':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      tags: [Moments]
+      operationId: "postV1MomentsByMomentIdComments"
+      summary: "Create moments momentId comments"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "momentId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              additionalProperties: true
+              description: "Validated by the controller DTO."
+      responses:
+        '201':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/moment-comments/{commentId}:
+    delete:
+      tags: [System]
+      operationId: "deleteV1MomentCommentsByCommentId"
+      summary: "Delete moment comments commentId"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "commentId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      responses:
+        '204':
+          description: "No content"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/moments/{momentId}/reactions:
+    post:
+      tags: [Moments]
+      operationId: "postV1MomentsByMomentIdReactions"
+      summary: "Create moments momentId reactions"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "momentId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              additionalProperties: true
+              description: "Validated by the controller DTO."
+      responses:
+        '204':
+          description: "No content"
+        default:
+          $ref: "#/components/responses/Problem"
+    patch:
+      tags: [Moments]
+      operationId: "patchV1MomentsByMomentIdReactions"
+      summary: "Update moments momentId reactions"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "momentId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              additionalProperties: true
+              description: "Validated by the controller DTO."
+      responses:
+        '204':
+          description: "No content"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/moments/{momentId}/reactions/{reactionType}:
+    delete:
+      tags: [Moments]
+      operationId: "deleteV1MomentsByMomentIdReactionsByReactionType"
+      summary: "Delete moments momentId reactions reactionType"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "momentId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+        -
+          name: "reactionType"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        '204':
+          description: "No content"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/notifications/unread-count:
+    get:
+      tags: [Notifications]
+      operationId: "getV1NotificationsUnreadCount"
+      summary: "Read notifications unread count"
+      x-required-role: "member"
+      responses:
+        '200':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/notifications/{notificationId}/deliveries:
+    get:
+      tags: [Notifications]
+      operationId: "getV1NotificationsByNotificationIdDeliveries"
+      summary: "Read notifications notificationId deliveries"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "notificationId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      responses:
+        '200':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/notifications/read-all:
+    post:
+      tags: [Notifications]
+      operationId: "postV1NotificationsReadAll"
+      summary: "Create notifications read all"
+      x-required-role: "member"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              additionalProperties: true
+              description: "Validated by the controller DTO."
+      responses:
+        '204':
+          description: "No content"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/notifications/{notificationId}/read:
+    post:
+      tags: [Notifications]
+      operationId: "postV1NotificationsByNotificationIdRead"
+      summary: "Create notifications notificationId read"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "notificationId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              additionalProperties: true
+              description: "Validated by the controller DTO."
+      responses:
+        '204':
+          description: "No content"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/orders/{orderId}:
+    get:
+      tags: [Payments]
+      operationId: "getV1OrdersByOrderId"
+      summary: "Read orders orderId"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "orderId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      responses:
+        '200':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/orders/{orderId}/receipt:
+    get:
+      tags: [Payments]
+      operationId: "getV1OrdersByOrderIdReceipt"
+      summary: "Read orders orderId receipt"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "orderId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      responses:
+        '200':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/orders/{orderId}/receipt/email:
+    post:
+      tags: [Payments]
+      operationId: "postV1OrdersByOrderIdReceiptEmail"
+      summary: "Create orders orderId receipt email"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "orderId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              additionalProperties: true
+              description: "Validated by the controller DTO."
+      responses:
+        '202':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/subscriptions/me/cancel:
+    post:
+      tags: [System]
+      operationId: "postV1SubscriptionsMeCancel"
+      summary: "Create subscriptions me cancel"
+      x-required-role: "member"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              additionalProperties: true
+              description: "Validated by the controller DTO."
+      responses:
+        '200':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/webhooks/stripe:
+    post:
+      tags: [Webhooks]
+      operationId: "postV1WebhooksStripe"
+      summary: "Create webhooks stripe"
+      x-required-role: "member"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              additionalProperties: true
+              description: "Validated by the controller DTO."
+      responses:
+        '200':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/webhooks/apple:
+    post:
+      tags: [Webhooks]
+      operationId: "postV1WebhooksApple"
+      summary: "Create webhooks apple"
+      x-required-role: "public"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              additionalProperties: true
+              description: "Validated by the controller DTO."
+      responses:
+        '200':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/webhooks/google:
+    post:
+      tags: [Webhooks]
+      operationId: "postV1WebhooksGoogle"
+      summary: "Create webhooks google"
+      x-required-role: "public"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              additionalProperties: true
+              description: "Validated by the controller DTO."
+      responses:
+        '200':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/professional/me/photos:
+    post:
+      tags: [Trainers]
+      operationId: "postV1ProfessionalMePhotos"
+      summary: "Create professional me photos"
+      x-required-role: "member"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              additionalProperties: true
+              description: "Validated by the controller DTO."
+      responses:
+        '201':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/professional/me/photos/{photoId}:
+    delete:
+      tags: [Trainers]
+      operationId: "deleteV1ProfessionalMePhotosByPhotoId"
+      summary: "Delete professional me photos photoId"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "photoId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      responses:
+        '204':
+          description: "No content"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/professional/services/{serviceId}:
+    patch:
+      tags: [Trainers]
+      operationId: "patchV1ProfessionalServicesByServiceId"
+      summary: "Update professional services serviceId"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "serviceId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              additionalProperties: true
+              description: "Validated by the controller DTO."
+      responses:
+        '200':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+    delete:
+      tags: [Trainers]
+      operationId: "deleteV1ProfessionalServicesByServiceId"
+      summary: "Delete professional services serviceId"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "serviceId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      responses:
+        '204':
+          description: "No content"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/professional/availability:
+    get:
+      tags: [Trainers]
+      operationId: "getV1ProfessionalAvailability"
+      summary: "Read professional availability"
+      x-required-role: "member"
+      responses:
+        '200':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+    put:
+      tags: [Trainers]
+      operationId: "putV1ProfessionalAvailability"
+      summary: "Replace professional availability"
+      x-required-role: "member"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              additionalProperties: true
+              description: "Validated by the controller DTO."
+      responses:
+        '200':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/professional/availability/exceptions:
+    post:
+      tags: [Trainers]
+      operationId: "postV1ProfessionalAvailabilityExceptions"
+      summary: "Create professional availability exceptions"
+      x-required-role: "member"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              additionalProperties: true
+              description: "Validated by the controller DTO."
+      responses:
+        '201':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/professional/availability/exceptions/{exceptionId}:
+    delete:
+      tags: [Trainers]
+      operationId: "deleteV1ProfessionalAvailabilityExceptionsByExceptionId"
+      summary: "Delete professional availability exceptions exceptionId"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "exceptionId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      responses:
+        '204':
+          description: "No content"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/professional/sessions:
+    get:
+      tags: [Trainers]
+      operationId: "getV1ProfessionalSessions"
+      summary: "Read professional sessions"
+      x-required-role: "member"
+      responses:
+        '200':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      tags: [Trainers]
+      operationId: "postV1ProfessionalSessions"
+      summary: "Create professional sessions"
+      x-required-role: "member"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              additionalProperties: true
+              description: "Validated by the controller DTO."
+      responses:
+        '201':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/professional/sessions/{sessionId}/cancel:
+    post:
+      tags: [Trainers]
+      operationId: "postV1ProfessionalSessionsBySessionIdCancel"
+      summary: "Create professional sessions sessionId cancel"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "sessionId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              additionalProperties: true
+              description: "Validated by the controller DTO."
+      responses:
+        '200':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/professional/me/bookings:
+    get:
+      tags: [Trainers]
+      operationId: "getV1ProfessionalMeBookings"
+      summary: "Read professional me bookings"
+      x-required-role: "member"
+      responses:
+        '200':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/bookings/{bookingId}/decline:
+    post:
+      tags: [System]
+      operationId: "postV1BookingsByBookingIdDecline"
+      summary: "Create bookings bookingId decline"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "bookingId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              additionalProperties: true
+              description: "Validated by the controller DTO."
+      responses:
+        '200':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/bookings/{bookingId}/reschedule:
+    post:
+      tags: [System]
+      operationId: "postV1BookingsByBookingIdReschedule"
+      summary: "Create bookings bookingId reschedule"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "bookingId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              additionalProperties: true
+              description: "Validated by the controller DTO."
+      responses:
+        '200':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/bookings/{bookingId}/attendance:
+    post:
+      tags: [System]
+      operationId: "postV1BookingsByBookingIdAttendance"
+      summary: "Create bookings bookingId attendance"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "bookingId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              additionalProperties: true
+              description: "Validated by the controller DTO."
+      responses:
+        '204':
+          description: "No content"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/trainers/{handle}/reviews:
+    get:
+      tags: [System]
+      operationId: "getV1TrainersByHandleReviews"
+      summary: "Read trainers handle reviews"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "handle"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        '200':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/profiles/id/{userId}:
+    get:
+      tags: [Profiles]
+      operationId: "getV1ProfilesIdByUserId"
+      summary: "Read profiles id userId"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "userId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      responses:
+        '200':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/reports/reasons:
+    get:
+      tags: [Moderation]
+      operationId: "getV1ReportsReasons"
+      summary: "Read reports reasons"
+      x-required-role: "member"
+      responses:
+        '200':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/invites:
+    post:
+      tags: [Social]
+      operationId: "postV1Invites"
+      summary: "Create invites"
+      x-required-role: "member"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              additionalProperties: true
+              description: "Validated by the controller DTO."
+      responses:
+        '201':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/invites/me:
+    get:
+      tags: [Social]
+      operationId: "getV1InvitesMe"
+      summary: "Read invites me"
+      x-required-role: "member"
+      responses:
+        '200':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/invites/accept:
+    post:
+      tags: [Social]
+      operationId: "postV1InvitesAccept"
+      summary: "Create invites accept"
+      x-required-role: "member"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              additionalProperties: true
+              description: "Validated by the controller DTO."
+      responses:
+        '200':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/invites/{code}:
+    get:
+      tags: [Social]
+      operationId: "getV1InvitesByCode"
+      summary: "Read invites code"
+      security: []
+      x-required-role: "public"
+      parameters:
+        -
+          name: "code"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        '200':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/invites/{inviteId}:
+    delete:
+      tags: [Social]
+      operationId: "deleteV1InvitesByInviteId"
+      summary: "Delete invites inviteId"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "inviteId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      responses:
+        '204':
+          description: "No content"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/users/{userId}/relationship:
+    get:
+      tags: [Social]
+      operationId: "getV1UsersByUserIdRelationship"
+      summary: "Read users userId relationship"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "userId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      responses:
+        '200':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/me/follow-requests:
+    get:
+      tags: [Account]
+      operationId: "getV1MeFollowRequests"
+      summary: "Read me follow requests"
+      x-required-role: "member"
+      responses:
+        '200':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/follow-requests/{requestId}/accept:
+    post:
+      tags: [Social]
+      operationId: "postV1FollowRequestsByRequestIdAccept"
+      summary: "Create follow requests requestId accept"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "requestId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              additionalProperties: true
+              description: "Validated by the controller DTO."
+      responses:
+        '204':
+          description: "No content"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/follow-requests/{requestId}/decline:
+    post:
+      tags: [Social]
+      operationId: "postV1FollowRequestsByRequestIdDecline"
+      summary: "Create follow requests requestId decline"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "requestId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              additionalProperties: true
+              description: "Validated by the controller DTO."
+      responses:
+        '204':
+          description: "No content"
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/connections:
+    get:
+      tags: [Social]
+      operationId: "getV1Connections"
+      summary: "Read connections"
+      x-required-role: "member"
+      responses:
+        '200':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/connections/{userId}/mutual:
+    get:
+      tags: [Social]
+      operationId: "getV1ConnectionsByUserIdMutual"
+      summary: "Read connections userId mutual"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "userId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      responses:
+        '200':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/connections/{userId}/shared:
+    get:
+      tags: [Social]
+      operationId: "getV1ConnectionsByUserIdShared"
+      summary: "Read connections userId shared"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "userId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      responses:
+        '200':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/admin/auth/mfa/enrol:
+    post:
+      tags: [Administration]
+      operationId: "postV1AdminAuthMfaEnrol"
+      summary: "Create admin auth mfa enrol"
+      x-required-role: "staff"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              additionalProperties: true
+              description: "Validated by the controller DTO."
+      responses:
+        '201':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/admin/auth/mfa/activate:
+    post:
+      tags: [Administration]
+      operationId: "postV1AdminAuthMfaActivate"
+      summary: "Create admin auth mfa activate"
+      x-required-role: "staff"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              additionalProperties: true
+              description: "Validated by the controller DTO."
+      responses:
+        '200':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/admin/auth/mfa:
+    get:
+      tags: [Administration]
+      operationId: "getV1AdminAuthMfa"
+      summary: "Read admin auth mfa"
+      x-required-role: "staff"
+      responses:
+        '200':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/admin/auth/venue-claims:
+    get:
+      tags: [Administration]
+      operationId: "getV1AdminAuthVenueClaims"
+      summary: "Read admin auth venue claims"
+      x-required-role: "staff"
+      responses:
+        '200':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/admin/auth/venue-claims/{claimId}/decision:
+    post:
+      tags: [Administration]
+      operationId: "postV1AdminAuthVenueClaimsByClaimIdDecision"
+      summary: "Create admin auth venue claims claimId decision"
+      x-required-role: "staff"
+      parameters:
+        -
+          name: "claimId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              additionalProperties: true
+              description: "Validated by the controller DTO."
+      responses:
+        '201':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/admin/auth/venues/duplicates:
+    get:
+      tags: [Administration]
+      operationId: "getV1AdminAuthVenuesDuplicates"
+      summary: "Read admin auth venues duplicates"
+      x-required-role: "staff"
+      responses:
+        '200':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/admin/auth/venues/{venueId}/verification:
+    post:
+      tags: [Administration]
+      operationId: "postV1AdminAuthVenuesByVenueIdVerification"
+      summary: "Create admin auth venues venueId verification"
+      x-required-role: "staff"
+      parameters:
+        -
+          name: "venueId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              additionalProperties: true
+              description: "Validated by the controller DTO."
+      responses:
+        '201':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/admin/auth/venues/merge:
+    post:
+      tags: [Administration]
+      operationId: "postV1AdminAuthVenuesMerge"
+      summary: "Create admin auth venues merge"
+      x-required-role: "staff"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              additionalProperties: true
+              description: "Validated by the controller DTO."
+      responses:
+        '201':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+  /health/live:
+    get:
+      tags: [System]
+      operationId: "getHealthLive"
+      summary: "Read live"
+      security: []
+      x-required-role: "public"
+      responses:
+        '200':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+  /health/ready:
+    get:
+      tags: [System]
+      operationId: "getHealthReady"
+      summary: "Read ready"
+      security: []
+      x-required-role: "public"
+      responses:
+        '200':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+  /live:
+    get:
+      tags: [System]
+      operationId: "getLive"
+      summary: "Read"
+      security: []
+      x-required-role: "public"
+      responses:
+        '200':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+  /ready:
+    get:
+      tags: [System]
+      operationId: "getReady"
+      summary: "Read"
+      security: []
+      x-required-role: "public"
+      responses:
+        '200':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/map/style.json:
+    get:
+      tags: [System]
+      operationId: "getV1MapStyleJson"
+      summary: "Read map style.json"
+      security: []
+      x-required-role: "public"
+      responses:
+        '200':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
+  /v1/venues/{venueId}/announcements:
+    post:
+      tags: [Venues]
+      operationId: "postV1VenuesByVenueIdAnnouncements"
+      summary: "Create venues venueId announcements"
+      x-required-role: "member"
+      parameters:
+        -
+          name: "venueId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              additionalProperties: true
+              description: "Validated by the controller DTO."
+      responses:
+        '201':
+          description: "Success"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                additionalProperties: true
+                description: "Response body validated by the operation service; field-level shape is recorded in docs/API_SPECIFICATION.md."
+        default:
+          $ref: "#/components/responses/Problem"
 components:
   securitySchemes:
     bearerAuth:

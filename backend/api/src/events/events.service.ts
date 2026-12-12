@@ -5,6 +5,7 @@ import type { AppConfig } from '@swolo/platform';
 import { APP_CONFIG } from '../tokens.js';
 import { AuditService } from '../common/audit/audit.service.js';
 import { Errors } from '../common/app-error.js';
+import { FeatureFlagsService } from '../common/features/feature-flags.service.js';
 import { clampLimit, decodeCursor, encodeCursor, page } from '../common/http/pagination.js';
 import { OutboxService } from '../common/outbox/outbox.service.js';
 import { MediaService } from '../media/media.service.js';
@@ -55,6 +56,7 @@ interface EventRow {
   accessibility_verified: boolean;
   price_amount_minor: number | null;
   price_currency_code: string | null;
+  product_id: string | null;
   cancellation_policy: string | null;
   recap: string | null;
   allow_maybe: boolean;
@@ -260,6 +262,7 @@ export class EventsService {
     private readonly media: MediaService,
     private readonly audit: AuditService,
     private readonly outbox: OutboxService,
+    private readonly features: FeatureFlagsService,
   ) {}
 
   private async eventRow(eventId: string, userId: string | null): Promise<EventRow> {
@@ -1308,6 +1311,21 @@ export class EventsService {
           };
         }
       }
+      if (targetState === 'going' && (row.price_amount_minor ?? 0) > 0) {
+        // A priced event is never confirmed by an RSVP alone. A full event has
+        // already returned the waitlist path above, so no order is created for
+        // a place that does not exist.
+        const gate = await this.requirePaidEventOrder(client, row, userId);
+        if (gate.state === 'payment_required') {
+          return {
+            state: 'payment_required',
+            going_count: await this.participantCount(client, eventId),
+            waitlist_position: null,
+            offer_expires_at: null,
+            payment: gate.payment,
+          };
+        }
+      }
       if (targetState !== 'going') {
         await client.query(
           `UPDATE event_waitlist_entry SET state = 'withdrawn', updated_at = now()
@@ -1356,8 +1374,12 @@ export class EventsService {
     await this.database.transaction(async (client) => {
       // Lock the event before counting so a concurrent direct RSVP cannot race
       // this approval past capacity.
-      const eventRow = await client.query<{ capacity: number | null; waitlist_enabled: boolean }>(
-        `SELECT capacity, waitlist_enabled FROM event WHERE id = $1 FOR UPDATE`,
+      const eventRow = await client.query<{
+        capacity: number | null;
+        waitlist_enabled: boolean;
+        price_amount_minor: number | null;
+      }>(
+        `SELECT capacity, waitlist_enabled, price_amount_minor FROM event WHERE id = $1 FOR UPDATE`,
         [eventId],
       );
       const settings = eventRow.rows[0];
@@ -1376,6 +1398,19 @@ export class EventsService {
         return;
       }
       const goingCount = await this.participantCount(client, eventId, targetUserId);
+      if ((settings.price_amount_minor ?? 0) > 0) {
+        const paid = await client.query(
+          `SELECT 1 FROM payment_order
+            WHERE event_id = $1 AND buyer_id = $2 AND state = 'paid' LIMIT 1`,
+          [eventId, targetUserId],
+        );
+        if (paid.rows.length === 0) {
+          throw Errors.conflict(
+            'payment_required',
+            'This participant must pay before their place can be confirmed',
+          );
+        }
+      }
       if (settings.capacity !== null && goingCount >= settings.capacity) {
         if (!settings.waitlist_enabled) throw Errors.conflict('event_full', 'This event is full');
         const position = await this.nextWaitlistPosition(client, eventId);
@@ -1396,6 +1431,96 @@ export class EventsService {
       );
       await this.access.notify(client, targetUserId, 'event.request.accepted', 'event', eventId, {}, uuidv7());
     });
+  }
+
+  /**
+   * Returns `paid` when the buyer already has a captured order, otherwise
+   * creates (or reuses) the pending order and reports that payment is needed.
+   * The free-event path never calls this method.
+   */
+  private async requirePaidEventOrder(
+    client: Queryable,
+    event: {
+      readonly id: string;
+      readonly title: string;
+      readonly price_amount_minor: number | null;
+      readonly price_currency_code: string | null;
+      readonly product_id: string | null;
+    },
+    userId: string,
+  ): Promise<
+    | { state: 'paid' }
+    | {
+        state: 'payment_required';
+        payment: { order_id: string; amount_minor: number; currency: string; status: 'pending' };
+      }
+  > {
+    const amountMinor = event.price_amount_minor ?? 0;
+    const currency = event.price_currency_code ?? 'GBP';
+    if (!(await this.features.isEnabled('payments.marketplace', userId))) {
+      throw Errors.conflict('payments_unavailable', 'Paid events are not available yet');
+    }
+    const existing = await client.query<{ id: string; state: string; amount_minor: string; currency_code: string }>(
+      `SELECT id, state, amount_minor::text AS amount_minor, currency_code
+         FROM payment_order
+        WHERE event_id = $1 AND buyer_id = $2
+        ORDER BY created_at DESC LIMIT 1`,
+      [event.id, userId],
+    );
+    const live = existing.rows[0];
+    if (live?.state === 'paid') return { state: 'paid' };
+    if (live?.state === 'pending') {
+      return {
+        state: 'payment_required',
+        payment: {
+          order_id: live.id,
+          amount_minor: Number(live.amount_minor),
+          currency: live.currency_code.trim(),
+          status: 'pending',
+        },
+      };
+    }
+    let productId = event.product_id;
+    if (!productId) {
+      const product = await client.query<{ id: string }>(
+        `INSERT INTO product (id, owner_type, owner_id, kind, name, amount_minor, currency_code)
+         VALUES ($1, 'event', $2, 'event_ticket', $3, $4, $5)
+         ON CONFLICT (owner_type, owner_id, kind) DO UPDATE
+           SET name = EXCLUDED.name, amount_minor = EXCLUDED.amount_minor,
+               currency_code = EXCLUDED.currency_code, is_active = true, updated_at = now()
+         RETURNING id`,
+        [uuidv7(), event.id, event.title.slice(0, 160), amountMinor, currency],
+      );
+      productId = product.rows[0]!.id;
+      await client.query('UPDATE event SET product_id = $2 WHERE id = $1', [event.id, productId]);
+    }
+    const created = await client.query<{ id: string }>(
+      `INSERT INTO payment_order
+         (id, buyer_id, product_id, event_id, idempotency_key, amount_minor,
+          currency_code, rail, state, metadata)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, 'external', 'pending', $8::jsonb)
+       ON CONFLICT (buyer_id, idempotency_key) DO UPDATE SET updated_at = now()
+       RETURNING id`,
+      [
+        uuidv7(),
+        userId,
+        productId,
+        event.id,
+        `event_rsvp:${event.id}`,
+        amountMinor,
+        currency,
+        JSON.stringify({ source: 'event_rsvp', event_id: event.id }),
+      ],
+    );
+    return {
+      state: 'payment_required',
+      payment: {
+        order_id: created.rows[0]!.id,
+        amount_minor: amountMinor,
+        currency,
+        status: 'pending',
+      },
+    };
   }
 
   private async participantCount(
@@ -1482,8 +1607,19 @@ export class EventsService {
   }
 
   private async promoteWaitlist(client: PoolClient, eventId: string): Promise<void> {
-    const event = await client.query<{ capacity: number | null; waitlist_enabled: boolean; status: string }>(
-      `SELECT capacity, waitlist_enabled, status FROM event WHERE id = $1 FOR UPDATE`,
+    const event = await client.query<{
+      id: string;
+      title: string;
+      capacity: number | null;
+      waitlist_enabled: boolean;
+      status: string;
+      price_amount_minor: number | null;
+      price_currency_code: string | null;
+      product_id: string | null;
+    }>(
+      `SELECT id, title, capacity, waitlist_enabled, status,
+              price_amount_minor, price_currency_code, product_id
+         FROM event WHERE id = $1 FOR UPDATE`,
       [eventId],
     );
     const row = event.rows[0];
@@ -1498,6 +1634,38 @@ export class EventsService {
       );
       const candidate = next.rows[0];
       if (!candidate) break;
+      if ((row.price_amount_minor ?? 0) > 0) {
+        // A promoted place on a paid event is an offer, not a free ticket. The
+        // order is created and the place is held for 24 hours; the RSVP becomes
+        // `going` only after the payment is captured.
+        if (!(await this.features.isEnabled('payments.marketplace', candidate.user_id))) break;
+        const offer = await this.requirePaidEventOrder(client, row, candidate.user_id);
+        if (offer.state === 'payment_required') {
+          await client.query(
+            `UPDATE event_waitlist_entry
+                SET state = 'offered', offer_expires_at = now() + interval '24 hours',
+                    updated_at = now()
+              WHERE id = $1`,
+            [candidate.id],
+          );
+          await this.access.notify(
+            client,
+            candidate.user_id,
+            'event.waitlist.payment_required',
+            'event',
+            eventId,
+            {
+              event_id: eventId,
+              position: candidate.position,
+              order_id: offer.payment.order_id,
+              amount_minor: offer.payment.amount_minor,
+              currency: offer.payment.currency,
+            },
+            uuidv7(),
+          );
+          break;
+        }
+      }
       await client.query(
         `UPDATE event_waitlist_entry SET state = 'promoted', updated_at = now() WHERE id = $1`,
         [candidate.id],

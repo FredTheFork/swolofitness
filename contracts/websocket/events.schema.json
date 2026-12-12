@@ -4,8 +4,12 @@
   "title": "SWOLO WebSocket protocol v1",
   "description": "WebSocket protocol v1. The gateway authenticates with a bearer access token on the upgrade request and accepts no browser Origin. HTTP cursors remain the source of truth; the socket is a low-latency hint and offline recovery always reads the durable cursor. `all` receives only events already scoped to the authenticated member. This is transport encryption only, not end-to-end encryption.",
   "oneOf": [
-    { "$ref": "#/$defs/ClientEnvelope" },
-    { "$ref": "#/$defs/ServerEnvelope" }
+    {
+      "$ref": "#/$defs/ClientEnvelope"
+    },
+    {
+      "$ref": "#/$defs/ServerEnvelope"
+    }
   ],
   "$defs": {
     "EventId": {
@@ -23,15 +27,34 @@
     },
     "EnvelopeBase": {
       "type": "object",
-      "required": ["id", "type", "v", "ts"],
+      "required": [
+        "id",
+        "type",
+        "v",
+        "ts"
+      ],
       "properties": {
-        "id": { "$ref": "#/$defs/EventId" },
-        "type": { "type": "string" },
-        "v": { "type": "integer", "const": 1 },
-        "ts": { "$ref": "#/$defs/Timestamp" },
-        "topic": { "$ref": "#/$defs/Topic" },
+        "id": {
+          "$ref": "#/$defs/EventId"
+        },
+        "type": {
+          "type": "string"
+        },
+        "v": {
+          "type": "integer",
+          "const": 1
+        },
+        "ts": {
+          "$ref": "#/$defs/Timestamp"
+        },
+        "topic": {
+          "$ref": "#/$defs/Topic"
+        },
         "seq": {
-          "type": ["integer", "null"],
+          "type": [
+            "integer",
+            "null"
+          ],
           "minimum": 0,
           "description": "Monotonic sequence scoped to the topic. Null for ephemeral events."
         }
@@ -39,38 +62,73 @@
     },
     "ClientEnvelope": {
       "type": "object",
-      "required": ["id", "type", "v", "ts", "data"],
+      "required": [
+        "id",
+        "type",
+        "v",
+        "ts",
+        "data"
+      ],
       "properties": {
-        "id": { "$ref": "#/$defs/EventId" },
+        "id": {
+          "$ref": "#/$defs/EventId"
+        },
         "type": {
           "type": "string",
           "enum": [
             "hello",
-            "reauth",
             "subscribe",
             "unsubscribe",
             "ack",
-            "typing.started",
-            "typing.stopped"
+            "typing.start",
+            "typing.stop"
           ]
         },
-        "v": { "type": "integer", "const": 1 },
-        "ts": { "$ref": "#/$defs/Timestamp" },
-        "topic": { "$ref": "#/$defs/Topic" },
-        "seq": { "type": ["integer", "null"] },
-        "data": { "type": "object" }
+        "v": {
+          "type": "integer",
+          "const": 1
+        },
+        "ts": {
+          "$ref": "#/$defs/Timestamp"
+        },
+        "topic": {
+          "$ref": "#/$defs/Topic"
+        },
+        "seq": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "data": {
+          "type": "object"
+        }
       },
       "allOf": [
         {
-          "if": { "properties": { "type": { "const": "hello" } } },
+          "if": {
+            "properties": {
+              "type": {
+                "const": "hello"
+              }
+            }
+          },
           "then": {
             "properties": {
               "data": {
                 "type": "object",
-                "required": ["device_id", "app_version"],
+                "required": [
+                  "device_id",
+                  "app_version"
+                ],
                 "properties": {
-                  "device_id": { "type": "string", "format": "uuid" },
-                  "app_version": { "type": "string" },
+                  "device_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "app_version": {
+                    "type": "string"
+                  },
                   "resume": {
                     "type": "object",
                     "additionalProperties": {
@@ -86,24 +144,14 @@
           }
         },
         {
-          "if": { "properties": { "type": { "const": "reauth" } } },
-          "then": {
-            "properties": {
-              "data": {
-                "type": "object",
-                "required": ["access_token"],
-                "properties": {
-                  "access_token": { "type": "string" }
-                },
-                "additionalProperties": false
-              }
-            }
-          }
-        },
-        {
           "if": {
             "properties": {
-              "type": { "enum": ["subscribe", "unsubscribe"] }
+              "type": {
+                "enum": [
+                  "subscribe",
+                  "unsubscribe"
+                ]
+              }
             }
           },
           "then": {
@@ -111,36 +159,28 @@
               "data": {
                 "type": "object",
                 "properties": {
-                  "topic": { "$ref": "#/$defs/Topic" },
+                  "topic": {
+                    "$ref": "#/$defs/Topic"
+                  },
                   "conversation_ids": {
                     "type": "array",
                     "maxItems": 100,
-                    "items": { "type": "string" }
+                    "items": {
+                      "type": "string"
+                    }
                   }
                 },
                 "anyOf": [
-                  { "required": ["topic"] },
-                  { "required": ["conversation_ids"] }
-                ],
-                "additionalProperties": false
-              }
-            }
-          }
-        },
-        {
-          "if": { "properties": { "type": { "const": "ack" } } },
-          "then": {
-            "properties": {
-              "data": {
-                "type": "object",
-                "properties": {
-                  "event_id": { "$ref": "#/$defs/EventId" },
-                  "conversation_id": { "type": "string", "format": "uuid" },
-                  "seq": { "type": ["integer", "null"], "minimum": 0 }
-                },
-                "anyOf": [
-                  { "required": ["event_id"] },
-                  { "required": ["conversation_id", "seq"] }
+                  {
+                    "required": [
+                      "topic"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "conversation_ids"
+                    ]
+                  }
                 ],
                 "additionalProperties": false
               }
@@ -150,17 +190,72 @@
         {
           "if": {
             "properties": {
-              "type": { "enum": ["typing.started", "typing.stopped"] }
+              "type": {
+                "const": "ack"
+              }
             }
           },
           "then": {
-            "required": ["topic"],
             "properties": {
-              "topic": { "$ref": "#/$defs/Topic" },
               "data": {
                 "type": "object",
                 "properties": {
-                  "ttl_ms": { "type": "integer", "minimum": 1000, "maximum": 10000 }
+                  "event_id": {
+                    "$ref": "#/$defs/EventId"
+                  },
+                  "conversation_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "seq": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0
+                  }
+                },
+                "anyOf": [
+                  {
+                    "required": [
+                      "event_id"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "conversation_id",
+                      "seq"
+                    ]
+                  }
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "typing.start",
+                  "typing.stop"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "type": "object",
+                "required": [
+                  "conversation_id"
+                ],
+                "properties": {
+                  "conversation_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
                 },
                 "additionalProperties": false
               }
@@ -171,9 +266,17 @@
     },
     "ServerEnvelope": {
       "type": "object",
-      "required": ["id", "type", "v", "ts", "data"],
+      "required": [
+        "id",
+        "type",
+        "v",
+        "ts",
+        "data"
+      ],
       "properties": {
-        "id": { "$ref": "#/$defs/EventId" },
+        "id": {
+          "$ref": "#/$defs/EventId"
+        },
         "type": {
           "type": "string",
           "enum": [
@@ -229,30 +332,65 @@
             "moment.created",
             "moment.comment",
             "moment.reaction",
-            "server.shutdown"
+            "server.shutdown",
+            "message.system"
           ]
         },
-        "v": { "type": "integer", "const": 1 },
-        "ts": { "$ref": "#/$defs/Timestamp" },
-        "topic": { "$ref": "#/$defs/Topic" },
-        "seq": { "type": ["integer", "null"] },
-        "data": { "type": "object" }
+        "v": {
+          "type": "integer",
+          "const": 1
+        },
+        "ts": {
+          "$ref": "#/$defs/Timestamp"
+        },
+        "topic": {
+          "$ref": "#/$defs/Topic"
+        },
+        "seq": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "data": {
+          "type": "object"
+        }
       },
       "allOf": [
         {
-          "if": { "properties": { "type": { "const": "ready" } } },
+          "if": {
+            "properties": {
+              "type": {
+                "const": "ready"
+              }
+            }
+          },
           "then": {
             "properties": {
               "data": {
                 "type": "object",
-                "required": ["server_time", "heartbeat_interval_s", "connection_id"],
+                "required": [
+                  "server_time",
+                  "heartbeat_interval_s",
+                  "connection_id"
+                ],
                 "properties": {
-                  "server_time": { "$ref": "#/$defs/Timestamp" },
-                  "heartbeat_interval_s": { "type": "integer", "minimum": 10, "maximum": 60 },
-                  "connection_id": { "type": "string" },
+                  "server_time": {
+                    "$ref": "#/$defs/Timestamp"
+                  },
+                  "heartbeat_interval_s": {
+                    "type": "integer",
+                    "minimum": 10,
+                    "maximum": 60
+                  },
+                  "connection_id": {
+                    "type": "string"
+                  },
                   "resumed": {
                     "type": "object",
-                    "additionalProperties": { "type": "integer" }
+                    "additionalProperties": {
+                      "type": "integer"
+                    }
                   }
                 },
                 "additionalProperties": false
@@ -261,14 +399,24 @@
           }
         },
         {
-          "if": { "properties": { "type": { "const": "token.expiring" } } },
+          "if": {
+            "properties": {
+              "type": {
+                "const": "token.expiring"
+              }
+            }
+          },
           "then": {
             "properties": {
               "data": {
                 "type": "object",
-                "required": ["expires_at"],
+                "required": [
+                  "expires_at"
+                ],
                 "properties": {
-                  "expires_at": { "$ref": "#/$defs/Timestamp" }
+                  "expires_at": {
+                    "$ref": "#/$defs/Timestamp"
+                  }
                 },
                 "additionalProperties": false
               }
@@ -276,16 +424,31 @@
           }
         },
         {
-          "if": { "properties": { "type": { "const": "error" } } },
+          "if": {
+            "properties": {
+              "type": {
+                "const": "error"
+              }
+            }
+          },
           "then": {
             "properties": {
               "data": {
                 "type": "object",
-                "required": ["code", "message"],
+                "required": [
+                  "code",
+                  "message"
+                ],
                 "properties": {
-                  "code": { "type": "string" },
-                  "message": { "type": "string" },
-                  "retryable": { "type": "boolean" }
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "retryable": {
+                    "type": "boolean"
+                  }
                 },
                 "additionalProperties": false
               }
@@ -293,127 +456,83 @@
           }
         },
         {
-          "if": { "properties": { "type": { "const": "message.created" } } },
+          "if": {
+            "properties": {
+              "type": {
+                "const": "message.created"
+              }
+            }
+          },
           "then": {
-            "required": ["topic", "seq"],
+            "required": [
+              "topic",
+              "seq"
+            ],
             "properties": {
               "data": {
                 "type": "object",
-                "required": ["message_id", "conversation_id", "seq", "sender_id", "kind", "created_at"],
+                "required": [
+                  "message_id",
+                  "conversation_id",
+                  "seq",
+                  "sender_id",
+                  "kind",
+                  "created_at"
+                ],
                 "properties": {
-                  "message_id": { "type": "string", "format": "uuid" },
-                  "conversation_id": { "type": "string", "format": "uuid" },
-                  "seq": { "type": "integer", "minimum": 1 },
-                  "sender_id": { "type": "string", "format": "uuid" },
-                  "kind": { "type": "string", "enum": ["text", "image", "video", "system"] },
-                  "body": { "type": ["string", "null"], "maxLength": 4000 },
+                  "message_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "conversation_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "seq": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "sender_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "text",
+                      "image",
+                      "video",
+                      "system"
+                    ]
+                  },
+                  "body": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 4000
+                  },
                   "attachment_media_ids": {
                     "type": "array",
                     "maxItems": 5,
-                    "items": { "type": "string", "format": "uuid" }
+                    "items": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
                   },
-                  "reply_to_id": { "type": ["string", "null"], "format": "uuid" },
-                  "client_message_id": { "type": "string", "format": "uuid" },
-                  "created_at": { "$ref": "#/$defs/Timestamp" }
-                },
-                "additionalProperties": false
-              }
-            }
-          }
-        },
-        {
-          "if": { "properties": { "type": { "const": "message.updated" } } },
-          "then": {
-            "required": ["topic", "seq"],
-            "properties": {
-              "data": {
-                "type": "object",
-                "required": ["message_id", "conversation_id", "seq", "body", "edited_at"],
-                "properties": {
-                  "message_id": { "type": "string", "format": "uuid" },
-                  "conversation_id": { "type": "string", "format": "uuid" },
-                  "seq": { "type": "integer" },
-                  "body": { "type": "string", "maxLength": 4000 },
-                  "edited_at": { "$ref": "#/$defs/Timestamp" }
-                },
-                "additionalProperties": false
-              }
-            }
-          }
-        },
-        {
-          "if": { "properties": { "type": { "const": "message.deleted" } } },
-          "then": {
-            "required": ["topic", "seq"],
-            "properties": {
-              "data": {
-                "type": "object",
-                "required": ["message_id", "conversation_id", "seq"],
-                "properties": {
-                  "message_id": { "type": "string", "format": "uuid" },
-                  "conversation_id": { "type": "string", "format": "uuid" },
-                  "seq": { "type": "integer" }
-                },
-                "additionalProperties": false
-              }
-            }
-          }
-        },
-        {
-          "if": { "properties": { "type": { "const": "message.read" } } },
-          "then": {
-            "required": ["topic"],
-            "properties": {
-              "data": {
-                "type": "object",
-                "required": ["conversation_id", "user_id", "last_read_seq"],
-                "properties": {
-                  "conversation_id": { "type": "string", "format": "uuid" },
-                  "user_id": { "type": "string", "format": "uuid" },
-                  "last_read_seq": { "type": "integer", "minimum": 0 },
-                  "device_id": { "type": ["string", "null"], "format": "uuid" }
-                },
-                "additionalProperties": false
-              }
-            }
-          }
-        },
-        {
-          "if": {
-            "properties": {
-              "type": { "enum": ["typing.started", "typing.stopped"] }
-            }
-          },
-          "then": {
-            "required": ["topic"],
-            "properties": {
-              "data": {
-                "type": "object",
-                "required": ["conversation_id", "user_id"],
-                "properties": {
-                  "conversation_id": { "type": "string", "format": "uuid" },
-                  "user_id": { "type": "string", "format": "uuid" },
-                  "ttl_ms": { "type": "integer", "minimum": 1000, "maximum": 10000 }
-                },
-                "additionalProperties": false
-              }
-            }
-          }
-        },
-        {
-          "if": { "properties": { "type": { "const": "presence.changed" } } },
-          "then": {
-            "required": ["topic"],
-            "properties": {
-              "data": {
-                "type": "object",
-                "required": ["user_id", "online"],
-                "properties": {
-                  "user_id": { "type": "string", "format": "uuid" },
-                  "online": { "type": "boolean" },
-                  "last_seen_band": {
-                    "type": ["string", "null"],
-                    "enum": ["just_now", "within_hour", "today", "this_week", "long_ago", null]
+                  "reply_to_id": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "uuid"
+                  },
+                  "client_message_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "created_at": {
+                    "$ref": "#/$defs/Timestamp"
                   }
                 },
                 "additionalProperties": false
@@ -424,40 +543,45 @@
         {
           "if": {
             "properties": {
-              "type": { "enum": ["conversation.added", "conversation.removed"] }
+              "type": {
+                "const": "message.updated"
+              }
             }
           },
           "then": {
-            "required": ["topic"],
+            "required": [
+              "topic",
+              "seq"
+            ],
             "properties": {
               "data": {
                 "type": "object",
-                "required": ["conversation_id", "kind"],
+                "required": [
+                  "message_id",
+                  "conversation_id",
+                  "seq",
+                  "body",
+                  "edited_at"
+                ],
                 "properties": {
-                  "conversation_id": { "type": "string", "format": "uuid" },
-                  "kind": { "type": "string" },
-                  "reason": { "type": "string" }
-                },
-                "additionalProperties": false
-              }
-            }
-          }
-        },
-        {
-          "if": { "properties": { "type": { "const": "notification.created" } } },
-          "then": {
-            "required": ["topic"],
-            "properties": {
-              "data": {
-                "type": "object",
-                "required": ["notification_id", "type", "created_at"],
-                "properties": {
-                  "notification_id": { "type": "string", "format": "uuid" },
-                  "type": { "type": "string" },
-                  "subject_type": { "type": ["string", "null"] },
-                  "subject_id": { "type": ["string", "null"], "format": "uuid" },
-                  "payload": { "type": "object", "additionalProperties": true },
-                  "created_at": { "$ref": "#/$defs/Timestamp" }
+                  "message_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "conversation_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "seq": {
+                    "type": "integer"
+                  },
+                  "body": {
+                    "type": "string",
+                    "maxLength": 4000
+                  },
+                  "edited_at": {
+                    "$ref": "#/$defs/Timestamp"
+                  }
                 },
                 "additionalProperties": false
               }
@@ -467,24 +591,323 @@
         {
           "if": {
             "properties": {
-              "type": { "enum": ["event.updated", "event.cancelled"] }
+              "type": {
+                "const": "message.deleted"
+              }
             }
           },
           "then": {
-            "required": ["topic", "seq"],
+            "required": [
+              "topic",
+              "seq"
+            ],
             "properties": {
               "data": {
                 "type": "object",
-                "required": ["event_id", "changed_fields"],
+                "required": [
+                  "message_id",
+                  "conversation_id",
+                  "seq"
+                ],
                 "properties": {
-                  "event_id": { "type": "string", "format": "uuid" },
+                  "message_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "conversation_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "seq": {
+                    "type": "integer"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "message.read"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "topic"
+            ],
+            "properties": {
+              "data": {
+                "type": "object",
+                "required": [
+                  "conversation_id",
+                  "user_id",
+                  "last_read_seq"
+                ],
+                "properties": {
+                  "conversation_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "user_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "last_read_seq": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "device_id": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "uuid"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "typing.started",
+                  "typing.stopped"
+                ]
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "topic"
+            ],
+            "properties": {
+              "data": {
+                "type": "object",
+                "required": [
+                  "conversation_id",
+                  "user_id"
+                ],
+                "properties": {
+                  "conversation_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "user_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "ttl_ms": {
+                    "type": "integer",
+                    "minimum": 1000,
+                    "maximum": 10000
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "presence.changed"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "topic"
+            ],
+            "properties": {
+              "data": {
+                "type": "object",
+                "required": [
+                  "user_id",
+                  "online"
+                ],
+                "properties": {
+                  "user_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "online": {
+                    "type": "boolean"
+                  },
+                  "last_seen_band": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "enum": [
+                      "just_now",
+                      "within_hour",
+                      "today",
+                      "this_week",
+                      "long_ago",
+                      null
+                    ]
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "conversation.added",
+                  "conversation.removed"
+                ]
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "topic"
+            ],
+            "properties": {
+              "data": {
+                "type": "object",
+                "required": [
+                  "conversation_id",
+                  "kind"
+                ],
+                "properties": {
+                  "conversation_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "kind": {
+                    "type": "string"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "notification.created"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "topic"
+            ],
+            "properties": {
+              "data": {
+                "type": "object",
+                "required": [
+                  "notification_id",
+                  "type",
+                  "created_at"
+                ],
+                "properties": {
+                  "notification_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "type": {
+                    "type": "string"
+                  },
+                  "subject_type": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "subject_id": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "uuid"
+                  },
+                  "payload": {
+                    "type": "object",
+                    "additionalProperties": true
+                  },
+                  "created_at": {
+                    "$ref": "#/$defs/Timestamp"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "event.updated",
+                  "event.cancelled"
+                ]
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "topic",
+              "seq"
+            ],
+            "properties": {
+              "data": {
+                "type": "object",
+                "required": [
+                  "event_id",
+                  "changed_fields"
+                ],
+                "properties": {
+                  "event_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
                   "changed_fields": {
                     "type": "array",
-                    "items": { "type": "string" }
+                    "items": {
+                      "type": "string"
+                    }
                   },
-                  "starts_at": { "type": ["string", "null"], "format": "date-time" },
-                  "timezone": { "type": ["string", "null"] },
-                  "reason": { "type": ["string", "null"] }
+                  "starts_at": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "date-time"
+                  },
+                  "timezone": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "reason": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
                 },
                 "additionalProperties": false
               }
@@ -492,19 +915,51 @@
           }
         },
         {
-          "if": { "properties": { "type": { "const": "attendance.changed" } } },
+          "if": {
+            "properties": {
+              "type": {
+                "const": "attendance.changed"
+              }
+            }
+          },
           "then": {
-            "required": ["topic", "seq"],
+            "required": [
+              "topic",
+              "seq"
+            ],
             "properties": {
               "data": {
                 "type": "object",
-                "required": ["event_id", "going_count"],
+                "required": [
+                  "event_id",
+                  "going_count"
+                ],
                 "properties": {
-                  "event_id": { "type": "string", "format": "uuid" },
-                  "going_count": { "type": "integer", "minimum": 0 },
-                  "waitlist_count": { "type": "integer", "minimum": 0 },
-                  "user_id": { "type": ["string", "null"], "format": "uuid" },
-                  "state": { "type": ["string", "null"] }
+                  "event_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "going_count": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "waitlist_count": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "user_id": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "uuid"
+                  },
+                  "state": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
                 },
                 "additionalProperties": false
               }
@@ -512,16 +967,32 @@
           }
         },
         {
-          "if": { "properties": { "type": { "const": "rsvp.waitlist_promoted" } } },
+          "if": {
+            "properties": {
+              "type": {
+                "const": "rsvp.waitlist_promoted"
+              }
+            }
+          },
           "then": {
-            "required": ["topic"],
+            "required": [
+              "topic"
+            ],
             "properties": {
               "data": {
                 "type": "object",
-                "required": ["event_id", "offer_expires_at"],
+                "required": [
+                  "event_id",
+                  "offer_expires_at"
+                ],
                 "properties": {
-                  "event_id": { "type": "string", "format": "uuid" },
-                  "offer_expires_at": { "$ref": "#/$defs/Timestamp" }
+                  "event_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "offer_expires_at": {
+                    "$ref": "#/$defs/Timestamp"
+                  }
                 },
                 "additionalProperties": false
               }
@@ -529,18 +1000,42 @@
           }
         },
         {
-          "if": { "properties": { "type": { "const": "club.announcement" } } },
+          "if": {
+            "properties": {
+              "type": {
+                "const": "club.announcement"
+              }
+            }
+          },
           "then": {
-            "required": ["topic", "seq"],
+            "required": [
+              "topic",
+              "seq"
+            ],
             "properties": {
               "data": {
                 "type": "object",
-                "required": ["club_id", "post_id", "title", "created_at"],
+                "required": [
+                  "club_id",
+                  "post_id",
+                  "title",
+                  "created_at"
+                ],
                 "properties": {
-                  "club_id": { "type": "string", "format": "uuid" },
-                  "post_id": { "type": "string", "format": "uuid" },
-                  "title": { "type": "string" },
-                  "created_at": { "$ref": "#/$defs/Timestamp" }
+                  "club_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "post_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "created_at": {
+                    "$ref": "#/$defs/Timestamp"
+                  }
                 },
                 "additionalProperties": false
               }
@@ -548,19 +1043,52 @@
           }
         },
         {
-          "if": { "properties": { "type": { "const": "community.member_changed" } } },
+          "if": {
+            "properties": {
+              "type": {
+                "const": "community.member_changed"
+              }
+            }
+          },
           "then": {
-            "required": ["topic", "seq"],
+            "required": [
+              "topic",
+              "seq"
+            ],
             "properties": {
               "data": {
                 "type": "object",
-                "required": ["community_type", "community_id", "user_id", "state"],
+                "required": [
+                  "community_type",
+                  "community_id",
+                  "user_id",
+                  "state"
+                ],
                 "properties": {
-                  "community_type": { "type": "string", "enum": ["club", "crew"] },
-                  "community_id": { "type": "string", "format": "uuid" },
-                  "user_id": { "type": "string", "format": "uuid" },
-                  "role": { "type": ["string", "null"] },
-                  "state": { "type": "string" }
+                  "community_type": {
+                    "type": "string",
+                    "enum": [
+                      "club",
+                      "crew"
+                    ]
+                  },
+                  "community_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "user_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "role": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "state": {
+                    "type": "string"
+                  }
                 },
                 "additionalProperties": false
               }
@@ -568,19 +1096,49 @@
           }
         },
         {
-          "if": { "properties": { "type": { "const": "moderation.enforced" } } },
+          "if": {
+            "properties": {
+              "type": {
+                "const": "moderation.enforced"
+              }
+            }
+          },
           "then": {
-            "required": ["topic"],
+            "required": [
+              "topic"
+            ],
             "properties": {
               "data": {
                 "type": "object",
-                "required": ["enforcement_id", "kind", "scope"],
+                "required": [
+                  "enforcement_id",
+                  "kind",
+                  "scope"
+                ],
                 "properties": {
-                  "enforcement_id": { "type": "string", "format": "uuid" },
-                  "kind": { "type": "string" },
-                  "scope": { "type": "string" },
-                  "ends_at": { "type": ["string", "null"], "format": "date-time" },
-                  "reason_category": { "type": ["string", "null"] }
+                  "enforcement_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "kind": {
+                    "type": "string"
+                  },
+                  "scope": {
+                    "type": "string"
+                  },
+                  "ends_at": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "date-time"
+                  },
+                  "reason_category": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
                 },
                 "additionalProperties": false
               }
@@ -588,17 +1146,42 @@
           }
         },
         {
-          "if": { "properties": { "type": { "const": "media.ready" } } },
+          "if": {
+            "properties": {
+              "type": {
+                "const": "media.ready"
+              }
+            }
+          },
           "then": {
-            "required": ["topic"],
+            "required": [
+              "topic"
+            ],
             "properties": {
               "data": {
                 "type": "object",
-                "required": ["media_id", "status"],
+                "required": [
+                  "media_id",
+                  "status"
+                ],
                 "properties": {
-                  "media_id": { "type": "string", "format": "uuid" },
-                  "status": { "type": "string", "enum": ["ready", "rejected"] },
-                  "rejection_code": { "type": ["string", "null"] }
+                  "media_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "ready",
+                      "rejected"
+                    ]
+                  },
+                  "rejection_code": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
                 },
                 "additionalProperties": false
               }
@@ -606,14 +1189,25 @@
           }
         },
         {
-          "if": { "properties": { "type": { "const": "server.shutdown" } } },
+          "if": {
+            "properties": {
+              "type": {
+                "const": "server.shutdown"
+              }
+            }
+          },
           "then": {
             "properties": {
               "data": {
                 "type": "object",
-                "required": ["retry_after_ms"],
+                "required": [
+                  "retry_after_ms"
+                ],
                 "properties": {
-                  "retry_after_ms": { "type": "integer", "minimum": 0 }
+                  "retry_after_ms": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
                 },
                 "additionalProperties": false
               }

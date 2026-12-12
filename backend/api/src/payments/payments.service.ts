@@ -1,8 +1,10 @@
+import { timingSafeEqual } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import { Database, uuidv7, type AppConfig } from '@swolo/platform';
 import { AuditService } from '../common/audit/audit.service.js';
 import { Errors } from '../common/app-error.js';
 import { clampLimit, decodeCursor, encodeCursor, page } from '../common/http/pagination.js';
+import { JOB_QUEUE, type JobQueue } from '../common/jobs/job-queue.js';
 import { NotificationsService } from '../common/notifications/notifications.service.js';
 import { APP_CONFIG } from '../tokens.js';
 import type {
@@ -13,11 +15,16 @@ import type {
 } from './dto.js';
 import {
   createPaymentProvider,
-  createStoreBillingProvider,
   FakePaymentProvider,
   StripePaymentProvider,
   type PaymentProvider,
 } from './payment-provider.js';
+import {
+  createStoreBillingProvider,
+  StoreBillingProviderRouter,
+  type StoreNotification,
+  type StorePurchase,
+} from './store-billing.js';
 
 type Rail = 'external' | 'storekit' | 'play_billing' | 'free';
 type Platform = 'ios' | 'android';
@@ -67,6 +74,22 @@ function money(amountMinor: string | number, currency: string) {
   return { amount_minor: Number(amountMinor), currency };
 }
 
+function timingSafeStringEqual(provided: string, expected: string): boolean {
+  const left = Buffer.from(provided);
+  const right = Buffer.from(expected);
+  return left.length === right.length && timingSafeEqual(left, right);
+}
+
+function formatMoney(amountMinor: number, currency: string): string {
+  try {
+    return new Intl.NumberFormat('en-GB', { style: 'currency', currency }).format(
+      amountMinor / 100,
+    );
+  } catch {
+    return `${(amountMinor / 100).toFixed(2)} ${currency}`;
+  }
+}
+
 function validPlatform(value: string | undefined): Platform | undefined {
   return value === 'ios' || value === 'android' ? value : undefined;
 }
@@ -78,6 +101,7 @@ export class PaymentsService {
     @Inject(Database) private readonly database: Database,
     @Inject(AuditService) private readonly audit: AuditService,
     @Inject(NotificationsService) private readonly notifications: NotificationsService,
+    @Inject(JOB_QUEUE) private readonly jobs: JobQueue,
   ) {}
 
   private paymentProvider(providerName?: string): PaymentProvider {
@@ -167,6 +191,47 @@ export class PaymentsService {
       if (!owner.rows[0]) throw Errors.notFound('Professional not found');
     }
     return this.railFor(viewerId, productKind, platform);
+  }
+
+  /**
+   * The purchasable catalogue. A client lists products here, then maps each
+   * `store_product_id` to the store's own product before starting a purchase.
+   * Retired and unverified-professional products are excluded.
+   */
+  async listProducts(userId: string, platformValue?: string, kind?: string) {
+    const platform = validPlatform(platformValue);
+    const result = await this.database.query<ProductRow>(
+      `SELECT id, owner_type, owner_id, kind, name, amount_minor::text,
+              currency_code, store_product_id, entitlement_key, is_active
+         FROM product
+        WHERE is_active = true
+          AND ($1::text IS NULL OR kind = $1)
+        ORDER BY kind, name, id
+        LIMIT 100`,
+      [kind ?? null],
+    );
+    const items = [];
+    for (const product of result.rows) {
+      try {
+        await this.assertPurchasable(product);
+        items.push({
+          id: product.id,
+          owner_type: product.owner_type,
+          owner_id: product.owner_id,
+          kind: product.kind,
+          name: product.name,
+          price: money(product.amount_minor, product.currency_code),
+          purchase_rail: await this.railFor(userId, product.kind, platform),
+          store_product_id: product.store_product_id,
+          entitlement_key: product.entitlement_key,
+          is_active: product.is_active,
+        });
+      } catch {
+        // A product whose service or professional is no longer purchasable is
+        // omitted rather than failed, so one stale row cannot break the list.
+      }
+    }
+    return { items };
   }
 
   async getProduct(userId: string, productId: string, platformValue?: string) {
@@ -564,12 +629,6 @@ export class PaymentsService {
     if (this.config.isProduction && this.config.storeBillingDriver !== 'store') {
       throw Errors.providerNotConfigured('Store billing');
     }
-    const provider = createStoreBillingProvider(this.config);
-    const purchase = await provider.verify({
-      provider: dto.provider,
-      receipt: dto.receipt,
-      ...(dto.product_id ? { productId: dto.product_id } : {}),
-    });
     if (!dto.product_id) {
       throw Errors.validation([
         { field: 'product_id', code: 'required', message: 'product_id is required' },
@@ -584,14 +643,82 @@ export class PaymentsService {
         { field: 'product_id', code: 'invalid_value', message: 'this product is not sold through the store' },
       ]);
     }
-    const orderKey = `store:${String(dto.provider)}:${purchase.providerReference}`.slice(0, 128);
-    const existing = await this.database.query<OrderRow>(
-      `SELECT id, buyer_id, product_id, booking_id, amount_minor::text, currency_code,
-              rail, state, platform, metadata, created_at
-         FROM payment_order WHERE buyer_id = $1 AND idempotency_key = $2`,
-      [userId, orderKey],
+    if (!product.store_product_id) {
+      throw Errors.validation([
+        {
+          field: 'product_id',
+          code: 'invalid_value',
+          message: 'this product is not configured for store billing',
+        },
+      ]);
+    }
+    const provider = createStoreBillingProvider(this.config);
+    const purchase = await provider.verify({
+      provider: dto.provider,
+      receipt: dto.receipt,
+      storeProductId: product.store_product_id,
+      kind: product.kind,
+    });
+    if (product.kind === 'subscription' && !purchase.currentPeriodEnd) {
+      throw Errors.validation([
+        {
+          field: 'receipt',
+          code: 'invalid_value',
+          message: 'the receipt has no paid-through date',
+        },
+      ]);
+    }
+
+    // A store purchase belongs to one member. A token replayed by another
+    // account is refused before any order or entitlement is written.
+    const providerName = dto.provider === 'apple' ? 'apple_iap' : 'google_play';
+    const claimedPayment = await this.database.query<{ buyer_id: string }>(
+      `SELECT o.buyer_id
+         FROM payment p JOIN payment_order o ON o.id = p.order_id
+        WHERE p.provider = $1 AND p.provider_reference = $2`,
+      [providerName, purchase.providerReference],
     );
-    let order = existing.rows[0];
+    if (claimedPayment.rows[0] && claimedPayment.rows[0].buyer_id !== userId) {
+      throw Errors.conflict(
+        'receipt_already_used',
+        'This purchase is already linked to another account',
+      );
+    }
+    const claimedSubscription = await this.database.query<{ user_id: string }>(
+      `SELECT user_id FROM subscription WHERE provider = $1 AND provider_reference = $2`,
+      [providerName, purchase.providerReference],
+    );
+    if (claimedSubscription.rows[0] && claimedSubscription.rows[0].user_id !== userId) {
+      throw Errors.conflict(
+        'receipt_already_used',
+        'This purchase is already linked to another account',
+      );
+    }
+
+    // A purchase completes the order the client already holds: a booking hold
+    // or an event place. Creating a detached order would charge the member and
+    // leave the original hold to expire.
+    let order: OrderRow | undefined;
+    if (dto.order_id) {
+      order = await this.orderRow(dto.order_id);
+      if (order.buyer_id !== userId) throw Errors.notFound('Order not found');
+      if (order.product_id !== product.id) {
+        throw Errors.conflict('receipt_product_mismatch', 'The order is for a different product');
+      }
+      if (order.state === 'refunded') {
+        throw Errors.conflict('order_refunded', 'This order was refunded');
+      }
+    }
+    const orderKey = `store:${String(dto.provider)}:${purchase.providerReference}`.slice(0, 128);
+    if (!order) {
+      const existing = await this.database.query<OrderRow>(
+        `SELECT id, buyer_id, product_id, booking_id, amount_minor::text, currency_code,
+                rail, state, platform, metadata, created_at
+           FROM payment_order WHERE buyer_id = $1 AND idempotency_key = $2`,
+        [userId, orderKey],
+      );
+      order = existing.rows[0];
+    }
     if (!order) {
       const orderId = uuidv7();
       await this.database.query(
@@ -612,7 +739,6 @@ export class PaymentsService {
       );
       order = await this.orderRow(orderId);
     }
-    const providerName = dto.provider === 'apple' ? 'apple_iap' : 'google_play';
     if (purchase.state === 'active') {
       await this.settleOrder({
         order,
@@ -631,6 +757,328 @@ export class PaymentsService {
       );
     }
     return this.entitlementState(userId);
+  }
+
+  private storeRouter(): StoreBillingProviderRouter {
+    const provider = createStoreBillingProvider(this.config);
+    if (!(provider instanceof StoreBillingProviderRouter)) {
+      // Store webhooks in a local build have nothing to verify. Fail closed
+      // rather than accept an unverified notification.
+      throw Errors.providerNotConfigured('Store billing');
+    }
+    return provider;
+  }
+
+  async handleAppleNotification(body: unknown): Promise<Record<string, unknown>> {
+    const router = this.storeRouter();
+    const signedPayload =
+      typeof body === 'object' && body !== null
+        ? (body as Record<string, unknown>).signedPayload
+        : undefined;
+    const notification = router.verifyAppleNotification(signedPayload);
+    return this.applyStoreNotification(notification);
+  }
+
+  async handleGoogleNotification(
+    body: unknown,
+    verificationToken: string | undefined,
+  ): Promise<Record<string, unknown>> {
+    const expected = this.config.googlePubsubVerificationToken;
+    if (!expected) throw Errors.providerNotConfigured('Google Play notifications');
+    if (!verificationToken || !timingSafeStringEqual(verificationToken, expected)) {
+      throw Errors.forbidden('Invalid notification token');
+    }
+    const router = this.storeRouter();
+    const notification = router.verifyGoogleNotification(body);
+    if (!notification.token) {
+      return this.applyStoreNotification(notification);
+    }
+    const purchase = await router.verify({
+      provider: 'google',
+      receipt: notification.token,
+      ...(notification.productId ? { storeProductId: notification.productId } : {}),
+      kind: notification.productKind === 'subscription' ? 'subscription' : 'store_item',
+    });
+    const forced: StoreNotification = {
+      ...notification,
+      purchase,
+      ...(notification.kind === 'refund' || notification.kind === 'revoked'
+        ? { kind: notification.kind }
+        : purchase.state === 'expired'
+          ? { kind: 'expired' }
+          : {}),
+    };
+    return this.applyStoreNotification(forced);
+  }
+
+  private async applyStoreNotification(
+    notification: StoreNotification,
+  ): Promise<Record<string, unknown>> {
+    const inserted = await this.database.query<{ id: string }>(
+      `INSERT INTO store_notification
+         (id, provider, provider_notification_id, kind, payload)
+       VALUES ($1, $2, $3, $4, $5)
+       ON CONFLICT (provider, provider_notification_id) DO NOTHING
+       RETURNING id`,
+      [
+        uuidv7(),
+        notification.provider,
+        notification.id.slice(0, 300),
+        notification.kind,
+        JSON.stringify(notification),
+      ],
+    );
+    let rowId = inserted.rows[0]?.id;
+    if (!rowId) {
+      const prior = await this.database.query<{ id: string; processed_at: Date | null }>(
+        `SELECT id, processed_at FROM store_notification
+          WHERE provider = $1 AND provider_notification_id = $2`,
+        [notification.provider, notification.id.slice(0, 300)],
+      );
+      const existing = prior.rows[0];
+      if (!existing || existing.processed_at !== null) {
+        return { received: true, duplicate: true };
+      }
+      rowId = existing.id;
+    }
+    let matched = false;
+    if (notification.purchase) {
+      matched = await this.applyStorePurchase(notification);
+    }
+    await this.database.query(
+      `UPDATE store_notification SET processed_at = now(), attempts = attempts + 1
+        WHERE id = $1`,
+      [rowId],
+    );
+    return { received: true, matched };
+  }
+
+  private providerName(notification: StoreNotification): 'apple_iap' | 'google_play' {
+    return notification.provider === 'apple' ? 'apple_iap' : 'google_play';
+  }
+
+  private async applyStorePurchase(notification: StoreNotification): Promise<boolean> {
+    const purchase = notification.purchase as StorePurchase;
+    const providerName = this.providerName(notification);
+    const subscription = await this.database.query<{ id: string; user_id: string }>(
+      `SELECT id, user_id FROM subscription
+        WHERE provider = $1 AND provider_reference = $2`,
+      [providerName, purchase.providerReference],
+    );
+    const subscriptionRow = subscription.rows[0];
+    if (subscriptionRow) {
+      const revoked = notification.kind === 'refund' || notification.kind === 'revoked';
+      const expired = notification.kind === 'expired' || purchase.state === 'expired';
+      const cancelled = purchase.state === 'cancelled';
+      await this.database.transaction(async (client) => {
+        if (revoked) {
+          await client.query(
+            `UPDATE subscription SET state = 'cancelled', cancel_at_period_end = true,
+                updated_at = now() WHERE id = $1`,
+            [subscriptionRow.id],
+          );
+          await client.query(
+            `UPDATE entitlement SET revoked_at = now()
+              WHERE source_type = 'subscription' AND source_id = $1 AND revoked_at IS NULL`,
+            [subscriptionRow.id],
+          );
+        } else if (expired || cancelled) {
+          await client.query(
+            `UPDATE subscription SET state = $2, updated_at = now(),
+                current_period_end = COALESCE($3::timestamptz, current_period_end)
+              WHERE id = $1`,
+            [
+              subscriptionRow.id,
+              cancelled ? 'cancelled' : 'expired',
+              purchase.currentPeriodEnd ?? null,
+            ],
+          );
+        } else {
+          await client.query(
+            `UPDATE subscription SET state = 'active', cancel_at_period_end = $2,
+                current_period_end = GREATEST(
+                  COALESCE(current_period_end, now()),
+                  COALESCE($3::timestamptz, current_period_end, now())
+                ), updated_at = now()
+              WHERE id = $1`,
+            [
+              subscriptionRow.id,
+              notification.kind === 'cancel_scheduled',
+              purchase.currentPeriodEnd ?? null,
+            ],
+          );
+          if (purchase.currentPeriodEnd) {
+            await client.query(
+              `UPDATE entitlement
+                  SET ends_at = GREATEST(COALESCE(ends_at, now()), $2::timestamptz),
+                      revoked_at = NULL
+                WHERE source_type = 'subscription' AND source_id = $1`,
+              [subscriptionRow.id, purchase.currentPeriodEnd],
+            );
+          }
+        }
+        await this.audit.record(
+          {
+            actorType: 'system',
+            action: 'store.notification',
+            targetType: 'subscription',
+            targetId: subscriptionRow.id,
+            after: { provider: providerName, kind: notification.kind },
+          },
+          client,
+        );
+      });
+      return true;
+    }
+
+    // One-time purchases: the payment row is the link. A refund updates the
+    // payment and order; a renewal without a subscription row is ignored.
+    const payment = await this.database.query<{
+      id: string;
+      order_id: string;
+      buyer_id: string;
+      amount_minor: string;
+      currency_code: string;
+      state: string;
+    }>(
+      `SELECT p.id, p.order_id, o.buyer_id, p.amount_minor::text, p.currency_code, p.state
+         FROM payment p JOIN payment_order o ON o.id = p.order_id
+        WHERE p.provider = $1 AND p.provider_reference = $2`,
+      [providerName, purchase.providerReference],
+    );
+    const paymentRow = payment.rows[0];
+    if (!paymentRow) return false;
+    if (notification.kind === 'refund' && paymentRow.state !== 'refunded') {
+      await this.database.transaction(async (client) => {
+        await client.query(
+          `INSERT INTO refund
+             (id, payment_id, provider, provider_reference, amount_minor, currency_code,
+              state, reason)
+           VALUES ($1, $2, $3, $4, $5, $6, 'succeeded', 'store_refund')
+           ON CONFLICT (provider, provider_reference) DO NOTHING`,
+          [
+            uuidv7(),
+            paymentRow.id,
+            providerName,
+            `store_refund:${purchase.transactionReference}`.slice(0, 200),
+            paymentRow.amount_minor,
+            paymentRow.currency_code,
+          ],
+        );
+        await client.query(
+          `UPDATE payment SET state = 'refunded', updated_at = now() WHERE id = $1`,
+          [paymentRow.id],
+        );
+        await client.query(
+          `UPDATE payment_order SET state = 'refunded', updated_at = now() WHERE id = $1`,
+          [paymentRow.order_id],
+        );
+      });
+      await this.notifications.notify({
+        recipientIds: [paymentRow.buyer_id],
+        type: 'payment.refunded',
+        subjectType: 'payment',
+        subjectId: paymentRow.id,
+        category: 'trainers',
+        payload: { payment_id: paymentRow.id },
+        preview: 'The store refunded your purchase',
+      });
+    }
+    return true;
+  }
+
+  async receipt(userId: string, orderId: string) {
+    const order = await this.orderRow(orderId);
+    if (order.buyer_id !== userId) throw Errors.notFound('Order not found');
+    const existing = await this.database.query<{ document: Record<string, unknown> }>(
+      'SELECT document FROM order_receipt WHERE order_id = $1',
+      [order.id],
+    );
+    const prior = existing.rows[0]?.document;
+    if (prior) return prior;
+    const product = await this.productRow(order.product_id);
+    const payment = await this.latestPayment(order.id);
+    const issuedAt = new Date();
+    const receiptNumber = `SW-${issuedAt
+      .toISOString()
+      .slice(0, 10)
+      .replaceAll('-', '')}-${order.id.slice(0, 8).toUpperCase()}`;
+    const document = {
+      receipt_number: receiptNumber,
+      issued_at: issuedAt.toISOString(),
+      order: {
+        id: order.id,
+        state: order.state,
+        created_at: order.created_at.toISOString(),
+        platform: order.platform,
+        rail: order.rail,
+      },
+      product: { id: product.id, name: product.name, kind: product.kind },
+      seller: { type: product.owner_type, id: product.owner_id },
+      buyer_id: order.buyer_id,
+      amount: money(order.amount_minor, order.currency_code),
+      payment:
+        payment === null
+          ? null
+          : {
+              provider: payment.provider,
+              provider_reference: payment.provider_reference,
+              state: payment.state,
+              captured_at: payment.captured_at?.toISOString() ?? null,
+            },
+      tax: null,
+      tax_note:
+        'Tax is calculated and collected by the applicable payment provider and is shown on their receipt.',
+      currency: order.currency_code,
+    };
+    await this.database.query(
+      `INSERT INTO order_receipt (id, order_id, receipt_number, document)
+       VALUES ($1, $2, $3, $4)
+       ON CONFLICT (order_id) DO NOTHING`,
+      [uuidv7(), order.id, receiptNumber, JSON.stringify(document)],
+    );
+    const stored = await this.database.query<{ document: Record<string, unknown> }>(
+      'SELECT document FROM order_receipt WHERE order_id = $1',
+      [order.id],
+    );
+    return stored.rows[0]?.document ?? document;
+  }
+
+  async emailReceipt(userId: string, orderId: string): Promise<{ queued: boolean }> {
+    const receipt = await this.receipt(userId, orderId);
+    const order = await this.orderRow(orderId);
+    const product = await this.productRow(order.product_id);
+    const buyer = await this.database.query<{ email: string | null; display_name: string }>(
+      `SELECT u.email::text AS email, p.display_name
+         FROM app_user u LEFT JOIN profile p ON p.user_id = u.id
+        WHERE u.id = $1`,
+      [userId],
+    );
+    const email = buyer.rows[0]?.email;
+    if (!email) throw Errors.validation([
+      { field: 'email', code: 'required', message: 'add an email address before requesting a receipt' },
+    ]);
+    const amount = receipt.amount as { amount_minor: number; currency: string };
+    const receiptNumber =
+      typeof receipt.receipt_number === 'string' ? receipt.receipt_number : '';
+    const issuedAt =
+      typeof receipt.issued_at === 'string' ? receipt.issued_at : new Date().toISOString();
+    const text = [
+      `SWOLO receipt ${receiptNumber}`,
+      '',
+      `Product: ${product.name}`,
+      `Amount: ${formatMoney(amount.amount_minor, amount.currency)}`,
+      `Order: ${order.id}`,
+      `Issued: ${issuedAt}`,
+      '',
+      'This receipt was requested from the SWOLO app.',
+    ].join('\n');
+    await this.jobs.enqueue('email.send', {
+      to: email,
+      subject: `SWOLO receipt ${receiptNumber}`,
+      text,
+    });
+    return { queued: true };
   }
 
   async entitlementState(userId: string) {

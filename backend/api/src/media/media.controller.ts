@@ -3,17 +3,19 @@ import {
   Controller,
   Delete,
   Get,
+  Header,
   HttpCode,
   Inject,
   Param,
   Post,
   Req,
+  Res,
   UseInterceptors,
 } from '@nestjs/common';
 import { IsIn, IsInt, IsString, Matches, Min } from 'class-validator';
-import type { Request } from 'express';
+import type { Request, Response } from 'express';
 import type { AppConfig } from '@swolo/platform';
-import { CurrentPrincipal } from '../common/http/decorators.js';
+import { CurrentPrincipal, Public } from '../common/http/decorators.js';
 import { Idempotent, RateLimit } from '../common/http/decorators.js';
 import { IdempotencyInterceptor } from '../common/http/idempotency.interceptor.js';
 import { requestOrigin } from '../common/http/origin.js';
@@ -81,6 +83,18 @@ export class MediaController {
       mediaId,
       requestOrigin(request, this.config),
     );
+  }
+
+  /**
+   * Stable, expiring media URL. With the local adapter the sibling `/_local`
+   * route streams the bytes; with S3 this redirects to a fresh presigned GET.
+   */
+  @Public()
+  @Get('content/:token')
+  @Header('Cache-Control', 'private, max-age=300')
+  async content(@Param('token') token: string, @Res() response: Response): Promise<void> {
+    const url = await this.media.presignedContentUrl(token);
+    response.redirect(302, url);
   }
 
   @Get(':mediaId')

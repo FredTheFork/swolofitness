@@ -18,6 +18,31 @@ export class StaffLoginDto {
   @IsString()
   @Length(12, 200)
   password!: string;
+
+  /**
+   * A 6-digit authenticator code or a recovery code. Required once the account
+   * has an authenticator enrolled; production never accepts password alone.
+   */
+  @IsOptional()
+  @IsString()
+  @Length(6, 24)
+  mfa_code?: string;
+}
+
+export class StaffMfaEnrolDto {
+  @IsEmail()
+  @MaxLength(254)
+  email!: string;
+
+  @IsString()
+  @Length(12, 200)
+  password!: string;
+}
+
+export class StaffMfaActivateDto extends StaffMfaEnrolDto {
+  @IsString()
+  @Length(6, 24)
+  mfa_code!: string;
 }
 
 export class ClaimDecisionDto {

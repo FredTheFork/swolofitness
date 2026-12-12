@@ -1,8 +1,14 @@
 import { Redis } from 'ioredis';
 import { Worker, type Job } from 'bullmq';
 import { pino, type Logger } from 'pino';
-import type { AppConfig } from '@swolo/platform';
-import { SmtpEmailAdapter } from './adapters/smtp-email.adapter.js';
+import {
+  AwsCredentialProvider,
+  SqsClient,
+  SqsConsumer,
+  type AppConfig,
+} from '@swolo/platform';
+import { SesEmailAdapter } from './adapters/ses-email.adapter.js';
+import { SmtpEmailAdapter, type EmailMessage } from './adapters/smtp-email.adapter.js';
 import { EmailNotificationWorker } from './notifications/email-worker.js';
 import { PushWorker } from './push/push-worker.js';
 
@@ -16,6 +22,11 @@ interface EmailJob {
   readonly subject: string;
   readonly text: string;
   readonly from?: string;
+}
+
+interface EmailTransport {
+  send(message: EmailMessage): Promise<void>;
+  close(): void;
 }
 
 export function heartbeatKey(config: AppConfig): string {
@@ -64,23 +75,40 @@ function withTimeout<T>(work: Promise<T>, milliseconds: number, message: string)
   });
 }
 
-function emailJob(job: Job): EmailJob {
-  const data = job.data as Partial<EmailJob>;
+/** Validates a job payload, whatever transport carried it. */
+function emailJob(data: unknown): EmailJob {
+  const candidate = (data ?? {}) as Partial<EmailJob>;
   if (
-    typeof data.to !== 'string' ||
-    !/^[^\r\n]+@[^\r\n]+\.[^\r\n]+$/.test(data.to) ||
-    typeof data.subject !== 'string' ||
-    /[\r\n]/.test(data.subject) ||
-    typeof data.text !== 'string'
+    typeof candidate.to !== 'string' ||
+    !/^[^\r\n]+@[^\r\n]+\.[^\r\n]+$/.test(candidate.to) ||
+    typeof candidate.subject !== 'string' ||
+    /[\r\n]/.test(candidate.subject) ||
+    typeof candidate.text !== 'string'
   ) {
     throw new Error('email.send job has an invalid payload');
   }
   return {
-    to: data.to,
-    subject: data.subject,
-    text: data.text,
-    ...(typeof data.from === 'string' && !/[\r\n]/.test(data.from) ? { from: data.from } : {}),
+    to: candidate.to,
+    subject: candidate.subject,
+    text: candidate.text,
+    ...(typeof candidate.from === 'string' && !/[\r\n]/.test(candidate.from)
+      ? { from: candidate.from }
+      : {}),
   };
+}
+
+function sqsCredentials(): AwsCredentialProvider {
+  return new AwsCredentialProvider(
+    process.env.AWS_ACCESS_KEY_ID && process.env.AWS_SECRET_ACCESS_KEY
+      ? {
+          accessKeyId: process.env.AWS_ACCESS_KEY_ID,
+          secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
+          ...(process.env.AWS_SESSION_TOKEN
+            ? { sessionToken: process.env.AWS_SESSION_TOKEN }
+            : {}),
+        }
+      : undefined,
+  );
 }
 
 export function createWorkerRuntime(
@@ -96,9 +124,10 @@ export function createWorkerRuntime(
   let heartbeat: Redis | undefined;
   let queueWorker: Worker | undefined;
   let domainWorker: Worker | undefined;
-  let mailer: SmtpEmailAdapter | undefined;
+  let mailer: EmailTransport | undefined;
   let push: PushWorker | undefined;
   let notificationEmail: EmailNotificationWorker | undefined;
+  let sqsConsumer: SqsConsumer | undefined;
   let timer: NodeJS.Timeout | undefined;
 
   async function beat(): Promise<void> {
@@ -113,12 +142,35 @@ export function createWorkerRuntime(
     );
   }
 
-  function transport(): SmtpEmailAdapter {
-    mailer ??= new SmtpEmailAdapter(config);
+  function transport(): EmailTransport {
+    if (!mailer) {
+      mailer =
+        config.emailDriver === 'ses'
+          ? new SesEmailAdapter(config)
+          : new SmtpEmailAdapter(config);
+    }
     return mailer;
   }
 
+  async function deliverEmail(data: unknown): Promise<void> {
+    const email = emailJob(data);
+    await transport().send({
+      from: email.from ?? config.emailFrom,
+      to: email.to,
+      subject: email.subject,
+      text: email.text,
+    });
+    // Subject and recipient are operational metadata; the body and any link
+    // token are deliberately never logged.
+    logger.info({ to: email.to, subject: email.subject }, 'transactional email delivered');
+  }
+
   async function stop(): Promise<void> {
+    if (sqsConsumer) {
+      const consumer = sqsConsumer;
+      sqsConsumer = undefined;
+      await closeWithin(consumer.stop(), 3_000).catch(() => undefined);
+    }
     if (push) {
       await closeWithin(push.stop(), 2_000).catch(() => undefined);
       push = undefined;
@@ -144,10 +196,8 @@ export function createWorkerRuntime(
       await closeWithin(worker.disconnect(), 2_000).catch(() => undefined);
     }
 
-    if (mailer) {
-      mailer.close();
-      mailer = undefined;
-    }
+    mailer?.close();
+    mailer = undefined;
     if (heartbeat) {
       const client = heartbeat;
       heartbeat = undefined;
@@ -157,6 +207,30 @@ export function createWorkerRuntime(
       );
       client.disconnect();
     }
+  }
+
+  function startSqsConsumer(): void {
+    if (!config.sqsQueueUrl || !config.sqsRegion) {
+      throw new Error('QUEUE_DRIVER=sqs requires SQS_QUEUE_URL and SQS_REGION');
+    }
+    const client = new SqsClient({
+      queueUrl: config.sqsQueueUrl,
+      region: config.sqsRegion,
+      credentials: sqsCredentials(),
+    });
+    sqsConsumer = new SqsConsumer(client);
+    sqsConsumer.start(async (message) => {
+      let parsed: { name?: unknown; payload?: unknown };
+      try {
+        parsed = JSON.parse(message.body) as typeof parsed;
+      } catch {
+        throw new Error('SQS job body is not JSON');
+      }
+      if (parsed.name !== 'email.send') {
+        throw new Error(`Unknown domain job: ${String(parsed.name)}`);
+      }
+      await deliverEmail(parsed.payload);
+    });
   }
 
   return {
@@ -187,52 +261,44 @@ export function createWorkerRuntime(
           },
         );
 
-        domainWorker = new Worker(
-          DOMAIN_QUEUE,
-          async (job: Job) => {
-            if (job.name !== 'email.send') {
-              throw new Error(`Unknown domain job: ${job.name}`);
-            }
-            const email = emailJob(job);
-            await transport().send({
-              from: email.from ?? config.emailFrom,
-              to: email.to,
-              subject: email.subject,
-              text: email.text,
-            });
-            // Subject and recipient are operational metadata; the body and any
-            // link token are deliberately never logged.
-            logger.info({ to: email.to, subject: email.subject }, 'transactional email delivered');
-            return { delivered: true };
-          },
-          {
-            connection: queueOptions(config.redisUrl, 'swolo-worker-domain'),
-            concurrency: 5,
-            maxStalledCount: 2,
-          },
-        );
+        if (config.queueDriver === 'sqs') {
+          startSqsConsumer();
+        } else {
+          domainWorker = new Worker(
+            DOMAIN_QUEUE,
+            async (job: Job) => {
+              if (job.name !== 'email.send') {
+                throw new Error(`Unknown domain job: ${job.name}`);
+              }
+              await deliverEmail(job.data);
+              return { delivered: true };
+            },
+            {
+              connection: queueOptions(config.redisUrl, 'swolo-worker-domain'),
+              concurrency: 5,
+              maxStalledCount: 2,
+            },
+          );
+        }
 
         queueWorker.on('failed', (job, error) => {
-          logger.error(
-            { jobId: job?.id, jobName: job?.name, err: error },
-            'worker job failed',
-          );
+          logger.error({ jobId: job?.id, jobName: job?.name, err: error }, 'worker job failed');
         });
         queueWorker.on('error', (error) => {
           logger.error({ err: error }, 'worker queue error');
         });
-        domainWorker.on('failed', (job, error) => {
-          logger.error(
-            { jobId: job?.id, jobName: job?.name, err: error },
-            'email job failed',
-          );
+        domainWorker?.on('failed', (job, error) => {
+          logger.error({ jobId: job?.id, jobName: job?.name, err: error }, 'email job failed');
         });
-        domainWorker.on('error', (error) => {
+        domainWorker?.on('error', (error) => {
           logger.error({ err: error }, 'email queue error');
         });
 
         await withTimeout(
-          Promise.all([queueWorker.waitUntilReady(), domainWorker.waitUntilReady()]),
+          Promise.all([
+            queueWorker.waitUntilReady(),
+            ...(domainWorker ? [domainWorker.waitUntilReady()] : []),
+          ]),
           10_000,
           'worker queues did not become ready within 10s',
         );
@@ -252,7 +318,10 @@ export function createWorkerRuntime(
         timer.unref();
         logger.info(
           {
-            queues: [SYSTEM_QUEUE, DOMAIN_QUEUE],
+            queues:
+              config.queueDriver === 'sqs'
+                ? ['sqs', SYSTEM_QUEUE]
+                : [SYSTEM_QUEUE, DOMAIN_QUEUE],
             heartbeatKey: heartbeatKey(config),
           },
           'SWOLO worker ready',

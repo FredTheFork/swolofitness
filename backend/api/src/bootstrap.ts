@@ -3,6 +3,7 @@ import { ValidationPipe, type DynamicModule } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { loadConfig, type AppConfig } from '@swolo/platform';
+import express, { type NextFunction, type Request, type Response } from 'express';
 import helmet from 'helmet';
 import { Logger } from 'nestjs-pino';
 import { buildAdminModule, buildAppModule } from './app.module.js';
@@ -26,8 +27,10 @@ export function configureApp(app: NestExpressApplication, config: AppConfig): vo
   );
   app.useBodyParser('json', { limit: '1mb' });
   // Local storage receives raw upload bytes through a signed, single-use URL.
-  // The route returns 404 when the storage adapter is not local.
-  app.useBodyParser('raw', {
+  // The parser is scoped to that one path: a large image content type sent to
+  // any other route is not buffered before the auth guard runs. Webhooks use
+  // the framework's rawBody capture, not this parser.
+  const rawUpload = express.raw({
     type: [
       'application/octet-stream',
       'image/jpeg',
@@ -39,6 +42,13 @@ export function configureApp(app: NestExpressApplication, config: AppConfig): vo
       'video/webm',
     ],
     limit: '150mb',
+  });
+  app.use((request: Request, response: Response, next: NextFunction) => {
+    if (request.path.startsWith('/_local/storage/')) {
+      rawUpload(request, response, next);
+      return;
+    }
+    next();
   });
   app.useGlobalPipes(
     new ValidationPipe({

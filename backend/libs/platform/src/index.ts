@@ -41,6 +41,27 @@ export {
   type FcmServiceAccount,
 } from './push-credentials.js';
 export { LocalStore, type LocalStoreArea } from './local-store.js';
+export { S3Store, type PresignedUpload } from './s3-store.js';
+export { AwsCredentialProvider } from './aws/credentials.js';
+export {
+  awsUriEncode,
+  encodeKeyPath,
+  presignAwsUrl,
+  sha256Hex as awsSha256Hex,
+  signAwsRequest,
+  type AwsCredentials,
+  type AwsPresignOptions,
+  type AwsSignOptions,
+} from './aws/sigv4.js';
+export { awsErrorMessage, awsJsonRequest, type AwsJsonRequest } from './aws/http.js';
+export { SqsClient, SqsConsumer, type SqsMessage, type SqsOptions } from './sqs.js';
+export {
+  loadAwsSecretsIntoEnv,
+  readAwsSecret,
+  type LoadedSecrets,
+  type SecretsLoaderOptions,
+} from './secrets.js';
+export { MetricsRegistry } from './metrics.js';
 export {
   HealthService,
   type DependencyHealth,
