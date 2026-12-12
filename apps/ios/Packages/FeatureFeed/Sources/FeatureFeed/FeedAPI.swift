@@ -149,7 +149,10 @@ public struct FeedAPI: Sendable {
     public func feed(_ scope: String, cursor: String? = nil) async throws -> FeedPage {
         var query: [URLQueryItem] = []
         if let cursor { query.append(URLQueryItem(name: "cursor", value: cursor)) }
-        return try await send(path: "v1/feed/\(scope)", query: query)
+        // Saved posts live on the content controller; every other scope is a
+        // feed scope. Both return the same item shape and privacy rules.
+        let path = scope == "saved" ? "v1/content/saved" : "v1/feed/\(scope)"
+        return try await send(path: path, query: query)
     }
 
     public func createPost(

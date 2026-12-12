@@ -143,11 +143,34 @@ public struct EventPageMeta: Codable, Hashable, Sendable {
     public let limit: Int
 }
 
+public struct EventOrder: Codable, Hashable, Sendable {
+    public let id: String
+    public let productId: String
+    public let state: String
+    public let purchaseRail: String
+}
+
+public struct EventStoreProduct: Codable, Hashable, Sendable {
+    public let id: String
+    public let name: String
+    public let purchaseRail: String
+    public let storeProductId: String?
+}
+
+public struct RsvpPayment: Codable, Hashable, Sendable {
+    public let orderId: String
+    public let amountMinor: Int
+    public let currency: String
+    public let status: String
+}
+
 public struct RsvpResult: Codable, Hashable, Sendable {
     public let state: String
     public let goingCount: Int
     public let waitlistPosition: Int?
     public let offerExpiresAt: String?
+    /// Present when a priced event needs payment before the place is confirmed.
+    public let payment: RsvpPayment?
 }
 
 public struct WaitlistResult: Codable, Hashable, Sendable {

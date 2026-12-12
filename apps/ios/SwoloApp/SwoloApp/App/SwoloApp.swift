@@ -1,5 +1,7 @@
 import SwiftUI
+import UIKit
 import UserNotifications
+import SwoloUI
 
 /// Application entry point and composition root.
 ///
@@ -77,11 +79,16 @@ struct SwoloApp: App {
         } catch {
             configuration = .failure(.unexpected)
         }
+        // The redesigned shell draws its own floating bar, so the system tab bar
+        // must not render underneath it. Set before the first TabView exists.
+        UITabBar.appearance().isHidden = true
     }
 
     var body: some Scene {
         WindowGroup {
             AppRootView(configuration: configuration)
+                .preferredColorScheme(.dark)
+                .tint(SwoloPalette.accent)
         }
     }
 }

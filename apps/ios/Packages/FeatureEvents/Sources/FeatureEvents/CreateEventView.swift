@@ -1,5 +1,6 @@
 import Foundation
 import SwiftUI
+import SwoloUI
 
 struct CreateEventView: View {
     @ObservedObject var model: EventsModel
@@ -57,102 +58,159 @@ struct CreateEventView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                Section("What") {
-                    TextField("Title", text: $title)
-                    TextField("Description", text: $description, axis: .vertical)
-                        .lineLimit(2...8)
-                    Picker("Activity", selection: $activityID) {
-                        Text("Choose").tag(Optional<UUID>.none)
-                        ForEach(taxonomy.prefix(100)) { activity in
-                            Text(activity.name).tag(Optional(activity.id))
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("New session").swoloEyebrow()
+                        Text(repeatWeekly ? "Recurring event" : "Create event")
+                            .swoloDisplay(32)
+                            .foregroundStyle(SwoloPalette.textPrimary)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Text("Only a title and an activity are required. The server validates capacity, policy and recurrence.")
+                            .font(SwoloType.caption)
+                            .foregroundStyle(SwoloPalette.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+
+                    section("What") {
+                        TextField("Title", text: $title)
+                            .textFieldStyle(SwoloFieldStyle())
+                        TextField("Description", text: $description, axis: .vertical)
+                            .textFieldStyle(SwoloFieldStyle())
+                            .lineLimit(2...8)
+                        Picker("Activity", selection: $activityID) {
+                            Text("Choose").tag(Optional<UUID>.none)
+                            ForEach(taxonomy.prefix(100)) { activity in
+                                Text(activity.name).tag(Optional(activity.id))
+                            }
+                        }
+                        .tint(SwoloPalette.textPrimary)
+                        Toggle("Open invite — anyone welcome", isOn: $isOpenInvite)
+                            .tint(SwoloPalette.accent)
+                    }
+
+                    section("When") {
+                        DatePicker("Starts", selection: $startsAt)
+                            .tint(SwoloPalette.accent)
+                        TextField("Duration (minutes)", text: $duration)
+                            .textFieldStyle(SwoloFieldStyle())
+                            .keyboardType(.numberPad)
+                        Toggle("Repeat weekly", isOn: $repeatWeekly)
+                            .tint(SwoloPalette.accent)
+                        if repeatWeekly {
+                            TextField("Recurrence rule", text: $rrule)
+                                .textFieldStyle(SwoloFieldStyle())
+                                .textInputAutocapitalization(.characters)
+                                .autocorrectionDisabled()
+                            TextField("Ends on (YYYY-MM-DD, optional)", text: $endsOn)
+                                .textFieldStyle(SwoloFieldStyle())
+                            Text(
+                                "Supports FREQ=DAILY or FREQ=WEEKLY with INTERVAL, COUNT, UNTIL and BYDAY. The backend materialises instances."
+                            )
+                            .font(SwoloType.caption)
+                            .foregroundStyle(SwoloPalette.textTertiary)
+                            .fixedSize(horizontal: false, vertical: true)
                         }
                     }
-                    Toggle("Open invite — anyone welcome", isOn: $isOpenInvite)
-                }
 
-                Section("When") {
-                    DatePicker("Starts", selection: $startsAt)
-                    TextField("Duration (minutes)", text: $duration)
-                        .keyboardType(.numberPad)
-                    Toggle("Repeat weekly", isOn: $repeatWeekly)
-                    if repeatWeekly {
-                        TextField("Recurrence rule", text: $rrule)
+                    section("Where") {
+                        TextField("Venue ID (optional)", text: $venueID)
+                            .textFieldStyle(SwoloFieldStyle())
+                            .textInputAutocapitalization(.never)
+                        TextField("Meeting latitude (optional)", text: $meetingLatitude)
+                            .textFieldStyle(SwoloFieldStyle())
+                            .keyboardType(.numbersAndPunctuation)
+                        TextField("Meeting longitude (optional)", text: $meetingLongitude)
+                            .textFieldStyle(SwoloFieldStyle())
+                            .keyboardType(.numbersAndPunctuation)
+                        TextField("Accessibility details", text: $accessibility, axis: .vertical)
+                            .textFieldStyle(SwoloFieldStyle())
+                        Toggle("Accessibility details verified", isOn: $accessibilityVerified)
+                            .tint(SwoloPalette.accent)
+                    }
+
+                    section("Who and capacity") {
+                        TextField("Maximum participants (optional)", text: $capacity)
+                            .textFieldStyle(SwoloFieldStyle())
+                            .keyboardType(.numberPad)
+                        Toggle("Offer a waitlist when full", isOn: $waitlistEnabled)
+                            .tint(SwoloPalette.accent)
+                        Picker("Join policy", selection: $joinPolicy) {
+                            Text("Open").tag("open")
+                            Text("Request to join").tag("request")
+                            Text("Invitation only").tag("invite_only")
+                            Text("Members only").tag("members_only")
+                        }
+                        .tint(SwoloPalette.textPrimary)
+                        Picker("Visibility", selection: $visibility) {
+                            Text("Public").tag("public")
+                            Text("Followers").tag("followers")
+                            Text("Connections").tag("connections")
+                            Text("Club").tag("club")
+                            Text("Crew").tag("crew")
+                            Text("Invitation only").tag("invite_only")
+                        }
+                        .tint(SwoloPalette.textPrimary)
+                        TextField("Club ID (optional)", text: $clubID)
+                            .textFieldStyle(SwoloFieldStyle())
+                            .textInputAutocapitalization(.never)
+                        TextField("Crew ID (optional)", text: $crewID)
+                            .textFieldStyle(SwoloFieldStyle())
+                            .textInputAutocapitalization(.never)
+                    }
+
+                    section("Expectations") {
+                        Picker("Experience", selection: $level) {
+                            Text("All levels").tag("all_levels")
+                            Text("Beginner").tag("beginner")
+                            Text("Intermediate").tag("intermediate")
+                            Text("Advanced").tag("advanced")
+                        }
+                        .tint(SwoloPalette.textPrimary)
+                        Picker("Intensity", selection: $intensity) {
+                            Text("Low").tag("low")
+                            Text("Moderate").tag("moderate")
+                            Text("High").tag("high")
+                        }
+                        .tint(SwoloPalette.textPrimary)
+                        TextField("Required equipment", text: $equipment)
+                            .textFieldStyle(SwoloFieldStyle())
+                        Toggle("Beginner friendly", isOn: $beginnerFriendly)
+                            .tint(SwoloPalette.accent)
+                        Toggle("All abilities welcome", isOn: $allAbilities)
+                            .tint(SwoloPalette.accent)
+                        TextField("Welcome message", text: $welcome, axis: .vertical)
+                            .textFieldStyle(SwoloFieldStyle())
+                    }
+
+                    section("Safety and payment") {
+                        TextField("Organiser contact note", text: $organiserContact, axis: .vertical)
+                            .textFieldStyle(SwoloFieldStyle())
+                        TextField("Emergency contact procedure", text: $emergencyContact, axis: .vertical)
+                            .textFieldStyle(SwoloFieldStyle())
+                        TextField("Cancellation policy", text: $cancellationPolicy, axis: .vertical)
+                            .textFieldStyle(SwoloFieldStyle())
+                        TextField("Price in minor units (optional)", text: $price)
+                            .textFieldStyle(SwoloFieldStyle())
+                            .keyboardType(.numberPad)
+                        TextField("Currency (ISO 4217)", text: $currency)
+                            .textFieldStyle(SwoloFieldStyle())
                             .textInputAutocapitalization(.characters)
-                            .autocorrectionDisabled()
-                        TextField("Ends on (YYYY-MM-DD, optional)", text: $endsOn)
-                        Text("Supports FREQ=DAILY or FREQ=WEEKLY with INTERVAL, COUNT, UNTIL and BYDAY. The backend materialises instances.")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
+                        Toggle("Allow maybe", isOn: $allowMaybe)
+                            .tint(SwoloPalette.accent)
+                        Toggle("Require attendance confirmation", isOn: $attendanceConfirmation)
+                            .tint(SwoloPalette.accent)
                     }
                 }
-
-                Section("Where") {
-                    TextField("Venue ID (optional)", text: $venueID)
-                        .textInputAutocapitalization(.never)
-                    TextField("Meeting latitude (optional)", text: $meetingLatitude)
-                        .keyboardType(.numbersAndPunctuation)
-                    TextField("Meeting longitude (optional)", text: $meetingLongitude)
-                        .keyboardType(.numbersAndPunctuation)
-                    TextField("Accessibility details", text: $accessibility, axis: .vertical)
-                    Toggle("Accessibility details verified", isOn: $accessibilityVerified)
-                }
-
-                Section("Who and capacity") {
-                    TextField("Maximum participants (optional)", text: $capacity)
-                        .keyboardType(.numberPad)
-                    Toggle("Offer a waitlist when full", isOn: $waitlistEnabled)
-                    Picker("Join policy", selection: $joinPolicy) {
-                        Text("Open").tag("open")
-                        Text("Request to join").tag("request")
-                        Text("Invitation only").tag("invite_only")
-                        Text("Members only").tag("members_only")
-                    }
-                    Picker("Visibility", selection: $visibility) {
-                        Text("Public").tag("public")
-                        Text("Followers").tag("followers")
-                        Text("Connections").tag("connections")
-                        Text("Club").tag("club")
-                        Text("Crew").tag("crew")
-                        Text("Invitation only").tag("invite_only")
-                    }
-                    TextField("Club ID (optional)", text: $clubID)
-                        .textInputAutocapitalization(.never)
-                    TextField("Crew ID (optional)", text: $crewID)
-                        .textInputAutocapitalization(.never)
-                }
-
-                Section("Expectations") {
-                    Picker("Experience", selection: $level) {
-                        Text("All levels").tag("all_levels")
-                        Text("Beginner").tag("beginner")
-                        Text("Intermediate").tag("intermediate")
-                        Text("Advanced").tag("advanced")
-                    }
-                    Picker("Intensity", selection: $intensity) {
-                        Text("Low").tag("low")
-                        Text("Moderate").tag("moderate")
-                        Text("High").tag("high")
-                    }
-                    TextField("Required equipment", text: $equipment)
-                    Toggle("Beginner friendly", isOn: $beginnerFriendly)
-                    Toggle("All abilities welcome", isOn: $allAbilities)
-                    TextField("Welcome message", text: $welcome, axis: .vertical)
-                }
-
-                Section("Safety and payment") {
-                    TextField("Organiser contact note", text: $organiserContact, axis: .vertical)
-                    TextField("Emergency contact procedure", text: $emergencyContact, axis: .vertical)
-                    TextField("Cancellation policy", text: $cancellationPolicy, axis: .vertical)
-                    TextField("Price in minor units (optional)", text: $price)
-                        .keyboardType(.numberPad)
-                    TextField("Currency (ISO 4217)", text: $currency)
-                        .textInputAutocapitalization(.characters)
-                    Toggle("Allow maybe", isOn: $allowMaybe)
-                    Toggle("Require attendance confirmation", isOn: $attendanceConfirmation)
-                }
+                .padding(.horizontal, SwoloMetrics.screenPadding)
+                .padding(.top, 8)
+                .padding(.bottom, 32)
             }
+            .swoloCanvas()
             .navigationTitle(repeatWeekly ? "New recurring event" : "New event")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(SwoloPalette.ink, for: .navigationBar)
+            .toolbarColorScheme(.dark, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
@@ -204,6 +262,7 @@ struct CreateEventView: View {
                             if created { dismiss() }
                         }
                     }
+                    .fontWeight(.semibold)
                     .disabled(
                         model.busy
                             || title.trimmingCharacters(in: .whitespaces).isEmpty
@@ -212,9 +271,20 @@ struct CreateEventView: View {
                     )
                 }
             }
+            .tint(SwoloPalette.accent)
             .onAppear {
                 if activityID == nil { activityID = taxonomy.first?.id }
             }
+        }
+    }
+
+    private func section<Content: View>(
+        _ heading: String,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        SwoloCard {
+            SwoloSectionHeader(heading)
+            content()
         }
     }
 }

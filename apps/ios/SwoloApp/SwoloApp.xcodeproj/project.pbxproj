@@ -6,6 +6,9 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		0000000000000000000000B3 /* LegalView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0000000000000000000000B1 /* LegalView.swift */; };
+		0000000000000000000000D3 /* LegalDirectory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0000000000000000000000D1 /* LegalDirectory.swift */; };
+		0000000000000000000000B4 /* SafetySheets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0000000000000000000000B2 /* SafetySheets.swift */; };
 		000000000000000000000020 /* SwoloApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000010 /* SwoloApp.swift */; };
 		000000000000000000000021 /* AppConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000011 /* AppConfiguration.swift */; };
 		000000000000000000000022 /* AppRootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000012 /* AppRootView.swift */; };
@@ -54,6 +57,9 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		0000000000000000000000B1 /* LegalView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LegalView.swift; sourceTree = "<group>"; };
+		0000000000000000000000D1 /* LegalDirectory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LegalDirectory.swift; sourceTree = "<group>"; };
+		0000000000000000000000B2 /* SafetySheets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SafetySheets.swift; sourceTree = "<group>"; };
 		000000000000000000000010 /* SwoloApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SwoloApp.swift; sourceTree = "<group>"; };
 		000000000000000000000011 /* AppConfiguration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppConfiguration.swift; sourceTree = "<group>"; };
 		000000000000000000000012 /* AppRootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppRootView.swift; sourceTree = "<group>"; };
@@ -158,6 +164,9 @@
 				0000000000000000000000A3 /* ProfileView.swift */,
 				0000000000000000000000A4 /* SettingsView.swift */,
 				0000000000000000000000A5 /* SignedInView.swift */,
+				0000000000000000000000B1 /* LegalView.swift */,
+				0000000000000000000000D1 /* LegalDirectory.swift */,
+				0000000000000000000000B2 /* SafetySheets.swift */,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -379,6 +388,9 @@
 				000000000000000000000093 /* ProfileView.swift in Sources */,
 				000000000000000000000094 /* SettingsView.swift in Sources */,
 				000000000000000000000095 /* SignedInView.swift in Sources */,
+				0000000000000000000000B3 /* LegalView.swift in Sources */,
+				0000000000000000000000D3 /* LegalDirectory.swift in Sources */,
+				0000000000000000000000B4 /* SafetySheets.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -594,7 +606,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = NO;
-				INFOPLIST_FILE = SwoloApp/Info.plist;
+				INFOPLIST_FILE = SwoloApp/Info-Debug.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -618,7 +630,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = NO;
-				INFOPLIST_FILE = SwoloApp/Info.plist;
+				INFOPLIST_FILE = SwoloApp/Info-Debug.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",

@@ -16,9 +16,17 @@ final class AppConfigurationTests: XCTestCase {
         XCTAssertEqual(configuration.apiBaseURL.absoluteString, "http://localhost:3000")
         XCTAssertEqual(configuration.realtimeURL.absoluteString, "ws://localhost:3001")
         XCTAssertEqual(
-            configuration.mapStyleURL.absoluteString,
+            try XCTUnwrap(configuration.mapStyleURL).absoluteString,
             "http://localhost:3000/v1/map/style.json"
         )
+    }
+
+    func testMapStyleURLIsOptional() throws {
+        var values = validValues
+        values.removeValue(forKey: "SwoloMapStyleURL")
+
+        let configuration = try AppConfiguration(values: values)
+        XCTAssertNil(configuration.mapStyleURL)
     }
 
     func testReleaseRejectsPlaintextTransport() {

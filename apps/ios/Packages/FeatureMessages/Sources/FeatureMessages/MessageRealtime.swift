@@ -6,7 +6,7 @@ import Foundation
 /// and a bounded exponential backoff.
 @MainActor
 public final class MessageRealtime {
-    public var onEvent: ((String, UUID?) -> Void)?
+    public var onEvent: ((String, UUID?, UUID?) -> Void)?
     public var onReady: (() -> Void)?
 
     private let url: URL
@@ -117,11 +117,18 @@ public final class MessageRealtime {
         else { return }
         let event = object["id"] as? String
         var conversationId: UUID?
-        if let payload = object["data"] as? [String: Any],
-           let raw = payload["conversation_id"] as? String {
-            conversationId = UUID(uuidString: raw)
-        } else if let topic = object["topic"] as? String,
-                  topic.hasPrefix("conversation:") {
+        var actorId: UUID?
+        if let payload = object["data"] as? [String: Any] {
+            if let raw = payload["conversation_id"] as? String {
+                conversationId = UUID(uuidString: raw)
+            }
+            if let raw = payload["user_id"] as? String {
+                actorId = UUID(uuidString: raw)
+            }
+        }
+        if conversationId == nil,
+           let topic = object["topic"] as? String,
+           topic.hasPrefix("conversation:") {
             conversationId = UUID(uuidString: String(topic.dropFirst("conversation:".count)))
         }
         if type == "ready" {
@@ -134,7 +141,7 @@ public final class MessageRealtime {
             return
         }
         if let event { acknowledge(event) }
-        onEvent?(type, conversationId)
+        onEvent?(type, conversationId, actorId)
     }
 
     private func acknowledge(_ eventId: String) {
@@ -167,8 +174,26 @@ public final class MessageRealtime {
         }
     }
 
+    /// Tells the server that this member is typing in a conversation. The
+    /// server expires the signal after six seconds, so a dropped socket or a
+    /// lost stop event cannot leave a permanent indicator.
+    public func sendTyping(conversationId: UUID, typing: Bool) {
+        guard let socket else { return }
+        let payload: [String: Any] = [
+            "id": eventId(),
+            "type": typing ? "typing.start" : "typing.stop",
+            "v": 1,
+            "ts": ISO8601DateFormatter().string(from: Date()),
+            "data": ["conversation_id": conversationId.uuidString.lowercased()]
+        ]
+        guard let data = try? JSONSerialization.data(withJSONObject: payload),
+              let text = String(data: data, encoding: .utf8) else { return }
+        socket.send(.string(text)) { _ in }
+    }
+
     private func eventId() -> String {
         let alphabet = Array("0123456789ABCDEFGHJKMNPQRSTVWXYZ")
-        return "evt_" + String((0..<26).map { _ in alphabet.randomElement()! })
+        let suffix = String((0..<26).map { _ in alphabet.randomElement() ?? "0" })
+        return "evt_" + suffix
     }
 }

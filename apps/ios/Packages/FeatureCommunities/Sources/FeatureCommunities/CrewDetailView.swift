@@ -1,5 +1,6 @@
 import Foundation
 import SwiftUI
+import SwoloUI
 
 struct CrewDetailView: View {
     @ObservedObject var model: CommunitiesModel
@@ -18,15 +19,16 @@ struct CrewDetailView: View {
             Group {
                 if let crew {
                     ScrollView {
-                        VStack(alignment: .leading, spacing: 12) {
+                        VStack(alignment: .leading, spacing: 14) {
                             header(crew)
-                            Picker("Crew section", selection: $tab) {
-                                Text("Members").tag(0)
-                                Text("Chat").tag(1)
-                                Text("Availability").tag(2)
-                                Text("Settings").tag(3)
+                            ScrollView(.horizontal, showsIndicators: false) {
+                                HStack(spacing: 8) {
+                                    crewTabChip("Members", 0)
+                                    crewTabChip("Chat", 1)
+                                    crewTabChip("Availability", 2)
+                                    crewTabChip("Settings", 3)
+                                }
                             }
-                            .pickerStyle(.segmented)
                             switch tab {
                             case 0: members(crew)
                             case 1: chat
@@ -34,22 +36,42 @@ struct CrewDetailView: View {
                             default: settings(crew)
                             }
                         }
-                        .padding()
+                        .padding(SwoloMetrics.screenPadding)
                     }
                 } else if model.detailLoading {
-                    ProgressView()
+                    SwoloLoading()
                 } else {
                     ContentUnavailableView("Crew unavailable", systemImage: "person.3")
                 }
             }
+            .swoloCanvas()
             .navigationTitle(crew?.name ?? "Crew")
             .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(SwoloPalette.ink, for: .navigationBar)
+            .toolbarColorScheme(.dark, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Close") {
                         model.closeCrew()
                         dismiss()
                     }
+                }
+                ToolbarItem(placement: .primaryAction) {
+                    Button {
+                        guard let crew else { return }
+                        NotificationCenter.default.post(
+                            name: .swoloReport,
+                            object: SwoloReportLink(
+                                targetType: "crew",
+                                targetId: crew.id.uuidString.lowercased(),
+                                label: "Crew: \(crew.name)"
+                            )
+                        )
+                    } label: {
+                        Image(systemName: "flag")
+                    }
+                    .accessibilityLabel("Report crew")
+                    .disabled(crew == nil)
                 }
             }
             .task(id: crewID) { await model.openCrew(crewID) }
@@ -70,19 +92,31 @@ struct CrewDetailView: View {
         }
     }
 
+    private func crewTabChip(_ title: String, _ index: Int) -> some View {
+        SwoloChip(title, selected: tab == index) { tab = index }
+    }
+
     private func header(_ crew: Crew) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(crew.name).font(.title2.bold())
-            if let description = crew.description { Text(description) }
-            HStack(spacing: 12) {
-                Label(crew.activityName ?? "Activity", systemImage: "figure.run")
-                Label("\(crew.memberCount) members", systemImage: "person.3")
-                if let events = crew.eventCount {
-                    Label("\(events) sessions", systemImage: "calendar")
-                }
+        VStack(alignment: .leading, spacing: 10) {
+            Text(crew.name)
+                .swoloDisplay(30)
+                .foregroundStyle(SwoloPalette.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+            if let description = crew.description {
+                Text(description)
+                    .font(SwoloType.body)
+                    .foregroundStyle(SwoloPalette.textSecondary)
             }
-            .font(.caption)
-            .foregroundStyle(.secondary)
+            HStack(alignment: .bottom, spacing: 18) {
+                SwoloStat(value: "\(crew.memberCount)", label: "members")
+                if let events = crew.eventCount {
+                    SwoloStat(value: "\(events)", label: "sessions")
+                }
+                Spacer(minLength: 0)
+                Label(crew.activityName ?? "Activity", systemImage: "figure.run")
+                    .font(SwoloType.caption)
+                    .foregroundStyle(SwoloPalette.textSecondary)
+            }
             if crew.beginnerFriendly == true {
                 Label("Beginner friendly", systemImage: "leaf").font(.caption)
             }
@@ -116,12 +150,12 @@ struct CrewDetailView: View {
                     Text(crew.joinPolicy == "invite_only" ? "Invitation only" : "Ask to join crew")
                         .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.borderedProminent).tint(SwoloPalette.paper)
                 .disabled(model.busy || crew.joinPolicy == "invite_only")
             }
         }
-        .padding()
-        .background(Color.secondary.opacity(0.1), in: RoundedRectangle(cornerRadius: 14))
+        .padding(SwoloMetrics.cardPadding)
+        .swoloCardSurface()
     }
 
     @ViewBuilder
@@ -175,7 +209,11 @@ struct CrewDetailView: View {
                 .padding(.vertical, 2)
             }
             if model.crewMembers.isEmpty {
-                Text("No members to show.").foregroundStyle(.secondary)
+                SwoloEmptyState(
+                    "No members yet",
+                    message: "Invite people from your connections.",
+                    systemImage: "person.2"
+                )
             }
         }
     }
@@ -187,7 +225,11 @@ struct CrewDetailView: View {
                 .font(.footnote)
                 .foregroundStyle(.secondary)
             if model.crewChannels.isEmpty {
-                Text("No crew channels available.").foregroundStyle(.secondary)
+                SwoloEmptyState(
+                    "No channels yet",
+                    message: "A channel appears when the crew creates one.",
+                    systemImage: "number"
+                )
             }
             ForEach(model.crewChannels) { channel in
                 Button {
@@ -205,7 +247,7 @@ struct CrewDetailView: View {
                         Image(systemName: "chevron.right")
                     }
                     .padding()
-                    .background(Color.secondary.opacity(0.1), in: RoundedRectangle(cornerRadius: 10))
+                    .swoloCardSurface(cornerRadius: SwoloRadius.control)
                 }
                 .buttonStyle(.plain)
             }
@@ -227,7 +269,11 @@ struct CrewDetailView: View {
                 .foregroundStyle(.secondary)
 
             if model.availability.isEmpty {
-                Text("No recurring availability set.").foregroundStyle(.secondary)
+                SwoloEmptyState(
+                    "No availability yet",
+                    message: "Add a window so the crew knows when you usually train.",
+                    systemImage: "clock"
+                )
             }
 
             ForEach(model.availability.indices, id: \.self) { index in
@@ -243,25 +289,25 @@ struct CrewDetailView: View {
                                 "18:00",
                                 text: $model.availability[index].startLocalTime
                             )
-                            .textFieldStyle(.roundedBorder)
+                            .textFieldStyle(SwoloFieldStyle())
                             .keyboardType(.numbersAndPunctuation)
                             Text("to")
                             TextField(
                                 "20:00",
                                 text: $model.availability[index].endLocalTime
                             )
-                            .textFieldStyle(.roundedBorder)
+                            .textFieldStyle(SwoloFieldStyle())
                             .keyboardType(.numbersAndPunctuation)
                         }
                         TextField("Time zone", text: $model.availability[index].timezone)
-                            .textFieldStyle(.roundedBorder)
+                            .textFieldStyle(SwoloFieldStyle())
                             .font(.caption)
                         HStack {
                             TextField("Note (optional)", text: Binding(
                                 get: { model.availability[index].note ?? "" },
                                 set: { model.availability[index].note = $0.isEmpty ? nil : $0 }
                             ))
-                            .textFieldStyle(.roundedBorder)
+                            .textFieldStyle(SwoloFieldStyle())
                             Button("Remove", role: .destructive) {
                                 model.removeAvailability(at: index)
                             }
@@ -276,13 +322,13 @@ struct CrewDetailView: View {
                     }
                 }
                 .padding()
-                .background(Color.secondary.opacity(0.1), in: RoundedRectangle(cornerRadius: 10))
+                .swoloCardSurface(cornerRadius: SwoloRadius.control)
             }
             if crew.isLeader {
                 Button("Save availability") {
                     Task { await model.saveAvailability() }
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.borderedProminent).tint(SwoloPalette.paper)
                 .disabled(model.busy)
             }
         }
@@ -330,17 +376,19 @@ private struct CrewSettingsForm: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Crew settings").font(.headline)
-            TextField("Name", text: $name).textFieldStyle(.roundedBorder)
+            Text("Crew settings")
+                .font(SwoloType.title)
+                .foregroundStyle(SwoloPalette.textPrimary)
+            TextField("Name", text: $name).textFieldStyle(SwoloFieldStyle())
             TextField("Description", text: $description, axis: .vertical)
-                .textFieldStyle(.roundedBorder)
+                .textFieldStyle(SwoloFieldStyle())
                 .lineLimit(2...5)
             Picker("Joining", selection: $joinPolicy) {
                 Text("Request to join").tag("request")
                 Text("Invitation only").tag("invite_only")
             }
             TextField("Welcome message", text: $welcome, axis: .vertical)
-                .textFieldStyle(.roundedBorder)
+                .textFieldStyle(SwoloFieldStyle())
             Toggle("Beginner friendly", isOn: $beginnerFriendly)
             Toggle("All abilities welcome", isOn: $allAbilities)
             Button("Save crew") {
@@ -355,7 +403,7 @@ private struct CrewSettingsForm: View {
                     )
                 }
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.borderedProminent).tint(SwoloPalette.paper)
         }
     }
 }
@@ -373,10 +421,12 @@ struct InviteCrewMemberView: View {
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                 Text("The invitation is only for this crew. The backend checks that you lead the crew.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .font(SwoloType.caption)
+                    .foregroundStyle(SwoloPalette.textSecondary)
             }
+            .swoloPlainSurface()
             .navigationTitle("Invite to crew")
+            .background(SwoloPalette.ink)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }

@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 import SwoloNetworking
 #if canImport(FoundationNetworking)
@@ -7,6 +8,27 @@ import FoundationNetworking
 private struct TrainerAPIProblem: Decodable {
     let code: String?
     let detail: String?
+}
+
+private struct MediaTicketRequest: Encodable {
+    let purpose: String
+    let contentType: String
+    let byteSize: Int
+    let checksumSha256: String
+}
+
+private struct MediaTicket: Decodable {
+    let mediaId: String
+    let uploadUrl: String
+    let headers: [String: String]
+}
+
+private struct QualificationInput: Encodable {
+    let title: String
+    let issuer: String
+    let issuedAt: String?
+    let expiresAt: String?
+    let evidenceMediaId: String
 }
 
 public struct TrainersAPIError: LocalizedError, Sendable {
@@ -45,6 +67,22 @@ private struct TrainerReviewInput: Encodable {
 
 private struct TrainerSubscriptionCancelInput: Encodable {
     let immediate: Bool
+}
+
+public struct TrainerOrder: Decodable, Sendable {
+    public let id: String
+    public let productId: String
+    public let state: String
+    public let purchaseRail: String
+    public let amount: TrainerMoney
+}
+
+public struct TrainerStoreProduct: Decodable, Sendable {
+    public let id: String
+    public let name: String
+    public let price: TrainerMoney
+    public let purchaseRail: String
+    public let storeProductId: String?
 }
 
 public struct TrainersAPI: Sendable {
@@ -277,6 +315,107 @@ public struct TrainersAPI: Sendable {
 
     private func encode(_ value: String) -> String {
         value.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? value
+    }
+
+    /// Uploads evidence and submits a qualification for staff review. The app
+    /// never marks a qualification verified; only a staff decision does that.
+    public func submitQualification(
+        title: String,
+        issuer: String,
+        issuedAt: String?,
+        expiresAt: String?,
+        evidence: Data,
+        contentType: String
+    ) async throws {
+        let digest = SHA256.hash(data: evidence)
+            .map { String(format: "%02x", $0) }
+            .joined()
+        let ticket: MediaTicket = try await send(
+            path: "v1/media/uploads",
+            method: "POST",
+            body: try encoder().encode(
+                MediaTicketRequest(
+                    purpose: "verification",
+                    contentType: contentType,
+                    byteSize: evidence.count,
+                    checksumSha256: digest
+                )
+            )
+        )
+        guard let uploadURL = URL(string: ticket.uploadUrl) else {
+            throw TrainersAPIError(status: 0, code: "invalid_upload_url", detail: nil)
+        }
+        var upload = URLRequest(url: uploadURL)
+        upload.httpMethod = "PUT"
+        upload.httpBody = evidence
+        for (name, value) in ticket.headers {
+            upload.setValue(value, forHTTPHeaderField: name)
+        }
+        if upload.value(forHTTPHeaderField: "Content-Type") == nil {
+            upload.setValue(contentType, forHTTPHeaderField: "Content-Type")
+        }
+        let (_, uploadResponse) = try await transport.data(for: upload)
+        guard uploadResponse.isSuccess else {
+            throw TrainersAPIError(
+                status: uploadResponse.httpStatusCode,
+                code: "upload_failed",
+                detail: nil
+            )
+        }
+        try await sendNoContent(path: "v1/media/\(ticket.mediaId)/complete", method: "POST")
+        try await sendNoContent(
+            path: "v1/professional/qualifications",
+            method: "POST",
+            body: try encoder().encode(
+                QualificationInput(
+                    title: title,
+                    issuer: issuer,
+                    issuedAt: issuedAt,
+                    expiresAt: expiresAt,
+                    evidenceMediaId: ticket.mediaId
+                )
+            )
+        )
+    }
+
+    /// The order created with a paid booking. Its product id is the catalogue
+    /// id the store-verification endpoint expects; the App Store id is separate.
+    public func order(id: String) async throws -> TrainerOrder {
+        try await send(path: "v1/orders/\(id)")
+    }
+
+    public func storeProduct(id: String) async throws -> TrainerStoreProduct {
+        try await send(
+            path: "v1/products/\(id)",
+            query: [URLQueryItem(name: "platform", value: "ios")]
+        )
+    }
+
+    /// Sends Apple's signed transaction to the API. Only the server decides
+    /// that the booking or entitlement is paid.
+    public func verifyStorePurchase(
+        productId: String,
+        receipt: String,
+        orderId: String? = nil
+    ) async throws {
+        struct Body: Encodable {
+            let provider: String
+            let receipt: String
+            let productId: String
+            let orderId: String?
+        }
+        try await sendNoContent(
+            path: "v1/store/verify",
+            method: "POST",
+            body: try encoder().encode(
+                Body(
+                    provider: "apple",
+                    receipt: receipt,
+                    productId: productId,
+                    orderId: orderId
+                )
+            )
+        )
     }
 
     private func encoder() -> JSONEncoder {

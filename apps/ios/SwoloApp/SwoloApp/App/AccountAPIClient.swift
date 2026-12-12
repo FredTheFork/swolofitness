@@ -48,6 +48,8 @@ struct ProfileSectionsDTO: Codable, Sendable {
 }
 
 struct ProfileDTO: Codable, Sendable {
+    let userId: String?
+    let username: String?
     let displayName: String
     let bio: String?
     let city: String?
@@ -347,10 +349,121 @@ struct DeletionScheduledDTO: Codable, Sendable {
     let scheduledFor: String
 }
 
-struct DeleteAccountPatch: Codable, Sendable {
-    let passwordOrProviderToken: String
+struct DeleteAccountPatch: Sendable {
+    /// A password for a password account, or a fresh provider credential.
+    let passwordOrProviderToken: String?
+    /// Confirms intent for a social-only account. The server compares it to the
+    /// signed-in username, so deletion never needs a password that does not exist.
+    let confirmUsername: String?
     let immediate: Bool
     let reasonCode: String
+}
+
+extension DeleteAccountPatch: Encodable {
+    private enum CodingKeys: String, CodingKey {
+        case passwordOrProviderToken
+        case confirmUsername
+        case immediate
+        case reasonCode
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        if let passwordOrProviderToken, !passwordOrProviderToken.isEmpty {
+            try container.encode(passwordOrProviderToken, forKey: .passwordOrProviderToken)
+        }
+        if let confirmUsername, !confirmUsername.isEmpty {
+            try container.encode(confirmUsername, forKey: .confirmUsername)
+        }
+        try container.encode(immediate, forKey: .immediate)
+        try container.encode(reasonCode, forKey: .reasonCode)
+    }
+}
+
+// MARK: - Legal, invites, store purchases and report reasons
+
+struct LegalDocumentDTO: Codable, Sendable {
+    let version: String?
+    let url: String?
+    let path: String
+    let published: Bool
+}
+
+struct LegalSupportDTO: Codable, Sendable {
+    let email: String?
+    let url: String?
+    let path: String
+    let published: Bool
+}
+
+struct LegalResponseDTO: Codable, Sendable {
+    let terms: LegalDocumentDTO
+    let privacy: LegalDocumentDTO
+    let communityGuidelines: LegalDocumentDTO
+    let support: LegalSupportDTO
+    let accountDeletion: LegalDocumentDTO
+    let minimumAge: Int
+}
+
+struct InviteDTO: Codable, Identifiable, Sendable {
+    let id: String
+    let code: String
+    let shareUrl: String
+    let deepLink: String
+    let maxUses: Int
+    let uses: Int
+    let remainingUses: Int
+    let expiresAt: String
+    let revokedAt: String?
+    let createdAt: String
+}
+
+struct InvitePageDTO: Codable, Sendable {
+    let data: [InviteDTO]
+}
+
+struct InviteCreatePatch: Codable, Sendable {
+    let maxUses: Int
+    let expiresInDays: Int
+}
+
+struct MoneyDTO: Codable, Sendable {
+    let amountMinor: Int
+    let currency: String
+}
+
+struct StoreProductDTO: Codable, Sendable {
+    let id: String
+    let ownerType: String
+    let ownerId: String
+    let kind: String
+    let name: String
+    let price: MoneyDTO
+    let purchaseRail: String
+    let storeProductId: String?
+    let isActive: Bool
+}
+
+struct StoreOrderDTO: Codable, Sendable {
+    let id: String
+    let productId: String
+    let bookingId: String?
+    let amount: MoneyDTO
+    let state: String
+    let purchaseRail: String
+    let platform: String?
+    let createdAt: String
+}
+
+struct ReportReasonDTO: Codable, Identifiable, Sendable {
+    let code: String
+    let label: String
+    var id: String { code }
+}
+
+struct ReportReasonsDTO: Codable, Sendable {
+    let reasons: [ReportReasonDTO]
+    let targetTypes: [String]
 }
 
 /// Small authenticated JSON client for Phase 4 account surfaces. It never holds
@@ -596,6 +709,20 @@ struct AccountAPIClient: @unchecked Sendable {
         try await send(path: "v1/me/blocks", method: "GET")
     }
 
+    func block(_ userId: UUID) async throws {
+        _ = try await sendData(
+            path: "v1/blocks/\(userId.uuidString.lowercased())",
+            method: "POST"
+        )
+    }
+
+    func follow(_ userId: UUID) async throws {
+        _ = try await sendData(
+            path: "v1/users/\(userId.uuidString.lowercased())/follow",
+            method: "POST"
+        )
+    }
+
     func unblock(_ userId: UUID) async throws {
         _ = try await sendData(
             path: "v1/blocks/\(userId.uuidString.lowercased())",
@@ -714,18 +841,102 @@ struct AccountAPIClient: @unchecked Sendable {
         _ = try await sendData(path: "v1/me/deactivate", method: "POST", accepting: 204)
     }
 
-    func deleteAccount(password: String, immediate: Bool) async throws -> DeletionScheduledDTO {
+    func deleteAccount(
+        password: String?,
+        confirmUsername: String?,
+        immediate: Bool
+    ) async throws -> DeletionScheduledDTO {
         try await sendIdempotent(
             path: "v1/me/delete",
             method: "POST",
             body: try encoder.encode(
                 DeleteAccountPatch(
                     passwordOrProviderToken: password,
+                    confirmUsername: confirmUsername,
                     immediate: immediate,
                     reasonCode: "user_request"
                 )
             ),
             accepting: 202
+        )
+    }
+
+    /// A public profile lookup by member id. Notification and share links carry
+    /// an id, so every avatar can resolve even when the username is unknown.
+    func profile(userId: UUID) async throws -> ProfileDTO {
+        try await send(path: "v1/profiles/id/\(userId.uuidString.lowercased())", method: "GET")
+    }
+
+    func legal() async throws -> LegalResponseDTO {
+        try await sendPublic(path: "v1/legal")
+    }
+
+    func reportReasons() async throws -> ReportReasonsDTO {
+        try await sendPublic(path: "v1/reports/reasons")
+    }
+
+    func createInvite(maxUses: Int = 1, expiresInDays: Int = 30) async throws -> InviteDTO {
+        try await send(
+            path: "v1/invites",
+            method: "POST",
+            body: try encoder.encode(
+                InviteCreatePatch(maxUses: maxUses, expiresInDays: expiresInDays)
+            ),
+            accepting: 201
+        )
+    }
+
+    func invites() async throws -> InvitePageDTO {
+        try await send(path: "v1/invites/me", method: "GET")
+    }
+
+    func acceptInvite(code: String) async throws {
+        struct Body: Encodable { let code: String }
+        _ = try await sendData(
+            path: "v1/invites/accept",
+            method: "POST",
+            body: try encoder.encode(Body(code: code))
+        )
+    }
+
+    func revokeInvite(_ id: String) async throws {
+        _ = try await sendData(
+            path: "v1/invites/\(id)",
+            method: "DELETE",
+            accepting: 204
+        )
+    }
+
+    func product(id: String, platform: String = "ios") async throws -> StoreProductDTO {
+        try await send(
+            path: "v1/products/\(id)",
+            method: "GET",
+            query: [URLQueryItem(name: "platform", value: platform)]
+        )
+    }
+
+    func order(id: String) async throws -> StoreOrderDTO {
+        try await send(path: "v1/orders/\(id)", method: "GET")
+    }
+
+    /// Sends a StoreKit signed transaction to the server. The server verifies
+    /// the signature, product and expiry; the client never grants an entitlement.
+    func verifyStorePurchase(
+        provider: String,
+        receipt: String,
+        productId: String
+    ) async throws {
+        struct Body: Encodable {
+            let provider: String
+            let receipt: String
+            let productId: String
+        }
+        _ = try await sendData(
+            path: "v1/store/verify",
+            method: "POST",
+            body: try encoder.encode(
+                Body(provider: provider, receipt: receipt, productId: productId)
+            )
         )
     }
 
@@ -765,12 +976,22 @@ struct AccountAPIClient: @unchecked Sendable {
     private func send<T: Decodable>(
         path: String,
         method: String,
+        query: [URLQueryItem] = [],
         body: Data? = nil,
         headers: [String: String] = [:],
         accepting expected: Int = 200
     ) async throws -> T {
+        var url = baseURL.appending(path: path)
+        if !query.isEmpty {
+            var components = URLComponents(url: url, resolvingAgainstBaseURL: false)
+            components?.queryItems = query
+            guard let resolved = components?.url else {
+                throw AccountAPIError(status: 0, code: "invalid_url")
+            }
+            url = resolved
+        }
         let data = try await sendData(
-            path: path,
+            url: url,
             method: method,
             body: body,
             headers: headers,

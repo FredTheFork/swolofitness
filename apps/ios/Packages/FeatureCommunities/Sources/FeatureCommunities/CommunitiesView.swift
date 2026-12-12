@@ -1,6 +1,7 @@
 import Foundation
 import SwoloSession
 import SwiftUI
+import SwoloUI
 
 public struct CommunitiesView: View {
     @StateObject private var model: CommunitiesModel
@@ -19,34 +20,38 @@ public struct CommunitiesView: View {
 
     public var body: some View {
         NavigationStack {
-            VStack(spacing: 0) {
-                Picker("Section", selection: $model.section) {
-                    Text("Clubs").tag(0)
-                    Text("Crews").tag(1)
-                    Text("Invitations").tag(2)
-                }
-                .pickerStyle(.segmented)
-                .padding(.horizontal)
-                .padding(.vertical, 6)
-
-                if model.loading { ProgressView().padding(4) }
-                messageBanner
-                content
-            }
-            .navigationTitle("Communities")
-            .toolbar {
-                ToolbarItem(placement: .primaryAction) {
-                    Button {
-                        if model.section == 1 {
-                            showCreateCrew = true
-                        } else {
-                            showCreateClub = true
+            ZStack(alignment: .top) {
+                SwoloCanvasBackground()
+                VStack(spacing: 12) {
+                    SwoloHeader("Communities", eyebrow: "Clubs and crews") {
+                        SwoloIconButton(
+                            "plus",
+                            label: model.section == 1 ? "Create crew" : "Create club"
+                        ) {
+                            if model.section == 1 {
+                                showCreateCrew = true
+                            } else {
+                                showCreateClub = true
+                            }
                         }
-                    } label: {
-                        Label("Create", systemImage: "plus")
                     }
+                    .padding(.horizontal, SwoloMetrics.screenPadding)
+
+                    sectionPicker
+                        .padding(.horizontal, SwoloMetrics.screenPadding)
+
+                    if model.loading {
+                        SwoloLoading()
+                    }
+
+                    messageBanner
+                        .padding(.horizontal, SwoloMetrics.screenPadding)
+
+                    content
                 }
+                .padding(.top, 8)
             }
+            .toolbar(.hidden, for: .navigationBar)
             .task { await model.load() }
             .sheet(isPresented: $showCreateClub) {
                 CreateClubView(model: model, taxonomy: model.taxonomy)
@@ -72,19 +77,24 @@ public struct CommunitiesView: View {
         }
     }
 
+    private var sectionPicker: some View {
+        HStack(spacing: 8) {
+            SwoloChip("Clubs", selected: model.section == 0) { model.section = 0 }
+            SwoloChip("Crews", selected: model.section == 1) { model.section = 1 }
+            SwoloChip("Invitations", selected: model.section == 2) { model.section = 2 }
+            Spacer(minLength: 0)
+        }
+    }
+
     @ViewBuilder
     private var messageBanner: some View {
         if let text = model.error ?? model.notice {
-            HStack(alignment: .top, spacing: 8) {
-                Text(text)
-                    .font(.footnote)
-                    .foregroundStyle(model.error == nil ? Color.primary : Color.red)
-                Spacer()
+            HStack(alignment: .top, spacing: 12) {
+                SwoloNotice(text, isError: model.error != nil)
                 Button("Dismiss") { model.dismissMessages() }
-                    .font(.footnote)
+                    .font(SwoloType.caption)
+                    .foregroundStyle(SwoloPalette.textTertiary)
             }
-            .padding(.horizontal)
-            .padding(.vertical, 4)
         }
     }
 
@@ -106,14 +116,14 @@ public struct CommunitiesView: View {
 
                 HStack {
                     TextField("Search clubs", text: $model.searchText)
-                        .textFieldStyle(.roundedBorder)
+                        .textFieldStyle(SwoloFieldStyle())
                         .onSubmit { Task { await model.refreshClubs() } }
                     Button("Search") { Task { await model.refreshClubs() } }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(.borderedProminent).tint(SwoloPalette.paper)
                 }
                 HStack {
                     TextField("Town or city", text: $model.city)
-                        .textFieldStyle(.roundedBorder)
+                        .textFieldStyle(SwoloFieldStyle())
                     activityMenu
                 }
                 HStack {
@@ -131,9 +141,11 @@ public struct CommunitiesView: View {
                 }
 
                 if model.clubs.isEmpty && !model.loading {
-                    Text("No clubs matched. Try a wider search or create one.")
-                        .foregroundStyle(.secondary)
-                        .padding(.vertical)
+                    SwoloEmptyState(
+                        "No clubs found",
+                        message: "Try another search, or create a club.",
+                        systemImage: "person.3"
+                    )
                 }
 
                 ForEach(model.clubs) { club in
@@ -155,20 +167,27 @@ public struct CommunitiesView: View {
                 Text("Crews are small recurring groups. They can stand alone or belong to a club.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
-                Picker("Scope", selection: $model.crewScope) {
-                    Text("Discover").tag("discover")
-                    Text("My crews").tag("mine")
+                HStack(spacing: 8) {
+                    SwoloChip("Discover", selected: model.crewScope == "discover") {
+                        model.crewScope = "discover"
+                    }
+                    SwoloChip("My crews", selected: model.crewScope == "mine") {
+                        model.crewScope = "mine"
+                    }
+                    Spacer(minLength: 0)
                 }
-                .pickerStyle(.segmented)
                 .onChange(of: model.crewScope) { _, _ in
                     Task { await model.refreshCrews() }
                 }
                 activityMenu
 
                 if model.crews.isEmpty && !model.loading {
-                    Text("No crews yet. Create one or switch to discover.")
-                        .foregroundStyle(.secondary)
-                        .padding(.vertical)
+                    SwoloEmptyState(
+                        "No crews yet",
+                        message: "Crews are small groups from your clubs. " +
+                            "Create one to train together.",
+                        systemImage: "person.2"
+                    )
                 }
 
                 ForEach(model.crews) { crew in
@@ -188,56 +207,66 @@ public struct CommunitiesView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 Button("Refresh invitations") { Task { await model.refreshInvitations() } }
-                Text("Club invitations").font(.headline)
+                                    Text("Club invitations").font(SwoloType.title).foregroundStyle(SwoloPalette.textPrimary)
                 if model.clubInvitations.isEmpty {
-                    Text("No pending club invitations.").foregroundStyle(.secondary)
+                    SwoloEmptyState(
+                        "No club invitations",
+                        message: "Invitations to clubs appear here.",
+                        systemImage: "envelope"
+                    )
                 }
                 ForEach(model.clubInvitations) { invitation in
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(invitation.clubName).font(.headline)
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(invitation.clubName)
+                            .font(SwoloType.headline)
+                            .foregroundStyle(SwoloPalette.textPrimary)
                         Text("Invited by \(invitation.inviter?.displayName ?? "a club manager")")
                             .font(.footnote)
                         Text("Expires \(invitation.expiresAt)")
                             .font(.caption)
                             .foregroundStyle(.secondary)
-                        HStack {
-                            Button("Accept") {
+                        HStack(spacing: 8) {
+                            SwoloChip("Accept", selected: true) {
                                 Task { await model.respondToClubInvitation(invitation, accept: true) }
                             }
-                            .buttonStyle(.borderedProminent)
-                            Button("Decline", role: .destructive) {
+                            SwoloChip("Decline") {
                                 Task { await model.respondToClubInvitation(invitation, accept: false) }
                             }
                         }
                     }
                     .padding()
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Color.secondary.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
+                    .swoloCardSurface()
                 }
 
                 Divider()
-                Text("Crew invitations").font(.headline)
+                Text("Crew invitations").font(SwoloType.title).foregroundStyle(SwoloPalette.textPrimary)
                 if model.crewInvitations.isEmpty {
-                    Text("No pending crew invitations.").foregroundStyle(.secondary)
+                    SwoloEmptyState(
+                        "No crew invitations",
+                        message: "Invitations to crews appear here.",
+                        systemImage: "envelope"
+                    )
                 }
                 ForEach(model.crewInvitations) { invitation in
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(invitation.crewName ?? "Crew").font(.headline)
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(invitation.crewName ?? "Crew")
+                            .font(SwoloType.headline)
+                            .foregroundStyle(SwoloPalette.textPrimary)
                         Text("Invited by \(invitation.inviter?.displayName ?? "the crew leader")")
                             .font(.footnote)
-                        HStack {
-                            Button("Accept") {
+                        HStack(spacing: 8) {
+                            SwoloChip("Accept", selected: true) {
                                 Task { await model.respondToCrewInvitation(invitation, accept: true) }
                             }
-                            .buttonStyle(.borderedProminent)
-                            Button("Decline", role: .destructive) {
+                            SwoloChip("Decline") {
                                 Task { await model.respondToCrewInvitation(invitation, accept: false) }
                             }
                         }
                     }
                     .padding()
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Color.secondary.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
+                    .swoloCardSurface()
                 }
             }
             .padding()
@@ -260,75 +289,119 @@ public struct CommunitiesView: View {
     }
 
     private func clubCard(_ club: Club) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Text(club.name).font(.headline)
-                Spacer()
-                Text(club.privacyMode.replacingOccurrences(of: "_", with: " ").capitalized)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .top) {
+                Text(club.name)
+                    .font(SwoloType.title)
+                    .foregroundStyle(SwoloPalette.textPrimary)
+                    .multilineTextAlignment(.leading)
+                Spacer(minLength: 8)
+                SwoloChip(
+                    club.privacyMode.replacingOccurrences(of: "_", with: " ").capitalized
+                )
             }
             if let description = club.description {
-                Text(description).font(.footnote).lineLimit(2)
+                Text(description)
+                    .font(SwoloType.caption)
+                    .foregroundStyle(SwoloPalette.textSecondary)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.leading)
             }
-            HStack(spacing: 12) {
-                Label("\(club.memberCount) members", systemImage: "person.2")
+            HStack(alignment: .bottom, spacing: 18) {
+                SwoloStat(value: "\(club.memberCount)", label: "members")
                 if !club.locationLabel.isEmpty {
                     Label(club.locationLabel, systemImage: "mappin")
+                        .font(SwoloType.caption)
+                        .foregroundStyle(SwoloPalette.textSecondary)
                 }
+                Spacer(minLength: 0)
+                Image(systemName: "arrow.up.right")
+                    .swoloFont(13, weight: .semibold)
+                    .foregroundStyle(SwoloPalette.textTertiary)
             }
-            .font(.caption)
-            .foregroundStyle(.secondary)
             if let activities = club.activities, !activities.isEmpty {
                 Text(activities.map(\.name).joined(separator: ", "))
-                    .font(.caption)
+                    .font(SwoloType.caption)
+                    .foregroundStyle(SwoloPalette.textSecondary)
             }
             HStack {
                 if club.isMember {
                     Label("Member", systemImage: "checkmark.circle.fill")
-                        .font(.caption)
+                        .font(SwoloType.label)
+                        .foregroundStyle(SwoloPalette.accent)
                 } else if club.viewerMembership == "requested" {
                     Label("Request pending", systemImage: "clock")
-                        .font(.caption)
+                        .font(SwoloType.label)
+                        .foregroundStyle(SwoloPalette.warning)
                 }
                 Spacer()
-                Text("View club").font(.caption.bold())
+                Text("View club")
+                    .font(SwoloType.label)
+                    .foregroundStyle(SwoloPalette.textPrimary)
             }
         }
-        .padding()
+        .padding(SwoloMetrics.cardPadding)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.secondary.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
+        .swoloCardSurface()
     }
 
     private func crewCard(_ crew: Crew) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Text(crew.name).font(.headline)
-                Spacer()
-                Text(crew.joinPolicy.replacingOccurrences(of: "_", with: " ").capitalized)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .top) {
+                Text(crew.name)
+                    .font(SwoloType.title)
+                    .foregroundStyle(SwoloPalette.textPrimary)
+                    .multilineTextAlignment(.leading)
+                Spacer(minLength: 8)
+                SwoloChip(
+                    crew.joinPolicy.replacingOccurrences(of: "_", with: " ").capitalized
+                )
             }
             if let description = crew.description {
-                Text(description).font(.footnote).lineLimit(2)
+                Text(description)
+                    .font(SwoloType.caption)
+                    .foregroundStyle(SwoloPalette.textSecondary)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.leading)
             }
-            HStack {
-                Label(crew.activityName ?? "Activity", systemImage: "figure.run")
-                Label("\(crew.memberCount) members", systemImage: "person.3")
+            HStack(alignment: .bottom, spacing: 18) {
+                SwoloStat(value: "\(crew.memberCount)", label: "members")
                 if let events = crew.eventCount {
-                    Label("\(events) sessions", systemImage: "calendar")
+                    SwoloStat(value: "\(events)", label: "sessions")
                 }
+                Spacer(minLength: 0)
+                Image(systemName: "arrow.up.right")
+                    .swoloFont(13, weight: .semibold)
+                    .foregroundStyle(SwoloPalette.textTertiary)
             }
-            .font(.caption)
-            .foregroundStyle(.secondary)
+            Label(crew.activityName ?? "Activity", systemImage: "figure.run")
+                .font(SwoloType.caption)
+                .foregroundStyle(SwoloPalette.textSecondary)
             if crew.isMember {
-                Label(crew.isLeader ? "You lead this crew" : "Member", systemImage: "checkmark.circle.fill")
-                    .font(.caption)
+                Label(
+                    crew.isLeader ? "You lead this crew" : "Member",
+                    systemImage: "checkmark.circle.fill"
+                )
+                .font(SwoloType.label)
+                .foregroundStyle(SwoloPalette.accent)
             }
         }
-        .padding()
+        .padding(SwoloMetrics.cardPadding)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.secondary.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
+        .swoloCardSurface()
+    }
+}
+
+/// Card surface shared by the community screens.
+extension View {
+    func swoloCardSurface(cornerRadius: CGFloat = SwoloRadius.card) -> some View {
+        self
+            .background(SwoloPalette.inkElevated)
+            .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                    .stroke(SwoloPalette.hairline, lineWidth: 1)
+            )
     }
 }
 
@@ -354,32 +427,53 @@ struct ClubDetailView: View {
                     ScrollView {
                         VStack(alignment: .leading, spacing: 12) {
                             header(club)
-                            Picker("Club section", selection: $model.clubTab) {
-                                Text("Feed").tag(0)
-                                Text("Members").tag(1)
-                                Text("Channels").tag(2)
-                                Text("Milestones").tag(3)
-                                Text("Settings").tag(4)
+                            ScrollView(.horizontal, showsIndicators: false) {
+                                HStack(spacing: 8) {
+                                    clubTabChip("Feed", 0)
+                                    clubTabChip("Members", 1)
+                                    clubTabChip("Channels", 2)
+                                    clubTabChip("Milestones", 3)
+                                    clubTabChip("Settings", 4)
+                                }
                             }
-                            .pickerStyle(.segmented)
                             tabContent(club)
                         }
                         .padding()
                     }
                 } else if model.detailLoading {
-                    ProgressView()
+                    SwoloLoading()
                 } else {
                     ContentUnavailableView("Club unavailable", systemImage: "person.3")
                 }
             }
             .navigationTitle(club?.name ?? "Club")
             .navigationBarTitleDisplayMode(.inline)
+            .background(SwoloPalette.ink)
+            .toolbarBackground(SwoloPalette.ink, for: .navigationBar)
+            .toolbarColorScheme(.dark, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Close") {
                         model.closeClub()
                         dismiss()
                     }
+                }
+                ToolbarItem(placement: .primaryAction) {
+                    Button {
+                        guard let club else { return }
+                        NotificationCenter.default.post(
+                            name: .swoloReport,
+                            object: SwoloReportLink(
+                                targetType: "club",
+                                targetId: club.id.uuidString.lowercased(),
+                                label: "Club: \(club.name)"
+                            )
+                        )
+                    } label: {
+                        Image(systemName: "flag")
+                    }
+                    .accessibilityLabel("Report club")
+                    .disabled(club == nil)
                 }
             }
             .task(id: clubID) { await model.openClub(clubID) }
@@ -422,20 +516,27 @@ struct ClubDetailView: View {
         }
     }
 
+    private func clubTabChip(_ title: String, _ index: Int) -> some View {
+        SwoloChip(title, selected: model.clubTab == index) { model.clubTab = index }
+    }
+
     private func header(_ club: Club) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(club.name).font(.title2.bold())
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(club.name)
+                        .swoloDisplay(28)
+                        .foregroundStyle(SwoloPalette.textPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
                     Text(club.privacyMode.replacingOccurrences(of: "_", with: " ").capitalized)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .font(SwoloType.label)
+                        .foregroundStyle(SwoloPalette.textTertiary)
                 }
-                Spacer()
+                Spacer(minLength: 8)
                 if let organiser = club.organiser {
                     VStack(alignment: .trailing) {
-                        Text("Organiser").font(.caption2).foregroundStyle(.secondary)
-                        Text(organiser.displayName).font(.caption.bold())
+                        Text("Organiser").font(SwoloType.caption).foregroundStyle(SwoloPalette.textTertiary)
+                        Text(organiser.displayName).font(SwoloType.label).foregroundStyle(SwoloPalette.textPrimary)
                     }
                 }
             }
@@ -450,14 +551,19 @@ struct ClubDetailView: View {
                 .frame(maxWidth: .infinity, maxHeight: 160)
                 .clipShape(RoundedRectangle(cornerRadius: 10))
             }
-            if let description = club.description { Text(description) }
-            HStack(spacing: 12) {
-                Label("\(club.memberCount) members", systemImage: "person.2")
+            if let description = club.description {
+                Text(description)
+                    .font(SwoloType.body)
+                    .foregroundStyle(SwoloPalette.textSecondary)
+            }
+            HStack(spacing: 18) {
+                SwoloStat(value: "\(club.memberCount)", label: "members")
                 if !club.locationLabel.isEmpty {
                     Label(club.locationLabel, systemImage: "mappin")
+                        .font(SwoloType.caption)
+                        .foregroundStyle(SwoloPalette.textSecondary)
                 }
             }
-            .font(.caption)
             if club.beginnerFriendly == true {
                 Label("Beginner friendly", systemImage: "leaf")
             }
@@ -480,8 +586,8 @@ struct ClubDetailView: View {
             }
             actionButtons(club)
         }
-        .padding()
-        .background(Color.secondary.opacity(0.1), in: RoundedRectangle(cornerRadius: 14))
+        .padding(SwoloMetrics.cardPadding)
+        .swoloCardSurface()
     }
 
     @ViewBuilder
@@ -518,7 +624,7 @@ struct ClubDetailView: View {
                 Text(club.privacyMode == "public" ? "Join club" : "Request membership")
                     .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.borderedProminent).tint(SwoloPalette.paper)
             .disabled(model.busy)
         }
     }
@@ -547,10 +653,10 @@ private struct ClubFeedView: View {
             if model.canPublish {
                 VStack(alignment: .leading, spacing: 6) {
                     TextField("Share something with the club", text: $draft, axis: .vertical)
-                        .textFieldStyle(.roundedBorder)
+                        .textFieldStyle(SwoloFieldStyle())
                         .lineLimit(2...6)
                     TextField("Photo media ID (optional)", text: $mediaID)
-                        .textFieldStyle(.roundedBorder)
+                        .textFieldStyle(SwoloFieldStyle())
                         .font(.caption)
                         .textInputAutocapitalization(.never)
                     HStack {
@@ -573,18 +679,24 @@ private struct ClubFeedView: View {
                                 }
                             }
                         }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(.borderedProminent).tint(SwoloPalette.paper)
                         .disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     }
                 }
                 .padding()
-                .background(Color.secondary.opacity(0.1), in: RoundedRectangle(cornerRadius: 12))
+                .swoloCardSurface(cornerRadius: SwoloRadius.control)
             } else if !club.isMember {
                 Text("Join this club to read and publish posts.").font(.footnote)
             }
 
-            if model.clubPosts.isEmpty {
-                Text("No posts yet.").foregroundStyle(.secondary)
+            // A non-member already sees the join prompt, so do not claim the feed
+            // is empty when it is actually closed to them.
+            if model.clubPosts.isEmpty && club.isMember {
+                SwoloEmptyState(
+                    "No posts yet",
+                    message: "Start the conversation with the first post.",
+                    systemImage: "text.bubble"
+                )
             }
             ForEach(model.clubPosts) { post in
                 VStack(alignment: .leading, spacing: 6) {
@@ -638,7 +750,7 @@ private struct ClubFeedView: View {
                 }
                 .padding()
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color.secondary.opacity(0.1), in: RoundedRectangle(cornerRadius: 12))
+                .swoloCardSurface(cornerRadius: SwoloRadius.control)
             }
         }
     }
@@ -681,7 +793,13 @@ private struct ClubMembersView: View {
                 memberRow(member, pending: false)
             }
             if model.clubMembers.isEmpty {
-                Text("No members to show.").foregroundStyle(.secondary)
+                SwoloEmptyState(
+                    "No members to show",
+                    message: club.isMember
+                        ? "Invite people from your connections."
+                        : "Only members of this club can see the list.",
+                    systemImage: "person.2"
+                )
             }
         }
         .sheet(isPresented: $showInvite) {
@@ -786,7 +904,11 @@ private struct ClubChannelsView: View {
                 .font(.footnote)
                 .foregroundStyle(.secondary)
             if model.clubChannels.isEmpty {
-                Text("No channels available.").foregroundStyle(.secondary)
+                SwoloEmptyState(
+                    "No channels yet",
+                    message: "A channel appears when the club creates one.",
+                    systemImage: "number"
+                )
             }
             ForEach(model.clubChannels) { channel in
                 Button {
@@ -804,7 +926,7 @@ private struct ClubChannelsView: View {
                         Image(systemName: "chevron.right")
                     }
                     .padding()
-                    .background(Color.secondary.opacity(0.1), in: RoundedRectangle(cornerRadius: 10))
+                    .swoloCardSurface(cornerRadius: SwoloRadius.control)
                 }
                 .buttonStyle(.plain)
             }
@@ -829,8 +951,11 @@ private struct MilestonesView: View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Community milestones").font(.headline)
             if model.milestones.isEmpty {
-                Text("No milestones yet. They appear as the club takes part together.")
-                    .foregroundStyle(.secondary)
+                SwoloEmptyState(
+                    "No milestones yet",
+                    message: "They appear as the club takes part together.",
+                    systemImage: "rosette"
+                )
             }
             ForEach(model.milestones) { milestone in
                 HStack(alignment: .top, spacing: 10) {
@@ -844,7 +969,7 @@ private struct MilestonesView: View {
                 }
                 .padding()
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color.secondary.opacity(0.1), in: RoundedRectangle(cornerRadius: 10))
+                .swoloCardSurface(cornerRadius: SwoloRadius.control)
             }
         }
     }
@@ -888,9 +1013,9 @@ private struct ClubSettingsView: View {
         VStack(alignment: .leading, spacing: 12) {
             if club.can("club.manage") {
                 Text("Club settings").font(.headline)
-                TextField("Name", text: $name).textFieldStyle(.roundedBorder)
+                TextField("Name", text: $name).textFieldStyle(SwoloFieldStyle())
                 TextField("Description", text: $description, axis: .vertical)
-                    .textFieldStyle(.roundedBorder)
+                    .textFieldStyle(SwoloFieldStyle())
                     .lineLimit(2...5)
                 Picker("Privacy", selection: $privacy) {
                     Text("Public").tag("public")
@@ -898,8 +1023,8 @@ private struct ClubSettingsView: View {
                     Text("Invitation only").tag("invite_only")
                     Text("Approval required").tag("approval_required")
                 }
-                TextField("Town or city", text: $city).textFieldStyle(.roundedBorder)
-                TextField("Operating area", text: $area).textFieldStyle(.roundedBorder)
+                TextField("Town or city", text: $city).textFieldStyle(SwoloFieldStyle())
+                TextField("Operating area", text: $area).textFieldStyle(SwoloFieldStyle())
                 Text("Activity categories").font(.subheadline.bold())
                 ForEach(model.taxonomy.prefix(40)) { activity in
                     Button {
@@ -919,18 +1044,18 @@ private struct ClubSettingsView: View {
                     }
                 }
                 TextField("Rules", text: $rules, axis: .vertical)
-                    .textFieldStyle(.roundedBorder)
+                    .textFieldStyle(SwoloFieldStyle())
                     .lineLimit(2...6)
                 TextField("New member welcome", text: $welcome, axis: .vertical)
-                    .textFieldStyle(.roundedBorder)
+                    .textFieldStyle(SwoloFieldStyle())
                     .lineLimit(2...4)
                 TextField("Profile image media ID", text: $avatarMediaID)
-                    .textFieldStyle(.roundedBorder)
+                    .textFieldStyle(SwoloFieldStyle())
                     .textInputAutocapitalization(.never)
                 TextField("Venue IDs, comma separated", text: $venueIDs)
-                    .textFieldStyle(.roundedBorder)
+                    .textFieldStyle(SwoloFieldStyle())
                 TextField("Trainer user IDs, comma separated", text: $trainerIDs)
-                    .textFieldStyle(.roundedBorder)
+                    .textFieldStyle(SwoloFieldStyle())
                 Toggle("Beginner friendly", isOn: $beginnerFriendly)
                 Toggle("All abilities welcome", isOn: $allAbilities)
                 Button("Save club settings") {
@@ -952,7 +1077,7 @@ private struct ClubSettingsView: View {
                         )
                     }
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.borderedProminent).tint(SwoloPalette.paper)
                 .disabled(activityIDs.isEmpty)
             } else {
                 Text("Only club managers can change these settings.").font(.footnote)
@@ -1031,7 +1156,11 @@ private struct PostDetailView: View {
                     Divider()
                     Text("Comments").font(.headline)
                     if model.comments.isEmpty {
-                        Text("No comments yet.").foregroundStyle(.secondary)
+                        SwoloEmptyState(
+                            "No comments yet",
+                            message: "Be the first to reply.",
+                            systemImage: "bubble.left"
+                        )
                     }
                     ForEach(model.comments) { comment in
                         VStack(alignment: .leading, spacing: 2) {
@@ -1043,7 +1172,7 @@ private struct PostDetailView: View {
                     }
                     HStack {
                         TextField("Add a comment", text: $comment)
-                            .textFieldStyle(.roundedBorder)
+                            .textFieldStyle(SwoloFieldStyle())
                         Button("Send") {
                             Task {
                                 if await model.addComment(body: comment) { comment = "" }
@@ -1080,7 +1209,11 @@ private struct ChannelView: View {
                     ScrollView {
                         LazyVStack(alignment: .leading, spacing: 8) {
                             if model.messages.isEmpty {
-                                Text("No messages yet.").foregroundStyle(.secondary).padding()
+                                SwoloEmptyState(
+                                    "No messages yet",
+                                    message: "Start the conversation.",
+                                    systemImage: "bubble.left.and.bubble.right"
+                                )
                             }
                             ForEach(model.messages) { message in
                                 VStack(alignment: .leading, spacing: 2) {
@@ -1099,7 +1232,7 @@ private struct ChannelView: View {
                                 }
                                 .padding(10)
                                 .frame(maxWidth: .infinity, alignment: .leading)
-                                .background(Color.secondary.opacity(0.1), in: RoundedRectangle(cornerRadius: 10))
+                                .swoloCardSurface(cornerRadius: SwoloRadius.control)
                                 .id(message.id)
                             }
                         }
@@ -1112,7 +1245,7 @@ private struct ChannelView: View {
                 Divider()
                 HStack {
                     TextField("Message", text: $draft, axis: .vertical)
-                        .textFieldStyle(.roundedBorder)
+                        .textFieldStyle(SwoloFieldStyle())
                         .lineLimit(1...4)
                     Button("Send") {
                         Task {
@@ -1235,6 +1368,7 @@ struct CreateClubView: View {
                         .keyboardType(.URL)
                 }
             }
+            .swoloPlainSurface()
             .navigationTitle("Create club")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -1319,6 +1453,7 @@ struct CreateCrewView: View {
                     Toggle("All abilities welcome", isOn: $allAbilities)
                 }
             }
+            .swoloPlainSurface()
             .navigationTitle("Create crew")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -1375,6 +1510,7 @@ struct InviteMemberView: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
+            .swoloPlainSurface()
             .navigationTitle("Invite member")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -1445,6 +1581,7 @@ struct CreateChannelView: View {
                     }
                 }
             }
+            .swoloPlainSurface()
             .navigationTitle("New channel")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

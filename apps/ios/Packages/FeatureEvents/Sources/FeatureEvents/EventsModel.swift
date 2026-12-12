@@ -23,6 +23,9 @@ public final class EventsModel: ObservableObject {
     @Published public private(set) var busy = false
     @Published public private(set) var error: String?
     @Published public private(set) var notice: String?
+    /// The order that holds a place at a priced event until payment is verified.
+    @Published public private(set) var pendingOrderId: String?
+    @Published public private(set) var paying = false
 
     @Published public var searchText = ""
     @Published public var activityID: UUID?
@@ -31,6 +34,7 @@ public final class EventsModel: ObservableObject {
     @Published public var section = 0
 
     private let api: EventsAPI
+    private let billing = StoreKitBilling()
 
     public init(baseURL: URL, session: SessionManager, clientVersion: String) {
         self.api = EventsAPI(
@@ -136,12 +140,43 @@ public final class EventsModel: ObservableObject {
             let result = try await api.rsvp(event.id, state: state)
             if result.state == "waitlisted", let position = result.waitlistPosition {
                 notice = "The event is full. You are number \(position) on the waitlist."
+            } else if result.state == "pending_payment" {
+                pendingOrderId = result.payment?.orderId
+                notice = "Your place is held while payment is completed. Complete it below."
             } else if result.state == "requested" {
                 notice = "Join request sent. The organiser will review it."
             } else {
                 notice = "RSVP updated to \(result.state.replacingOccurrences(of: "_", with: " "))."
             }
             await reloadSelectedEvent()
+        } catch {
+            self.error = message(error)
+        }
+    }
+
+    /// Completes a held place at a priced event. Apple's signed transaction is
+    /// verified by the server before the RSVP becomes `going`.
+    public func payPendingPlace() async {
+        guard let orderID = pendingOrderId, !paying else { return }
+        paying = true
+        error = nil
+        defer { paying = false }
+        do {
+            let order = try await api.order(id: orderID)
+            guard order.purchaseRail == "storekit" else {
+                error = "This event is paid outside the App Store. Use the organiser's payment link."
+                return
+            }
+            let product = try await api.storeProduct(id: order.productId)
+            guard let storeProductID = product.storeProductId, !storeProductID.isEmpty else {
+                error = "This event is not configured for App Store purchase yet."
+                return
+            }
+            let receipt = try await billing.purchase(storeProductID: storeProductID)
+            try await api.verifyStorePurchase(productId: product.id, receipt: receipt)
+            pendingOrderId = nil
+            await reloadSelectedEvent()
+            notice = "Payment verified. Your place is confirmed when the server reports it."
         } catch {
             self.error = message(error)
         }

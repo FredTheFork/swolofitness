@@ -9,6 +9,7 @@ import FeatureTrainers
 import FeatureVenues
 import SwoloSession
 import SwiftUI
+import SwoloUI
 
 @MainActor
 final class AppGateModel: ObservableObject {
@@ -37,6 +38,25 @@ final class AppGateModel: ObservableObject {
     }
 }
 
+/// Launch state shown while the stored session is checked.
+@MainActor
+struct SwoloLaunchView: View {
+    var body: some View {
+        ZStack {
+            SwoloCanvasBackground()
+            VStack(spacing: 16) {
+                Text("SWOLO")
+                    .swoloDisplay(34)
+                    .tracking(4)
+                    .foregroundStyle(SwoloPalette.textPrimary)
+                    .accessibilityIdentifier("app.title")
+                ProgressView().tint(SwoloPalette.accent)
+            }
+        }
+        .accessibilityIdentifier("app.root")
+    }
+}
+
 @MainActor
 struct EmailVerificationView: View {
     let account: AccountAPIClient
@@ -47,22 +67,32 @@ struct EmailVerificationView: View {
     @State private var notice: String?
 
     var body: some View {
-        VStack(spacing: 12) {
-            Text("Verify your email").font(.largeTitle.bold())
-            Text(
-                "We sent a verification link to your address. Open it on this phone, then check again. Posting, messaging and profile setup unlock after verification."
-            )
-            .multilineTextAlignment(.center)
-            .foregroundStyle(.secondary)
+        SwoloScreen("Verify your email", eyebrow: "One step left") {
+            SwoloCard {
+                Text("We sent a verification link to your address.")
+                    .font(SwoloType.headline)
+                    .foregroundStyle(SwoloPalette.textPrimary)
+                Text(
+                    "Open the link on this phone, then check again. Posting, messaging and profile setup unlock after verification."
+                )
+                .font(SwoloType.caption)
+                .foregroundStyle(SwoloPalette.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+            }
             TextField("Email address", text: $email)
-                .textFieldStyle(.roundedBorder)
+                .textFieldStyle(SwoloFieldStyle())
                 .textInputAutocapitalization(.never)
                 .keyboardType(.emailAddress)
-            Button(busy ? "Sending…" : "Resend verification email") {
+            SwoloPrimaryButton(
+                busy ? "Sending…" : "Resend verification email",
+                busy: busy
+            ) {
                 Task {
                     busy = true
                     do {
-                        try await account.resendVerification(email: email.trimmingCharacters(in: .whitespacesAndNewlines))
+                        try await account.resendVerification(
+                            email: email.trimmingCharacters(in: .whitespacesAndNewlines)
+                        )
                         notice = "If the address needs verification, a new link is on its way."
                     } catch {
                         notice = error.localizedDescription
@@ -70,19 +100,24 @@ struct EmailVerificationView: View {
                     busy = false
                 }
             }
-            .buttonStyle(.borderedProminent)
             .disabled(busy || email.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-            Button("I've verified — check again", action: onCheck)
+            SwoloSecondaryButton("I've verified — check again", action: onCheck)
                 .disabled(busy)
             Button("Sign out", action: onSignOut)
+                .font(SwoloType.caption)
+                .foregroundStyle(SwoloPalette.textTertiary)
                 .disabled(busy)
+                .padding(.top, 4)
             if let notice {
-                Text(notice).font(.footnote).multilineTextAlignment(.center)
+                SwoloNotice(notice)
             }
         }
-        .padding(24)
-        .frame(maxWidth: 560)
     }
+}
+
+private struct MemberPresentation: Identifiable {
+    let id = UUID()
+    let username: String
 }
 
 @MainActor
@@ -92,6 +127,23 @@ struct SignedInView: View {
     let configuration: AppConfiguration
     @StateObject private var gate: AppGateModel
     @State private var tab = 0
+    @State private var memberPresentation: MemberPresentation?
+    @State private var reportTarget: ReportTarget?
+    @State private var showAlerts = false
+    @State private var showAccount = false
+    @State private var showCheckIns = false
+    @State private var showSafety = false
+
+    /// The five primary destinations. Everything else is reachable inside one
+    /// of them: venues, people, clubs, events and coaching under Explore;
+    /// check-ins, alerts, safety and account under Profile.
+    private let tabs: [(title: String, systemImage: String)] = [
+        ("Feed", "house.fill"),
+        ("Explore", "magnifyingglass"),
+        ("Moments", "plus"),
+        ("Messages", "bubble.left.and.bubble.right.fill"),
+        ("Profile", "person.fill")
+    ]
 
     init(session: SessionModel, userID: UUID, configuration: AppConfiguration) {
         self.session = session
@@ -108,15 +160,19 @@ struct SignedInView: View {
     var body: some View {
         Group {
             if gate.loading {
-                ProgressView()
+                SwoloLaunchView()
             } else if let error = gate.errorMessage {
-                VStack(spacing: 12) {
-                    Text(error).multilineTextAlignment(.center)
-                    Button("Try again") {
+                SwoloScreen("Something went wrong", eyebrow: "Session") {
+                    SwoloCard {
+                        Text(error)
+                            .font(SwoloType.body)
+                            .foregroundStyle(SwoloPalette.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    SwoloPrimaryButton("Try again") {
                         Task { await gate.load() }
                     }
                 }
-                .padding()
             } else if !gate.emailVerified {
                 EmailVerificationView(
                     account: session.account,
@@ -129,84 +185,55 @@ struct SignedInView: View {
                 }
             } else {
                 TabView(selection: $tab) {
-                    ProfileView(account: session.account)
-                        .tabItem { Label("Profile", systemImage: "person.crop.circle") }
-                        .tag(0)
-                    VenuesView(
-                        baseURL: configuration.apiBaseURL,
-                        session: session.manager,
-                        clientVersion: clientVersion
-                    )
-                    .tabItem { Label("Venues", systemImage: "mappin.and.ellipse") }
-                    .tag(1)
-                    DiscoverView(
-                        baseURL: configuration.apiBaseURL,
-                        session: session.manager,
-                        clientVersion: clientVersion
-                    )
-                    .tabItem { Label("Discover", systemImage: "person.2") }
-                    .tag(2)
-                    CommunitiesView(
-                        baseURL: configuration.apiBaseURL,
-                        session: session.manager,
-                        clientVersion: clientVersion
-                    )
-                    .tabItem { Label("Communities", systemImage: "person.3") }
-                    .tag(3)
-                    EventsView(
-                        baseURL: configuration.apiBaseURL,
-                        session: session.manager,
-                        clientVersion: clientVersion
-                    )
-                    .tabItem { Label("Events", systemImage: "calendar") }
-                    .tag(4)
-                    TrainersView(
-                        baseURL: configuration.apiBaseURL,
-                        session: session.manager,
-                        clientVersion: clientVersion
-                    )
-                    .tabItem { Label("Trainers", systemImage: "figure.strengthtraining.traditional") }
-                    .tag(5)
                     FeedView(
                         baseURL: configuration.apiBaseURL,
                         session: session.manager,
                         clientVersion: clientVersion,
                         viewerId: userID
                     )
-                    .tabItem { Label("Feed", systemImage: "square.grid.2x2") }
-                    .tag(6)
+                    .toolbar(.hidden, for: .tabBar)
+                    .tabItem { Label("Feed", systemImage: "house") }
+                    .tag(0)
+                    ExploreView(
+                        baseURL: configuration.apiBaseURL,
+                        session: session.manager,
+                        clientVersion: clientVersion
+                    )
+                    .toolbar(.hidden, for: .tabBar)
+                    .tabItem { Label("Explore", systemImage: "magnifyingglass") }
+                    .tag(1)
+                    MomentsView(
+                        baseURL: configuration.apiBaseURL,
+                        session: session.manager,
+                        clientVersion: clientVersion
+                    )
+                    .toolbar(.hidden, for: .tabBar)
+                    .tabItem { Label("Moments", systemImage: "plus") }
+                    .tag(2)
                     MessagesView(
                         baseURL: configuration.apiBaseURL,
                         realtimeURL: configuration.realtimeURL,
                         session: session.manager,
                         clientVersion: clientVersion
                     )
+                    .toolbar(.hidden, for: .tabBar)
                     .tabItem { Label("Messages", systemImage: "bubble.left.and.bubble.right") }
-                    .tag(7)
-                    CheckInView(
-                        baseURL: configuration.apiBaseURL,
-                        session: session.manager,
-                        clientVersion: clientVersion
+                    .tag(3)
+                    ProfileView(
+                        account: session.account,
+                        onOpenAccount: { showAccount = true },
+                        onOpenCheckIns: { showCheckIns = true },
+                        onOpenAlerts: { showAlerts = true },
+                        onOpenSafety: { showSafety = true }
                     )
-                    .tabItem { Label("Check-ins", systemImage: "mappin.circle") }
-                    .tag(8)
-                    MomentsView(
-                        baseURL: configuration.apiBaseURL,
-                        session: session.manager,
-                        clientVersion: clientVersion
-                    )
-                    .tabItem { Label("Moments", systemImage: "camera") }
-                    .tag(9)
-                    NotificationInboxView(
-                        session: session,
-                        onOpenLink: openNotificationLink
-                    )
-                    .tabItem { Label("Alerts", systemImage: "bell") }
-                    .tag(10)
-                    SettingsView(session: session)
-                        .tabItem { Label("Account", systemImage: "gearshape") }
-                        .tag(11)
+                    .toolbar(.hidden, for: .tabBar)
+                    .tabItem { Label("Profile", systemImage: "person.crop.circle") }
+                    .tag(4)
                 }
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    SwoloTabBar(items: tabs, selection: $tab)
+                }
+                .background(SwoloPalette.ink)
             }
         }
         .task(id: userID) {
@@ -228,21 +255,137 @@ struct SignedInView: View {
             guard let link = note.object as? String else { return }
             openNotificationLink(link)
         }
+        .onReceive(NotificationCenter.default.publisher(for: .swoloOpenMember)) { note in
+            guard let link = note.object as? SwoloMemberLink else { return }
+            memberPresentation = MemberPresentation(username: link.username)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .swoloReport)) { note in
+            guard let link = note.object as? SwoloReportLink else { return }
+            reportTarget = ReportTarget(
+                targetType: link.targetType,
+                targetId: link.targetId,
+                label: link.label
+            )
+        }
+        .sheet(item: $memberPresentation) { item in
+            MemberProfileSheet(username: item.username, session: session)
+        }
+        .sheet(item: $reportTarget) { target in
+            ReportSheet(target: target, account: session.account)
+        }
+        .sheet(isPresented: $showAlerts) {
+            NotificationInboxView(session: session, onOpenLink: openNotificationLink)
+                .preferredColorScheme(.dark)
+        }
+        .sheet(isPresented: $showAccount) {
+            SettingsView(session: session)
+                .preferredColorScheme(.dark)
+        }
+        .sheet(isPresented: $showCheckIns) {
+            CheckInView(
+                baseURL: configuration.apiBaseURL,
+                session: session.manager,
+                clientVersion: clientVersion
+            )
+            .preferredColorScheme(.dark)
+        }
+        .sheet(isPresented: $showSafety) {
+            SafetyCentreView(session: session)
+                .preferredColorScheme(.dark)
+        }
         .accessibilityIdentifier("app.root")
     }
 
     private func openNotificationLink(_ link: String) {
         guard let url = URL(string: link) else { return }
         switch url.host?.lowercased() {
-        case "conversation", "message", "messages": tab = 7
-        case "club", "crew", "community": tab = 3
-        case "event", "rsvp": tab = 4
-        case "trainer", "booking", "professional": tab = 5
-        case "venue": tab = 1
-        case "post", "moment", "hashtag": tab = 6
-        case "safety", "appeal", "privacy": tab = 11
-        case "notifications": tab = 10
-        default: tab = 2
+        case "member":
+            // Profile routes carry a username. An id-only link cannot resolve
+            // until the API exposes a by-id lookup, so it opens Discover.
+            if let value = url.pathComponents.last, UUID(uuidString: value) == nil {
+                memberPresentation = MemberPresentation(username: value)
+            } else {
+                tab = 1
+            }
+        case "conversation", "message", "messages": tab = 3
+        case "club", "crew", "community", "event", "rsvp",
+             "trainer", "booking", "professional", "venue": tab = 1
+        case "post", "moment", "hashtag": tab = 0
+        case "safety", "appeal", "privacy": showSafety = true
+        case "notifications": showAlerts = true
+        default: tab = 1
+        }
+    }
+}
+
+private enum ExploreDestination: String, Identifiable {
+    case people, places, clubs, events, coaching
+
+    var id: String { rawValue }
+}
+
+/// Explore: one destination for members, venues, clubs, activities and coaching.
+/// Each section keeps its own screen and filters; the hub supplies access, so the
+/// bar keeps five primary destinations.
+@MainActor
+private struct ExploreView: View {
+    let baseURL: URL
+    let session: SessionManager
+    let clientVersion: String
+    @State private var destination: ExploreDestination?
+
+    private let sections: [(title: String, caption: String, systemImage: String, destination: ExploreDestination)] = [
+        ("People", "Members, partners, connections", "person.2", .people),
+        ("Places", "Venues, maps and check-in", "mappin.and.ellipse", .places),
+        ("Clubs & crews", "Communities you train with", "person.3", .clubs),
+        ("Activities", "Sessions, events, open invites", "calendar", .events),
+        ("Coaching", "Trainers and professionals", "figure.strengthtraining.traditional", .coaching)
+    ]
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                SwoloHeader("Explore", eyebrow: "Find your next session")
+                SwoloCard(padding: 10) {
+                    ForEach(Array(sections.enumerated()), id: \.offset) { index, section in
+                        if index > 0 {
+                            SwoloDivider()
+                        }
+                        SwoloListRow(
+                            section.title,
+                            caption: section.caption,
+                            systemImage: section.systemImage
+                        ) {
+                            destination = section.destination
+                        }
+                    }
+                }
+            }
+            .padding(.horizontal, SwoloMetrics.screenPadding)
+            .padding(.top, 8)
+            .frame(maxWidth: 560)
+            .frame(maxWidth: .infinity)
+        }
+        .swoloCanvas()
+        .sheet(item: $destination) { target in
+            sheetContent(target)
+                .preferredColorScheme(.dark)
+        }
+    }
+
+    @ViewBuilder
+    private func sheetContent(_ target: ExploreDestination) -> some View {
+        switch target {
+        case .people:
+            DiscoverView(baseURL: baseURL, session: session, clientVersion: clientVersion)
+        case .places:
+            VenuesView(baseURL: baseURL, session: session, clientVersion: clientVersion)
+        case .clubs:
+            CommunitiesView(baseURL: baseURL, session: session, clientVersion: clientVersion)
+        case .events:
+            EventsView(baseURL: baseURL, session: session, clientVersion: clientVersion)
+        case .coaching:
+            TrainersView(baseURL: baseURL, session: session, clientVersion: clientVersion)
         }
     }
 }

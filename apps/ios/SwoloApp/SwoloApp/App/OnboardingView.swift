@@ -1,4 +1,5 @@
 import SwiftUI
+import SwoloUI
 
 @MainActor
 final class OnboardingModel: ObservableObject {
@@ -146,165 +147,246 @@ struct OnboardingView: View {
     var body: some View {
         Group {
             if model.loading {
-                ProgressView()
+                ZStack {
+                    SwoloPalette.ink.ignoresSafeArea()
+                    SwoloLoading()
+                }
             } else {
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 14) {
-                        Text("Set up your profile").font(.largeTitle.bold())
-                        Text(
-                            "Only a display name and username are required. Everything else can wait."
-                        )
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-
-                        labelled("Display name", text: $model.displayName)
-                        labelled("Username", text: $model.username)
-                            .textInputAutocapitalization(.never)
-                        Text("3–30 lowercase letters, numbers or underscores.")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                        labelled("Bio (optional)", text: $model.bio, axis: .vertical)
-                        labelled("City (optional)", text: $model.city)
-                        labelled("Region (optional)", text: $model.region)
-                        labelled("Country code (optional, e.g. GB)", text: $model.countryCode)
-                            .textInputAutocapitalization(.characters)
-                        labelled("Timezone", text: $model.timezone)
-
-                        Text("Preferred facility").font(.headline)
-                        Text("Optional. Search for a gym, studio or club you train at.")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                        HStack {
-                            labelled("Search facilities", text: $model.venueQuery)
-                            Button("Search") { Task { await model.searchVenues() } }
-                                .buttonStyle(.bordered)
-                        }
-                        ForEach(model.venueResults) { venue in
-                            Button(
-                                [venue.name, venue.city].compactMap { $0 }.joined(separator: " · ")
-                            ) {
-                                model.selectedVenue = venue
-                                model.venueResults = []
-                            }
-                            .font(.footnote)
-                        }
-                        if let venue = model.selectedVenue {
-                            HStack {
-                                Text("Selected: \(venue.name)").font(.footnote)
-                                Button("Clear") { model.selectedVenue = nil }
-                                    .font(.footnote)
-                            }
-                        }
-
-                        Text("What do you train?").font(.title3.bold()).padding(.top, 8)
-                        Text("Optional. Choose any that apply. You can change these later.")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                        LazyVGrid(
-                            columns: [GridItem(.adaptive(minimum: 130), spacing: 8)],
-                            alignment: .leading,
-                            spacing: 8
-                        ) {
-                            ForEach(model.activities) { activity in
-                                Button {
-                                    model.toggle(activity.id)
-                                } label: {
-                                    HStack {
-                                        Text(activity.name).font(.caption)
-                                        Spacer()
-                                        if model.selected.contains(activity.id) {
-                                            Image(systemName: "checkmark")
-                                        }
-                                    }
-                                    .padding(.horizontal, 10)
-                                    .padding(.vertical, 8)
-                                    .background(
-                                        model.selected.contains(activity.id)
-                                            ? Color.accentColor.opacity(0.2)
-                                            : Color.secondary.opacity(0.1)
-                                    )
-                                    .clipShape(Capsule())
-                                }
-                                .buttonStyle(.plain)
-                            }
-                        }
-
-                        Text("Training preferences").font(.title3.bold()).padding(.top, 8)
-                        Text("Optional. You can change these later.")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                        preferencePicker(
-                            "Intensity",
-                            selection: $model.preferences.intensity,
-                            options: ["low", "moderate", "high", "any"]
-                        )
-                        preferencePicker(
-                            "Group size",
-                            selection: $model.preferences.groupSizePreference,
-                            options: ["one_to_one", "small_group", "large_group", "any"]
-                        )
-                        preferencePicker(
-                            "Social intent",
-                            selection: $model.preferences.socialIntent,
-                            options: ["train_only", "socialise", "both"]
-                        )
-                        preferencePicker(
-                            "Frequency",
-                            selection: $model.preferences.frequency,
-                            options: ["occasionally", "weekly", "several_times_week", "daily"]
-                        )
-                        preferencePicker(
-                            "Training partner",
-                            selection: $model.preferences.partnerPreference,
-                            options: ["regular", "occasional", "both"]
-                        )
-                        preferencePicker(
-                            "Community",
-                            selection: $model.preferences.communityPreference,
-                            options: ["clubs", "crews", "both", "none"]
-                        )
-                        ForEach(["gym", "outdoor", "studio", "home"], id: \.self) { option in
-                            Toggle(
-                                option.capitalized,
-                                isOn: Binding(
-                                    get: { model.preferences.environment.contains(option) },
-                                    set: { selected in
-                                        if selected {
-                                            model.preferences.environment.append(option)
-                                        } else {
-                                            model.preferences.environment.removeAll { $0 == option }
-                                        }
-                                    }
-                                )
-                            )
-                        }
-
-                        if let error = model.errorMessage {
-                            Text(error).foregroundStyle(.red).font(.footnote)
-                        }
-                        Button(model.saving ? "Saving…" : "Continue") {
-                            Task {
-                                if await model.submit() {
-                                    onComplete()
-                                }
-                            }
-                        }
-                        .buttonStyle(.borderedProminent)
-                        .frame(maxWidth: .infinity)
-                        .disabled(model.saving)
-                        Button("Reload") {
-                            Task { await model.load() }
-                        }
-                        .font(.footnote)
-                        .disabled(model.saving)
+                    VStack(alignment: .leading, spacing: 16) {
+                        SwoloHeader("Set up your profile", eyebrow: "Welcome to SWOLO")
+                        Text("Only a display name and username are required. Everything else can wait.")
+                            .font(SwoloType.body)
+                            .foregroundStyle(SwoloPalette.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                        aboutCard
+                        locationCard
+                        facilityCard
+                        activitiesCard
+                        preferencesCard
+                        footer
                     }
-                    .padding(24)
+                    .padding(.horizontal, SwoloMetrics.screenPadding)
+                    .padding(.top, 10)
                     .frame(maxWidth: 560)
                     .frame(maxWidth: .infinity)
                 }
+                .swoloCanvas()
+                .scrollDismissesKeyboard(.interactively)
             }
         }
         .task { await model.load() }
+    }
+
+    // MARK: - About you
+
+    private var aboutCard: some View {
+        SwoloCard {
+            SwoloSectionHeader("About you")
+            TextField("Display name", text: $model.displayName)
+                .textFieldStyle(SwoloFieldStyle())
+            TextField("Username", text: $model.username)
+                .textFieldStyle(SwoloFieldStyle())
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+            Text("3–30 lowercase letters, numbers or underscores.")
+                .font(SwoloType.caption)
+                .foregroundStyle(SwoloPalette.textTertiary)
+            TextField("Bio (optional)", text: $model.bio, axis: .vertical)
+                .lineLimit(3...6)
+                .font(SwoloType.body)
+                .foregroundStyle(SwoloPalette.textPrimary)
+                .padding(16)
+                .background(
+                    RoundedRectangle(cornerRadius: SwoloRadius.control, style: .continuous)
+                        .fill(SwoloPalette.inkRaised)
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: SwoloRadius.control, style: .continuous)
+                        .stroke(SwoloPalette.hairline, lineWidth: 1)
+                )
+        }
+    }
+
+    // MARK: - Location
+
+    private var locationCard: some View {
+        SwoloCard {
+            SwoloSectionHeader("Where you train")
+            HStack(spacing: 10) {
+                TextField("City (optional)", text: $model.city)
+                    .textFieldStyle(SwoloFieldStyle())
+                TextField("Region (optional)", text: $model.region)
+                    .textFieldStyle(SwoloFieldStyle())
+            }
+            HStack(spacing: 10) {
+                TextField("Country code (optional, e.g. GB)", text: $model.countryCode)
+                    .textFieldStyle(SwoloFieldStyle())
+                    .textInputAutocapitalization(.characters)
+                TextField("Timezone", text: $model.timezone)
+                    .textFieldStyle(SwoloFieldStyle())
+            }
+        }
+    }
+
+    // MARK: - Facility
+
+    private var facilityCard: some View {
+        SwoloCard {
+            SwoloSectionHeader("Preferred facility")
+            Text("Optional. Search for a gym, studio or club you train at.")
+                .font(SwoloType.caption)
+                .foregroundStyle(SwoloPalette.textTertiary)
+            TextField("Search facilities", text: $model.venueQuery)
+                .textFieldStyle(SwoloFieldStyle())
+            HStack {
+                SwoloChip("Search", systemImage: "magnifyingglass") {
+                    Task { await model.searchVenues() }
+                }
+                Spacer()
+            }
+            ForEach(model.venueResults) { venue in
+                Button {
+                    model.selectedVenue = venue
+                    model.venueResults = []
+                } label: {
+                    HStack {
+                        Text([venue.name, venue.city].compactMap { $0 }.joined(separator: " · "))
+                            .font(SwoloType.callout)
+                            .foregroundStyle(SwoloPalette.textPrimary)
+                            .multilineTextAlignment(.leading)
+                        Spacer(minLength: 8)
+                        Image(systemName: "arrow.up.right")
+                            .swoloFont(11, weight: .semibold)
+                            .foregroundStyle(SwoloPalette.textTertiary)
+                    }
+                    .padding(.vertical, 6)
+                }
+                .buttonStyle(.plain)
+            }
+            if let venue = model.selectedVenue {
+                HStack(spacing: 8) {
+                    SwoloChip("Selected: \(venue.name)", systemImage: "checkmark", selected: true)
+                    SwoloChip("Clear") { model.selectedVenue = nil }
+                    Spacer(minLength: 0)
+                }
+            }
+        }
+    }
+
+    // MARK: - Activities
+
+    private var activitiesCard: some View {
+        SwoloCard {
+            SwoloSectionHeader("What do you train?")
+            Text("Optional. Choose any that apply. You can change these later.")
+                .font(SwoloType.caption)
+                .foregroundStyle(SwoloPalette.textTertiary)
+            LazyVGrid(
+                columns: [GridItem(.adaptive(minimum: 130), spacing: 8)],
+                alignment: .leading,
+                spacing: 8
+            ) {
+                ForEach(model.activities) { activity in
+                    SwoloChip(
+                        activity.name,
+                        selected: model.selected.contains(activity.id)
+                    ) {
+                        model.toggle(activity.id)
+                    }
+                }
+            }
+        }
+    }
+
+    // MARK: - Preferences
+
+    private var preferencesCard: some View {
+        SwoloCard {
+            SwoloSectionHeader("Training preferences")
+            Text("Optional. You can change these later.")
+                .font(SwoloType.caption)
+                .foregroundStyle(SwoloPalette.textTertiary)
+            preferencePicker(
+                "Intensity",
+                selection: $model.preferences.intensity,
+                options: ["low", "moderate", "high", "any"]
+            )
+            preferencePicker(
+                "Group size",
+                selection: $model.preferences.groupSizePreference,
+                options: ["one_to_one", "small_group", "large_group", "any"]
+            )
+            preferencePicker(
+                "Social intent",
+                selection: $model.preferences.socialIntent,
+                options: ["train_only", "socialise", "both"]
+            )
+            preferencePicker(
+                "Frequency",
+                selection: $model.preferences.frequency,
+                options: ["occasionally", "weekly", "several_times_week", "daily"]
+            )
+            preferencePicker(
+                "Training partner",
+                selection: $model.preferences.partnerPreference,
+                options: ["regular", "occasional", "both"]
+            )
+            preferencePicker(
+                "Community",
+                selection: $model.preferences.communityPreference,
+                options: ["clubs", "crews", "both", "none"]
+            )
+            VStack(alignment: .leading, spacing: 6) {
+                ForEach(["gym", "outdoor", "studio", "home"], id: \.self) { option in
+                    Toggle(
+                        option.capitalized,
+                        isOn: Binding(
+                            get: { model.preferences.environment.contains(option) },
+                            set: { selected in
+                                if selected {
+                                    model.preferences.environment.append(option)
+                                } else {
+                                    model.preferences.environment.removeAll { $0 == option }
+                                }
+                            }
+                        )
+                    )
+                    .font(SwoloType.body)
+                    .foregroundStyle(SwoloPalette.textPrimary)
+                    .tint(SwoloPalette.accent)
+                }
+            }
+            .padding(.top, 2)
+        }
+    }
+
+    // MARK: - Footer
+
+    private var footer: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if let error = model.errorMessage {
+                SwoloNotice(error, isError: true)
+            }
+            SwoloPrimaryButton(
+                model.saving ? "Saving…" : "Continue",
+                systemImage: "arrow.right",
+                busy: model.saving
+            ) {
+                Task {
+                    if await model.submit() {
+                        onComplete()
+                    }
+                }
+            }
+            .disabled(model.saving)
+            Button("Reload") {
+                Task { await model.load() }
+            }
+            .font(SwoloType.caption)
+            .foregroundStyle(SwoloPalette.textTertiary)
+            .disabled(model.saving)
+        }
     }
 
     private func preferencePicker(
@@ -312,21 +394,20 @@ struct OnboardingView: View {
         selection: Binding<String>,
         options: [String]
     ) -> some View {
-        Picker(label, selection: selection) {
-            ForEach(options, id: \.self) { option in
-                Text(option.replacingOccurrences(of: "_", with: " ")).tag(option)
+        HStack {
+            Text(label)
+                .font(SwoloType.body)
+                .foregroundStyle(SwoloPalette.textSecondary)
+            Spacer(minLength: 8)
+            Picker(label, selection: selection) {
+                ForEach(options, id: \.self) { option in
+                    Text(option.replacingOccurrences(of: "_", with: " ")).tag(option)
+                }
             }
+            .pickerStyle(.menu)
+            .labelsHidden()
+            .tint(SwoloPalette.textPrimary)
         }
-        .pickerStyle(.menu)
-    }
-
-    private func labelled(
-        _ title: String,
-        text: Binding<String>,
-        axis: Axis = .horizontal
-    ) -> some View {
-        TextField(title, text: text, axis: axis)
-            .textFieldStyle(.roundedBorder)
     }
 }
 

@@ -196,6 +196,42 @@ public struct EventsAPI: Sendable {
         )
     }
 
+    public func order(id: String) async throws -> EventOrder {
+        try await send(path: "v1/orders/\(id)")
+    }
+
+    public func storeProduct(id: String) async throws -> EventStoreProduct {
+        try await send(
+            path: "v1/products/\(id)",
+            query: [URLQueryItem(name: "platform", value: "ios")]
+        )
+    }
+
+    public func verifyStorePurchase(
+        productId: String,
+        receipt: String,
+        orderId: String? = nil
+    ) async throws {
+        struct Body: Encodable {
+            let provider: String
+            let receipt: String
+            let productId: String
+            let orderId: String?
+        }
+        try await sendNoContent(
+            path: "v1/store/verify",
+            method: "POST",
+            body: try encoder().encode(
+                Body(
+                    provider: "apple",
+                    receipt: receipt,
+                    productId: productId,
+                    orderId: orderId
+                )
+            )
+        )
+    }
+
     public func withdraw(_ id: UUID) async throws {
         try await sendNoContent(
             path: "v1/events/\(id.uuidString.lowercased())/rsvp",

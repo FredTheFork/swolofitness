@@ -310,8 +310,13 @@ struct MomentCameraPreview: UIViewRepresentable {
     final class PreviewUIView: UIView {
         override class var layerClass: AnyClass { AVCaptureVideoPreviewLayer.self }
         var previewLayer: AVCaptureVideoPreviewLayer {
-            // swiftlint:disable:next force_cast
-            layer as! AVCaptureVideoPreviewLayer
+            // `layerClass` guarantees this type; the guarded branch keeps a
+            // runtime mismatch from crashing the camera surface.
+            if let preview = layer as? AVCaptureVideoPreviewLayer {
+                return preview
+            }
+            assertionFailure("PreviewUIView must be backed by AVCaptureVideoPreviewLayer")
+            return AVCaptureVideoPreviewLayer()
         }
     }
 }

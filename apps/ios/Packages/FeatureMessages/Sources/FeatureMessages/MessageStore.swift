@@ -14,12 +14,17 @@ public final class MessageStore: ObservableObject {
     @Published public private(set) var sending = false
     @Published public var error: String?
     @Published public var notice: String?
+    /// Members who the server reported as typing, keyed by conversation.
+    @Published public private(set) var typingMembers: [UUID: Set<UUID>] = [:]
 
     private let api: MessageAPI
     private let realtimeURL: URL
     private let deviceId: UUID
     private var realtime: MessageRealtime?
     private var loadingOlder = false
+    private var lastTypingSentAt = Date.distantPast
+    private var typingStopTask: Task<Void, Never>?
+    private var typingExpiryTasks: [UUID: Task<Void, Never>] = [:]
 
     public init(
         baseURL: URL,
@@ -74,6 +79,10 @@ public final class MessageStore: ObservableObject {
     }
 
     public func closeConversation() {
+        if let conversation = selected {
+            realtime?.sendTyping(conversationId: conversation.id, typing: false)
+        }
+        typingStopTask?.cancel()
         selected = nil
         messages = []
     }
@@ -341,8 +350,17 @@ public final class MessageStore: ObservableObject {
         client.onReady = { [weak self] in
             Task { await self?.resync() }
         }
-        client.onEvent = { [weak self] type, conversationId in
+        client.onEvent = { [weak self] type, conversationId, actorId in
             guard let self else { return }
+            if type == "typing.started" || type == "typing.stopped" {
+                guard let conversationId, let actorId else { return }
+                if type == "typing.started" {
+                    self.markTyping(actorId, in: conversationId)
+                } else {
+                    self.clearTyping(actorId, in: conversationId)
+                }
+                return
+            }
             if type == "message.created" || type == "message.updated" || type == "message.deleted" {
                 if let conversationId, conversationId == self.selected?.id {
                     Task { await self.refreshLatest() }
@@ -368,8 +386,68 @@ public final class MessageStore: ObservableObject {
     }
 
     public func stopRealtime() {
+        typingStopTask?.cancel()
+        typingStopTask = nil
+        typingExpiryTasks.values.forEach { $0.cancel() }
+        typingExpiryTasks = [:]
+        typingMembers = [:]
         realtime?.disconnect()
         realtime = nil
+    }
+
+    /// True when someone other than the viewer is typing in this conversation.
+    public func isPeerTyping(_ conversation: Conversation) -> Bool {
+        let members = typingMembers[conversation.id] ?? []
+        return members.contains(where: { $0 != conversation.viewer })
+    }
+
+    /// Sends a throttled start signal while the composer has text and a stop
+    /// signal when it is cleared or after a short pause. The server expires the
+    /// signal anyway, so a lost stop cannot leave a permanent indicator.
+    public func noteDraft(_ text: String) {
+        guard let conversation = selected else { return }
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        typingStopTask?.cancel()
+        if trimmed.isEmpty {
+            realtime?.sendTyping(conversationId: conversation.id, typing: false)
+            lastTypingSentAt = .distantPast
+            return
+        }
+        let now = Date()
+        if now.timeIntervalSince(lastTypingSentAt) > 2.5 {
+            realtime?.sendTyping(conversationId: conversation.id, typing: true)
+            lastTypingSentAt = now
+        }
+        typingStopTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(3))
+            guard !Task.isCancelled, let self else { return }
+            self.realtime?.sendTyping(conversationId: conversation.id, typing: false)
+            self.lastTypingSentAt = .distantPast
+        }
+    }
+
+    private func markTyping(_ userId: UUID, in conversationId: UUID) {
+        var members = typingMembers[conversationId] ?? []
+        members.insert(userId)
+        typingMembers[conversationId] = members
+        typingExpiryTasks[userId]?.cancel()
+        typingExpiryTasks[userId] = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(7))
+            guard !Task.isCancelled, let self else { return }
+            self.clearTyping(userId, in: conversationId)
+        }
+    }
+
+    private func clearTyping(_ userId: UUID, in conversationId: UUID) {
+        typingExpiryTasks[userId]?.cancel()
+        typingExpiryTasks[userId] = nil
+        guard var members = typingMembers[conversationId] else { return }
+        members.remove(userId)
+        if members.isEmpty {
+            typingMembers.removeValue(forKey: conversationId)
+        } else {
+            typingMembers[conversationId] = members
+        }
     }
 
     private func refreshLatest() async {

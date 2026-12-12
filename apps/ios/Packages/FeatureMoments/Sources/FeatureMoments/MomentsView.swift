@@ -1,5 +1,6 @@
 import SwiftUI
 import SwoloSession
+import SwoloUI
 import UIKit
 
 @MainActor
@@ -18,28 +19,28 @@ public struct MomentsView: View {
         ))
     }
 
+    private var title: String {
+        clubId == nil ? "Moments" : "Club Moments"
+    }
+
     public var body: some View {
         NavigationStack {
             ScrollView {
-                LazyVStack(spacing: 16) {
-                    if let prompt = store.prompt {
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text("TODAY'S PROMPT").font(.caption.bold()).foregroundStyle(.tint)
-                            Text(prompt.text).font(.title3.bold())
-                            Text("Optional. Post only if you want to.").font(.caption).foregroundStyle(.secondary)
+                LazyVStack(alignment: .leading, spacing: 16) {
+                    SwoloHeader(title, eyebrow: "Camera") {
+                        SwoloIconButton("camera.fill", label: "Capture a Moment") {
+                            cameraPresented = true
                         }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding()
-                        .background(.tint.opacity(0.12), in: RoundedRectangle(cornerRadius: 18))
                     }
+                    captureCard
                     if let error = store.error {
-                        Text(error).foregroundStyle(.red).font(.footnote)
+                        SwoloNotice(error, isError: true)
                     }
                     if store.moments.isEmpty && !store.loading {
-                        ContentUnavailableView(
+                        SwoloEmptyState(
                             "No Moments yet",
-                            systemImage: "camera",
-                            description: Text("Share a genuine moment from your training. Front and rear cameras capture together where your device supports it, and sequentially where it does not.")
+                            message: "Share a genuine moment from your training. Front and rear cameras capture together where your device supports it, and sequentially where it does not.",
+                            systemImage: "camera"
                         )
                     }
                     ForEach(store.moments) { moment in
@@ -51,28 +52,54 @@ public struct MomentsView: View {
                             onReport: { Task { await store.report(moment) } }
                         )
                         .onAppear {
-                            if moment.id == store.moments.last?.id { Task { await store.loadMore() } }
+                            if moment.id == store.moments.last?.id {
+                                Task { await store.loadMore() }
+                            }
                         }
                     }
                 }
-                .padding()
+                .padding(.horizontal, SwoloMetrics.screenPadding)
+                .padding(.top, 8)
             }
-            .navigationTitle(clubId == nil ? "Moments" : "Club Moments")
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button { cameraPresented = true } label: {
-                        Label("Capture a Moment", systemImage: "camera.fill")
-                    }
-                }
-            }
+            .swoloCanvas()
             .refreshable { await store.load(clubId: clubId) }
             .task { await store.load(clubId: clubId) }
+            .toolbar(.hidden, for: .navigationBar)
             .fullScreenCover(isPresented: $cameraPresented) {
                 MomentCameraView(store: store, clubId: clubId)
             }
             .sheet(item: $commentsMoment) { moment in
                 MomentCommentsSheet(store: store, moment: moment)
             }
+        }
+    }
+
+    private var captureCard: some View {
+        SwoloCard {
+            if let prompt = store.prompt {
+                Text("Today's prompt").swoloEyebrow()
+                Text(prompt.text)
+                    .font(SwoloType.title)
+                    .foregroundStyle(SwoloPalette.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text("Optional. Post only if you want to.")
+                    .font(SwoloType.caption)
+                    .foregroundStyle(SwoloPalette.textSecondary)
+            } else {
+                Text("Your training, as it happened").swoloEyebrow()
+                Text("Capture a Moment")
+                    .font(SwoloType.title)
+                    .foregroundStyle(SwoloPalette.textPrimary)
+            }
+            SwoloPrimaryButton("Capture a Moment", systemImage: "camera.fill") {
+                cameraPresented = true
+            }
+            Text(
+                "Front and rear cameras capture together where your device supports it, and sequentially where it does not."
+            )
+            .font(SwoloType.caption)
+            .foregroundStyle(SwoloPalette.textTertiary)
+            .fixedSize(horizontal: false, vertical: true)
         }
     }
 }
@@ -88,62 +115,110 @@ private struct MomentCard: View {
     private var front: MomentMedia? { moment.media.first { $0.lens == "front" } }
     private var rear: MomentMedia? { moment.media.first { $0.lens == "rear" } }
 
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 8) {
-                AsyncImage(url: moment.author?.avatarUrl) { image in
-                    image.resizable().scaledToFill()
-                } placeholder: { Circle().fill(.quaternary) }
-                .frame(width: 34, height: 34).clipShape(Circle())
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(moment.author?.displayName ?? "SWOLO member").font(.subheadline.bold())
-                    Text(moment.capturedAt.formatted(.relative(presentation: .numeric)))
-                        .font(.caption2).foregroundStyle(.secondary)
-                }
-                Spacer()
-                Text(moment.captureMode == "dual" ? "DUAL" : moment.captureMode == "sequential" ? "SEQUENTIAL" : "SINGLE")
-                    .font(.caption2.bold())
-                    .padding(.horizontal, 7).padding(.vertical, 3)
-                    .background(.quaternary, in: Capsule())
-                Menu {
-                    Button("Report", action: onReport)
-                    Button("Remove my Moment", role: .destructive, action: onDelete)
-                } label: { Image(systemName: "ellipsis") }
-            }
-            ZStack(alignment: .bottomTrailing) {
-                if let rear, let url = rear.url {
-                    AsyncImage(url: url) { image in
-                        image.resizable().scaledToFill()
-                    } placeholder: { Color.black.opacity(0.8) }
-                    .frame(height: 360)
-                    .clipShape(RoundedRectangle(cornerRadius: 16))
-                }
-                if let front, let url = front.url {
-                    AsyncImage(url: url) { image in
-                        image.resizable().scaledToFill()
-                    } placeholder: { Color.black.opacity(0.8) }
-                    .frame(width: 108, height: 148)
-                    .clipShape(RoundedRectangle(cornerRadius: 12))
-                    .overlay(RoundedRectangle(cornerRadius: 12).stroke(.white, lineWidth: 2))
-                    .padding(12)
-                }
-            }
-            if let caption = moment.caption, !caption.isEmpty { Text(caption) }
-            HStack(spacing: 20) {
-                Button(action: onReact) {
-                    Label("\(moment.reactionCount)", systemImage: moment.viewerReacted ? "heart.fill" : "heart")
-                }
-                Button(action: onComments) {
-                    Label("\(moment.commentCount)", systemImage: "bubble.right")
-                }
-                Spacer()
-                Text(moment.visibility).font(.caption).foregroundStyle(.secondary)
-            }
-            .buttonStyle(.borderless)
+    private var captureLabel: String {
+        switch moment.captureMode {
+        case "dual": return "Dual"
+        case "sequential": return "Sequential"
+        default: return "Single"
         }
-        .padding()
-        .background(.background, in: RoundedRectangle(cornerRadius: 20))
-        .overlay(RoundedRectangle(cornerRadius: 20).stroke(.quaternary))
+    }
+
+    var body: some View {
+        SwoloCard {
+            header
+            media
+            if let caption = moment.caption, !caption.isEmpty {
+                Text(caption)
+                    .font(SwoloType.body)
+                    .foregroundStyle(SwoloPalette.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            actionRow
+        }
+    }
+
+    private var header: some View {
+        HStack(spacing: 10) {
+            SwoloAvatar(url: moment.author?.avatarUrl, size: 38)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(moment.author?.displayName ?? "SWOLO member")
+                    .font(SwoloType.headline)
+                    .foregroundStyle(SwoloPalette.textPrimary)
+                    .lineLimit(1)
+                Text(moment.capturedAt.formatted(.relative(presentation: .numeric)))
+                    .font(SwoloType.caption)
+                    .foregroundStyle(SwoloPalette.textSecondary)
+            }
+            Spacer(minLength: 6)
+            SwoloChip(captureLabel, systemImage: "camera")
+            captureMenu
+        }
+    }
+
+    private var captureMenu: some View {
+        Menu {
+            Button("Report", action: onReport)
+            Button("Remove my Moment", role: .destructive, action: onDelete)
+        } label: {
+            Image(systemName: "ellipsis")
+                .swoloFont(15, weight: .semibold)
+                .foregroundStyle(SwoloPalette.textSecondary)
+                .frame(width: 32, height: 32)
+                .background(SwoloPalette.glass)
+                .clipShape(Circle())
+        }
+        .accessibilityLabel("Moment actions")
+    }
+
+    private var media: some View {
+        ZStack(alignment: .bottomTrailing) {
+            if let rear, let url = rear.url {
+                AsyncImage(url: url) { image in
+                    image.resizable().scaledToFill()
+                } placeholder: {
+                    SwoloPalette.inkRaised
+                }
+                .frame(maxWidth: .infinity)
+                .frame(height: 360)
+                .clipped()
+                .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+            }
+            if let front, let url = front.url {
+                AsyncImage(url: url) { image in
+                    image.resizable().scaledToFill()
+                } placeholder: {
+                    SwoloPalette.inkRaised
+                }
+                .frame(width: 108, height: 148)
+                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .stroke(SwoloPalette.paper, lineWidth: 2)
+                )
+                .padding(12)
+            }
+        }
+    }
+
+    private var actionRow: some View {
+        HStack(spacing: 8) {
+            SwoloChip(
+                "\(moment.reactionCount)",
+                systemImage: moment.viewerReacted ? "heart.fill" : "heart",
+                selected: moment.viewerReacted,
+                action: onReact
+            )
+            SwoloChip(
+                "\(moment.commentCount)",
+                systemImage: "bubble.right",
+                action: onComments
+            )
+            Spacer(minLength: 0)
+            Text(moment.visibility)
+                .font(SwoloType.caption)
+                .foregroundStyle(SwoloPalette.textTertiary)
+                .lineLimit(1)
+        }
     }
 }
 
@@ -279,6 +354,7 @@ private struct MomentCameraView: View {
                 Section("Caption") {
                     TextField("Say something about this moment", text: $caption, axis: .vertical)
                         .lineLimit(2...5)
+                        .textFieldStyle(SwoloFieldStyle())
                 }
                 Section("Audience") {
                     Picker("Who can see this", selection: $visibility) {
@@ -292,22 +368,32 @@ private struct MomentCameraView: View {
                     Section("Club") {
                         TextField("Club ID", text: $clubText)
                             .textInputAutocapitalization(.never)
+                            .textFieldStyle(SwoloFieldStyle())
                             .disabled(clubId != nil)
                         Text("Club Moments are visible only to members of that club. The server verifies membership before publishing or reading.")
-                            .font(.footnote).foregroundStyle(.secondary)
+                            .font(.footnote).foregroundStyle(SwoloPalette.textSecondary)
                     }
                 }
                 if let error = store.error {
-                    Section { Text(error).foregroundStyle(.red) }
+                    Section {
+                        SwoloNotice(error, isError: true)
+                    }
                 }
                 Section {
-                    Button(store.publishing ? "Publishing…" : "Publish Moment") {
+                    SwoloPrimaryButton(
+                        store.publishing ? "Publishing…" : "Publish Moment",
+                        busy: store.publishing
+                    ) {
                         publish()
                     }
                     .disabled(store.publishing || camera.captured == nil)
                 }
             }
+            .swoloPlainSurface()
+            .tint(SwoloPalette.accent)
             .navigationTitle("Publish Moment")
+            .toolbarBackground(SwoloPalette.ink, for: .navigationBar)
+            .toolbarColorScheme(.dark, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Back") { showingPublish = false }
@@ -356,29 +442,41 @@ private struct MomentCommentsSheet: View {
         NavigationStack {
             List(store.comments) { comment in
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(comment.author?.displayName ?? "Member").font(.subheadline.bold())
+                    Text(comment.author?.displayName ?? "Member")
+                        .font(SwoloType.headline)
+                        .foregroundStyle(SwoloPalette.textPrimary)
                     Text(comment.body)
-                    Text(comment.createdAt, style: .relative).font(.caption2).foregroundStyle(.secondary)
+                        .font(SwoloType.body)
+                        .foregroundStyle(SwoloPalette.textPrimary)
+                    Text(comment.createdAt, style: .relative)
+                        .font(SwoloType.caption)
+                        .foregroundStyle(SwoloPalette.textSecondary)
                 }
+                .listRowBackground(SwoloPalette.inkElevated)
                 .swipeActions {
                     Button("Delete", role: .destructive) {
                         Task { await store.deleteComment(comment) }
                     }
                 }
             }
+            .swoloPlainSurface()
             .safeAreaInset(edge: .bottom) {
-                HStack {
-                    TextField("Add a comment", text: $draft).textFieldStyle(.roundedBorder)
-                    Button("Send") {
+                HStack(spacing: 10) {
+                    TextField("Add a comment", text: $draft)
+                        .textFieldStyle(SwoloFieldStyle())
+                    SwoloChip("Send", systemImage: "paperplane", selected: true) {
                         let text = draft
                         draft = ""
                         Task { await store.comment(moment, body: text) }
                     }
                     .disabled(draft.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
-                .padding().background(.bar)
+                .padding()
+                .background(SwoloPalette.ink)
             }
             .navigationTitle("Comments")
+            .toolbarBackground(SwoloPalette.ink, for: .navigationBar)
+            .toolbarColorScheme(.dark, for: .navigationBar)
             .toolbar { Button("Done") { dismiss() } }
             .task { await store.loadComments(moment) }
         }

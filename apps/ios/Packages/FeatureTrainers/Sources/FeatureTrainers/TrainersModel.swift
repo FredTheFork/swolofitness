@@ -17,6 +17,7 @@ public final class TrainersModel: ObservableObject {
     @Published public private(set) var trainerBookings: [TrainerBooking] = []
     @Published public private(set) var subscription: TrainerSubscriptionState?
     @Published public private(set) var payouts: [TrainerPayout] = []
+    @Published public private(set) var purchasingBookingID: String?
 
     @Published public private(set) var loading = false
     @Published public private(set) var detailLoading = false
@@ -31,6 +32,7 @@ public final class TrainersModel: ObservableObject {
 
     private var cursor: String?
     private let api: TrainersAPI
+    private let billing = StoreKitBilling()
 
     public init(baseURL: URL, session: SessionManager, clientVersion: String) {
         self.api = TrainersAPI(
@@ -41,6 +43,39 @@ public final class TrainersModel: ObservableObject {
     }
 
     public var hasMore: Bool { cursor != nil }
+
+    /// Uploads evidence and submits a qualification. The refreshed profile
+    /// still shows `self_reported` until a staff member verifies it.
+    @discardableResult
+    public func submitQualification(
+        title: String,
+        issuer: String,
+        issuedAt: String?,
+        expiresAt: String?,
+        evidence: Data,
+        contentType: String
+    ) async -> Bool {
+        busy = "qualification"
+        error = nil
+        notice = nil
+        defer { busy = nil }
+        do {
+            try await api.submitQualification(
+                title: title,
+                issuer: issuer,
+                issuedAt: issuedAt,
+                expiresAt: expiresAt,
+                evidence: evidence,
+                contentType: contentType
+            )
+            mine = try await api.mine()
+            notice = "Qualification submitted. Staff review decides the verified status."
+            return true
+        } catch {
+            self.error = message(error)
+            return false
+        }
+    }
 
     public func load() async {
         loading = true
@@ -129,6 +164,48 @@ public final class TrainersModel: ObservableObject {
             let booking = try await self.api.createBooking(serviceID: session.serviceId, sessionID: session.id)
             await self.loadBookings()
             return "Booked · \(booking.status.replacingOccurrences(of: "_", with: " "))"
+        }
+    }
+
+    public var canPresentStorePurchases: Bool {
+        if #available(iOS 15.0, *) {
+            return billing.canMakePayments
+        }
+        return false
+    }
+
+    /// Completes the order created with a paid booking. Apple's signed
+    /// transaction goes to the server; the client never marks the booking paid.
+    public func purchase(booking: TrainerBooking) async {
+        guard purchasingBookingID == nil, busy == nil else { return }
+        guard let orderID = booking.orderId else {
+            error = "This booking has no payment order. Ask the trainer to recreate it."
+            return
+        }
+        purchasingBookingID = booking.id
+        error = nil
+        notice = nil
+        defer { purchasingBookingID = nil }
+        do {
+            let order = try await api.order(id: orderID)
+            guard order.purchaseRail == "storekit" else {
+                error = order.purchaseRail == "external"
+                    ? "This booking is paid outside the App Store. Open the payment link the trainer sent you."
+                    : "This booking does not use App Store billing."
+                return
+            }
+            let product = try await api.storeProduct(id: order.productId)
+            guard let storeProductID = product.storeProductId, !storeProductID.isEmpty else {
+                error = "This service is not configured for App Store purchase yet."
+                return
+            }
+            let receipt = try await billing.purchase(storeProductID: storeProductID)
+            try await api.verifyStorePurchase(productId: product.id, receipt: receipt)
+            await loadBookings()
+            subscription = try? await api.subscription()
+            notice = "Payment verified. The booking status is now shown below."
+        } catch {
+            self.error = message(error)
         }
     }
 

@@ -1,4 +1,6 @@
 import SwiftUI
+import SwoloSession
+import SwoloUI
 
 @MainActor
 final class SettingsModel: ObservableObject {
@@ -21,6 +23,8 @@ final class SettingsModel: ObservableObject {
         )
     )
     @Published var exportStatus: ExportStatusDTO?
+    @Published var username = ""
+    @Published var invite: InviteDTO?
 
     private let account: AccountAPIClient
     private let categories = [
@@ -53,6 +57,7 @@ final class SettingsModel: ObservableObject {
                     "Could not load saved notification preferences. Saving is disabled until they load."
             }
             emailVerified = me.emailVerified
+            username = me.profile.username
             self.sessions = sessions.data
             self.consents = consents.data
             let configured = Dictionary(
@@ -160,14 +165,23 @@ final class SettingsModel: ObservableObject {
     }
 
     func deleteAccount(password: String, immediate: Bool) async -> Bool {
-        guard !password.isEmpty else {
-            errorMessage = "Enter your password to confirm permanent deletion."
+        // A social-only account has no password. An empty field sends the
+        // signed-in username instead; the server compares it and otherwise
+        // refuses the deletion.
+        let trimmed = password.trimmingCharacters(in: .whitespacesAndNewlines)
+        let confirmation = trimmed.isEmpty ? username : nil
+        guard !username.isEmpty else {
+            errorMessage = "Reload Settings before deleting this account."
             return false
         }
         busy = true
         errorMessage = nil
         do {
-            let result = try await account.deleteAccount(password: password, immediate: immediate)
+            let result = try await account.deleteAccount(
+                password: trimmed.isEmpty ? nil : trimmed,
+                confirmUsername: confirmation,
+                immediate: immediate
+            )
             notice = immediate
                 ? "Your account is being deleted."
                 : "Deletion scheduled for \(result.scheduledFor.prefix(10))."
@@ -179,6 +193,96 @@ final class SettingsModel: ObservableObject {
             return false
         }
     }
+
+    func restorePurchases() async {
+        busy = true
+        errorMessage = nil
+        do {
+            if #available(iOS 15.0, *) {
+                try await StoreKitBilling.restore()
+                notice = "The App Store was resynchronised. Purchases already verified by SWOLO stay active; contact support if one is missing."
+            } else {
+                errorMessage = "This device does not support App Store restore."
+            }
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+        busy = false
+    }
+
+    func createInvite() async {
+        busy = true
+        errorMessage = nil
+        do {
+            invite = try await account.createInvite(maxUses: 5, expiresInDays: 30)
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+        busy = false
+    }
+}
+
+@MainActor
+private struct InviteSheet: View {
+    @ObservedObject var model: SettingsModel
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    SwoloHeader("Invite a friend", eyebrow: "Community")
+                    SwoloCard {
+                        if let invite = model.invite {
+                            Text(invite.code)
+                                .font(.system(size: 30, weight: .bold, design: .monospaced))
+                                .foregroundStyle(SwoloPalette.textPrimary)
+                                .textSelection(.enabled)
+                            Text("\(invite.remainingUses) of \(invite.maxUses) uses left · expires \(invite.expiresAt.prefix(10))")
+                                .font(SwoloType.caption)
+                                .foregroundStyle(SwoloPalette.textSecondary)
+                            if let url = URL(string: invite.shareUrl) {
+                                ShareLink(item: url) {
+                                    Text("Share invite link")
+                                        .swoloFont(15, weight: .semibold)
+                                        .foregroundStyle(SwoloPalette.textInverse)
+                                        .frame(maxWidth: .infinity)
+                                        .frame(height: SwoloMetrics.controlHeight)
+                                        .background(SwoloPalette.paper)
+                                        .clipShape(Capsule())
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        } else if model.busy {
+                            SwoloLoading()
+                        } else {
+                            Text("Create a code that a new member can use when they join SWOLO.")
+                                .font(SwoloType.body)
+                                .foregroundStyle(SwoloPalette.textSecondary)
+                            SwoloPrimaryButton("Create invite code", busy: model.busy) {
+                                Task { await model.createInvite() }
+                            }
+                        }
+                    }
+                    if let error = model.errorMessage {
+                        SwoloNotice(error, isError: true)
+                    }
+                }
+                .padding(SwoloMetrics.screenPadding)
+            }
+            .swoloCanvas()
+            .navigationTitle("Invite")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Close") { dismiss() }
+                }
+            }
+            .task {
+                if model.invite == nil { await model.createInvite() }
+            }
+        }
+    }
 }
 
 @MainActor
@@ -188,6 +292,8 @@ struct SettingsView: View {
     @State private var showDeactivate = false
     @State private var showDelete = false
     @State private var showSafety = false
+    @State private var showLegal = false
+    @State private var showInvite = false
     @State private var deletePassword = ""
     @State private var deleteImmediately = false
 
@@ -199,187 +305,43 @@ struct SettingsView: View {
     var body: some View {
         Group {
             if model.loading {
-                ProgressView()
+                ZStack {
+                    SwoloPalette.ink.ignoresSafeArea()
+                    SwoloLoading()
+                }
             } else {
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 14) {
-                        Text("Account").font(.largeTitle.bold())
+                    VStack(alignment: .leading, spacing: 16) {
+                        SwoloHeader("Account", eyebrow: "Settings")
                         if !model.emailVerified {
-                            Text(
-                                "Your email is not verified yet. Use the link we sent to unlock posting and messaging."
-                            )
-                            .font(.footnote)
-                            .foregroundStyle(.orange)
-                        }
-
-                        Text("Sessions").font(.title2.bold()).padding(.top, 8)
-                        ForEach(model.sessions) { item in
-                            HStack {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(
-                                        "\(item.platform) · \(item.appVersion)" +
-                                            (item.current ? " · this device" : "")
-                                    )
-                                    .font(.subheadline.bold())
-                                    Text("Last used \(item.lastUsedAt.prefix(16))")
-                                        .font(.caption)
-                                        .foregroundStyle(.secondary)
-                                }
-                                Spacer()
-                                if !item.current {
-                                    Button("Revoke") {
-                                        Task { await model.revoke(item) }
-                                    }
-                                    .buttonStyle(.bordered)
-                                    .disabled(model.busy)
-                                }
-                            }
-                            Divider()
-                        }
-
-                        Text("Your data").font(.title2.bold()).padding(.top, 8)
-                        Button("Request a data export") {
-                            Task { await model.requestExport() }
-                        }
-                        .buttonStyle(.bordered)
-                        .disabled(model.busy)
-                        if let export = model.exportStatus {
-                            Text("State: \(export.state)").font(.caption)
-                            if let urlString = export.downloadUrl,
-                               let url = URL(string: urlString) {
-                                Link("Download your export", destination: url)
-                                    .font(.footnote)
-                            }
-                        }
-
-                        Text("Notifications").font(.title2.bold()).padding(.top, 8)
-                        Toggle(
-                            "Quiet hours",
-                            isOn: $model.notifications.quietHours.enabled
-                        )
-                        if model.notifications.quietHours.enabled {
-                            Text(
-                                "\(model.notifications.quietHours.startLocalTime)–" +
-                                    "\(model.notifications.quietHours.endLocalTime) in your device timezone."
-                            )
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                        }
-                        ForEach($model.notifications.categories) { $category in
-                            VStack(alignment: .leading, spacing: 4) {
-                                HStack {
-                                    Text(category.category.capitalized)
-                                        .font(.subheadline)
-                                    Spacer()
-                                    Toggle("Push", isOn: $category.push)
-                                        .labelsHidden()
-                                    Toggle("Email", isOn: $category.email)
-                                        .labelsHidden()
-                                    Toggle("In-app", isOn: $category.inApp)
-                                        .labelsHidden()
-                                }
-                                Picker("Frequency", selection: $category.frequency) {
-                                    Text("Instant").tag("instant")
-                                    Text("Daily digest").tag("daily")
-                                    Text("Weekly digest").tag("weekly")
-                                }
-                                .pickerStyle(.segmented)
-                            }
-                        }
-                        Toggle("Show message previews in push notifications", isOn: $model.notifications.pushPreview)
-                        if !model.notificationPreferencesLoaded {
-                            Text(
-                                model.notificationPreferencesError
-                                    ?? "Notification preferences are not loaded."
-                            )
-                            .font(.footnote)
-                            .foregroundStyle(.red)
-                        }
-                        Button("Save notification preferences") {
-                            Task { await model.saveNotifications() }
-                        }
-                        .buttonStyle(.bordered)
-                        .disabled(model.busy || !model.notificationPreferencesLoaded)
-
-                        Text("Consents").font(.title2.bold()).padding(.top, 8)
-                        ForEach(
-                            ["marketing", "analytics", "location", "routine_learning", "health_data"],
-                            id: \.self
-                        ) { type in
-                            Toggle(
-                                type.replacingOccurrences(of: "_", with: " ").capitalized,
-                                isOn: Binding(
-                                    get: {
-                                        model.consents.first(where: {
-                                            $0.consentType == type
-                                        })?.granted == true
-                                    },
-                                    set: { granted in
-                                        Task { await model.setConsent(type, granted: granted) }
-                                    }
-                                )
+                            SwoloNotice(
+                                "Your email is not verified yet. Use the link we sent to unlock posting and messaging.",
+                                isError: true
                             )
                         }
-                        Text(
-                            "Terms and privacy consent cannot be withdrawn while the account exists; delete your account to withdraw them."
-                        )
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-
-                        Button("Open safety centre") {
-                            showSafety = true
-                        }
-                        .buttonStyle(.bordered)
-                        .frame(maxWidth: .infinity)
-                        .padding(.top, 8)
-
-                        Button("Sign out on this device") {
-                            Task { await session.signOut() }
-                        }
-                        .buttonStyle(.bordered)
-                        .frame(maxWidth: .infinity)
-                        .padding(.top, 12)
-
-                        Text("Danger zone").font(.title2.bold()).padding(.top, 12)
-                        Button("Deactivate account") {
-                            showDeactivate = true
-                        }
-                        .buttonStyle(.bordered)
-                        .frame(maxWidth: .infinity)
-                        Picker("Deletion timing", selection: $deleteImmediately) {
-                            Text("30-day grace").tag(false)
-                            Text("Delete data now").tag(true)
-                        }
-                        .pickerStyle(.segmented)
-                        .disabled(model.busy)
-                        Text(
-                            deleteImmediately
-                                ? "Your data is deleted now. This cannot be undone."
-                                : "Access ends now. Your data is permanently deleted after 30 days; sign in again before then to cancel."
-                        )
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        Button("Delete account permanently") {
-                            showDelete = true
-                        }
-                        .buttonStyle(.borderedProminent)
-                        .tint(.red)
-                        .frame(maxWidth: .infinity)
-
-                        if let error = model.errorMessage {
-                            Text(error).foregroundStyle(.red).font(.footnote)
-                        }
-                        if let notice = model.notice {
-                            Text(notice).foregroundStyle(.tint).font(.footnote)
-                        }
+                        sessionsCard
+                        dataCard
+                        notificationsCard
+                        consentsCard
+                        actionsCard
+                        dangerCard
+                        messages
                     }
-                    .padding(24)
+                    .padding(.horizontal, SwoloMetrics.screenPadding)
+                    .padding(.top, 10)
                     .frame(maxWidth: 560)
                     .frame(maxWidth: .infinity)
                 }
+                .swoloCanvas()
             }
         }
         .task { await model.load() }
+        .sheet(isPresented: $showLegal) {
+            LegalView()
+        }
+        .sheet(isPresented: $showInvite) {
+            InviteSheet(model: model)
+        }
         .sheet(isPresented: $showSafety) {
             SafetyCentreView(session: session)
         }
@@ -398,7 +360,7 @@ struct SettingsView: View {
             )
         }
         .alert("Delete account permanently?", isPresented: $showDelete) {
-            SecureField("Password", text: $deletePassword)
+            SecureField("Password (blank if you sign in with Apple)", text: $deletePassword)
             Button("Keep my account", role: .cancel) {}
             Button("Delete", role: .destructive) {
                 Task {
@@ -412,10 +374,236 @@ struct SettingsView: View {
             }
         } message: {
             Text(
-                deleteImmediately
+                (deleteImmediately
                     ? "This removes your profile, posts, media, social records and other data described in the Privacy Policy. This cannot be undone."
-                    : "Access ends now and your data is scheduled for permanent deletion in 30 days. Sign in again before then to cancel. After deletion it cannot be undone."
+                    : "Access ends now and your data is scheduled for permanent deletion in 30 days. Sign in again before then to cancel. After deletion it cannot be undone.")
+                    + " An account with no password is confirmed with your username instead."
             )
+        }
+    }
+
+    private var sessionsCard: some View {
+        SwoloCard {
+            SwoloSectionHeader("Sessions")
+            ForEach(model.sessions) { item in
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(alignment: .top, spacing: 10) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(
+                                "\(item.platform) · \(item.appVersion)" +
+                                    (item.current ? " · this device" : "")
+                            )
+                            .font(SwoloType.headline)
+                            .foregroundStyle(SwoloPalette.textPrimary)
+                            Text("Last used \(item.lastUsedAt.prefix(16))")
+                                .font(SwoloType.caption)
+                                .foregroundStyle(SwoloPalette.textSecondary)
+                        }
+                        Spacer(minLength: 8)
+                        if !item.current {
+                            SwoloChip("Revoke") {
+                                Task { await model.revoke(item) }
+                            }
+                            .disabled(model.busy)
+                        }
+                    }
+                    Rectangle()
+                        .fill(SwoloPalette.hairline)
+                        .frame(height: 1)
+                }
+                .padding(.bottom, 2)
+            }
+        }
+    }
+
+    private var dataCard: some View {
+        SwoloCard {
+            SwoloSectionHeader("Your data")
+            Text("Export a copy of the data saved on your account.")
+                .font(SwoloType.caption)
+                .foregroundStyle(SwoloPalette.textTertiary)
+            SwoloSecondaryButton(
+                "Request a data export",
+                systemImage: "arrow.down.circle"
+            ) {
+                Task { await model.requestExport() }
+            }
+            .disabled(model.busy)
+            if let export = model.exportStatus {
+                Text("State: \(export.state)")
+                    .font(SwoloType.caption)
+                    .foregroundStyle(SwoloPalette.textSecondary)
+                if let urlString = export.downloadUrl,
+                   let url = URL(string: urlString) {
+                    Link("Download your export", destination: url)
+                        .font(SwoloType.callout)
+                        .foregroundStyle(SwoloPalette.accent)
+                }
+            }
+        }
+    }
+
+    private var notificationsCard: some View {
+        SwoloCard {
+            SwoloSectionHeader("Notifications")
+            Toggle("Quiet hours", isOn: $model.notifications.quietHours.enabled)
+                .font(SwoloType.body)
+                .foregroundStyle(SwoloPalette.textPrimary)
+                .tint(SwoloPalette.accent)
+            if model.notifications.quietHours.enabled {
+                Text(
+                    "\(model.notifications.quietHours.startLocalTime)–" +
+                        "\(model.notifications.quietHours.endLocalTime) in your device timezone."
+                )
+                .font(SwoloType.caption)
+                .foregroundStyle(SwoloPalette.textTertiary)
+            }
+            ForEach($model.notifications.categories) { $category in
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(spacing: 10) {
+                        Text(category.category.capitalized)
+                            .font(SwoloType.body)
+                            .foregroundStyle(SwoloPalette.textPrimary)
+                        Spacer(minLength: 8)
+                        Toggle("Push", isOn: $category.push)
+                            .labelsHidden()
+                            .tint(SwoloPalette.accent)
+                        Toggle("Email", isOn: $category.email)
+                            .labelsHidden()
+                            .tint(SwoloPalette.accent)
+                        Toggle("In-app", isOn: $category.inApp)
+                            .labelsHidden()
+                            .tint(SwoloPalette.accent)
+                    }
+                    Picker("Frequency", selection: $category.frequency) {
+                        Text("Instant").tag("instant")
+                        Text("Daily digest").tag("daily")
+                        Text("Weekly digest").tag("weekly")
+                    }
+                    .pickerStyle(.segmented)
+                }
+            }
+            Toggle(
+                "Show message previews in push notifications",
+                isOn: $model.notifications.pushPreview
+            )
+            .font(SwoloType.body)
+            .foregroundStyle(SwoloPalette.textPrimary)
+            .tint(SwoloPalette.accent)
+            if !model.notificationPreferencesLoaded {
+                Text(
+                    model.notificationPreferencesError
+                        ?? "Notification preferences are not loaded."
+                )
+                .font(SwoloType.caption)
+                .foregroundStyle(SwoloPalette.danger)
+            }
+            SwoloPrimaryButton("Save notification preferences", busy: model.busy) {
+                Task { await model.saveNotifications() }
+            }
+            .disabled(model.busy || !model.notificationPreferencesLoaded)
+        }
+    }
+
+    private var consentsCard: some View {
+        SwoloCard {
+            SwoloSectionHeader("Consents")
+            ForEach(
+                ["marketing", "analytics", "location", "routine_learning", "health_data"],
+                id: \.self
+            ) { type in
+                Toggle(
+                    type.replacingOccurrences(of: "_", with: " ").capitalized,
+                    isOn: Binding(
+                        get: {
+                            model.consents.first(where: {
+                                $0.consentType == type
+                            })?.granted == true
+                        },
+                        set: { granted in
+                            Task { await model.setConsent(type, granted: granted) }
+                        }
+                    )
+                )
+                .font(SwoloType.body)
+                .foregroundStyle(SwoloPalette.textPrimary)
+                .tint(SwoloPalette.accent)
+            }
+            Text(
+                "Terms and privacy consent cannot be withdrawn while the account exists; delete your account to withdraw them."
+            )
+            .font(SwoloType.caption)
+            .foregroundStyle(SwoloPalette.textTertiary)
+        }
+    }
+
+    private var actionsCard: some View {
+        SwoloCard {
+            SwoloSectionHeader("Safety and access")
+            SwoloSecondaryButton("Open safety centre", systemImage: "shield") {
+                showSafety = true
+            }
+            SwoloSecondaryButton("Legal and support", systemImage: "doc.text") {
+                showLegal = true
+            }
+            SwoloSecondaryButton("Invite a friend", systemImage: "person.badge.plus") {
+                showInvite = true
+            }
+            SwoloSecondaryButton("Restore purchases", systemImage: "arrow.clockwise") {
+                Task { await model.restorePurchases() }
+            }
+            .disabled(model.busy)
+            SwoloSecondaryButton(
+                "Sign out on this device",
+                systemImage: "rectangle.portrait.and.arrow.right"
+            ) {
+                Task { await session.signOut() }
+            }
+        }
+    }
+
+    private var dangerCard: some View {
+        SwoloCard {
+            SwoloSectionHeader("Danger zone")
+            SwoloSecondaryButton("Deactivate account") {
+                showDeactivate = true
+            }
+            Picker("Deletion timing", selection: $deleteImmediately) {
+                Text("30-day grace").tag(false)
+                Text("Delete data now").tag(true)
+            }
+            .pickerStyle(.segmented)
+            .disabled(model.busy)
+            Text(
+                deleteImmediately
+                    ? "Your data is deleted now. This cannot be undone."
+                    : "Access ends now. Your data is permanently deleted after 30 days; sign in again before then to cancel."
+            )
+            .font(SwoloType.caption)
+            .foregroundStyle(SwoloPalette.textTertiary)
+            Button {
+                showDelete = true
+            } label: {
+                Text("Delete account permanently")
+                    .swoloFont(16, weight: .semibold)
+                    .foregroundStyle(SwoloPalette.textInverse)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: SwoloMetrics.controlHeight)
+                    .background(SwoloPalette.danger)
+                    .clipShape(Capsule())
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    private var messages: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if let error = model.errorMessage {
+                SwoloNotice(error, isError: true)
+            }
+            if let notice = model.notice {
+                SwoloNotice(notice)
+            }
         }
     }
 }
@@ -495,49 +683,86 @@ struct NotificationInboxView: View {
     }
 
     var body: some View {
-        NavigationStack {
-            List {
-                if model.loading { ProgressView() }
-                if let error = model.errorMessage { Text(error).foregroundStyle(.red) }
-                Text("\(model.unread) unread").font(.caption)
-                Button("Mark all read") {
-                    Task { await model.markAllRead() }
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                SwoloHeader("Alerts", eyebrow: "Notifications") {
+                    SwoloIconButton("arrow.clockwise", label: "Refresh") {
+                        Task { await model.load() }
+                    }
                 }
-                .disabled(model.unread == 0)
+                HStack(alignment: .bottom, spacing: 12) {
+                    SwoloStat(value: "\(model.unread)", label: "Unread")
+                    Spacer(minLength: 8)
+                    SwoloChip(
+                        "Mark all read",
+                        systemImage: "checkmark",
+                        selected: model.unread > 0
+                    ) {
+                        Task { await model.markAllRead() }
+                    }
+                    .disabled(model.unread == 0)
+                }
+                if model.loading {
+                    SwoloLoading()
+                }
+                if let error = model.errorMessage {
+                    SwoloNotice(error, isError: true)
+                }
+                if !model.loading && model.items.isEmpty && model.errorMessage == nil {
+                    SwoloEmptyState(
+                        "No alerts yet",
+                        message: "Activity from your clubs, events and connections arrives here.",
+                        systemImage: "bell"
+                    )
+                }
                 ForEach(model.items) { item in
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(item.type.replacingOccurrences(of: ".", with: " ").capitalized)
-                            .font(.headline)
+                    SwoloCard {
+                        HStack(alignment: .top, spacing: 10) {
+                            Text(item.type.replacingOccurrences(of: ".", with: " ").capitalized)
+                                .font(SwoloType.headline)
+                                .foregroundStyle(SwoloPalette.textPrimary)
+                            Spacer(minLength: 8)
+                            if item.readAt == nil {
+                                Text("UNREAD")
+                                    .font(SwoloType.label)
+                                    .tracking(1)
+                                    .foregroundStyle(SwoloPalette.textInverse)
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 5)
+                                    .background(SwoloPalette.paper)
+                                    .clipShape(Capsule())
+                            }
+                        }
                         if let preview = item.payload["preview"] {
-                            Text(preview).font(.subheadline)
+                            Text(preview)
+                                .font(SwoloType.body)
+                                .foregroundStyle(SwoloPalette.textSecondary)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
                         Text(
                             "\(item.category?.capitalized ?? "Social") · " +
                                 item.createdAt.prefix(16).replacingOccurrences(of: "T", with: " ")
                         )
-                        .font(.caption)
-                        HStack {
-                            Button("Open") {
+                        .font(SwoloType.caption)
+                        .foregroundStyle(SwoloPalette.textTertiary)
+                        HStack(spacing: 8) {
+                            SwoloChip("Open", systemImage: "arrow.up.right") {
                                 model.markRead(item, onOpen: onOpenLink)
                             }
-                            .buttonStyle(.bordered)
-                            if item.readAt == nil {
-                                Text("Unread").font(.caption2).foregroundStyle(.tint)
-                            }
+                            Spacer(minLength: 0)
+                            Text(item.deepLink)
+                                .font(SwoloType.caption)
+                                .foregroundStyle(SwoloPalette.textTertiary)
+                                .lineLimit(1)
                         }
-                        Text(item.deepLink).font(.caption2).foregroundStyle(.secondary)
                     }
-                    .padding(.vertical, 4)
                 }
             }
-            .navigationTitle("Notifications")
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Refresh") { Task { await model.load() } }
-                }
-            }
-            .task { await model.load() }
+            .padding(.horizontal, SwoloMetrics.screenPadding)
+            .padding(.top, 10)
         }
+        .swoloCanvas()
+        .task { await model.load() }
     }
 }
 
@@ -613,30 +838,6 @@ final class SafetyCentreModel: ObservableObject {
             try await account.unblock(member.profile.userId)
             blocked = try await account.blockedMembers().data
             notice = "Member unblocked."
-        } catch {
-            errorMessage = error.localizedDescription
-        }
-        busy = false
-    }
-
-    func submitReport() async {
-        guard !targetId.trimmingCharacters(in: .whitespaces).isEmpty else {
-            errorMessage = "Enter the target ID."
-            return
-        }
-        busy = true
-        do {
-            _ = try await account.report(
-                ReportPatch(
-                    targetType: targetType,
-                    targetId: targetId.trimmingCharacters(in: .whitespaces),
-                    reason: reason,
-                    detail: detail.isEmpty ? nil : detail
-                )
-            )
-            targetId = ""
-            detail = ""
-            notice = "Report submitted for review."
         } catch {
             errorMessage = error.localizedDescription
         }
@@ -769,27 +970,38 @@ struct SafetyCentreView: View {
     @State private var tab = 0
     @Environment(\.dismiss) private var dismiss
 
+    private let sections = ["Blocks", "Report", "Trusted", "Appeals", "Privacy"]
+
     init(session: SessionModel) {
         self.session = session
         _model = StateObject(wrappedValue: SafetyCentreModel(account: session.account))
     }
 
     var body: some View {
-        NavigationStack {
-            Form {
-                Picker("Safety section", selection: $tab) {
-                    Text("Blocks").tag(0)
-                    Text("Report").tag(1)
-                    Text("Trusted").tag(2)
-                    Text("Appeals").tag(3)
-                    Text("Privacy").tag(4)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                SwoloHeader("Safety", eyebrow: "Safety centre") {
+                    HStack(spacing: 8) {
+                        SwoloIconButton("arrow.clockwise", label: "Reload") {
+                            Task { await model.load() }
+                        }
+                        .disabled(model.busy)
+                        .opacity(model.busy ? 0.5 : 1)
+                        SwoloIconButton("xmark", label: "Close") {
+                            dismiss()
+                        }
+                    }
                 }
-                .pickerStyle(.segmented)
-
-                if model.busy { ProgressView() }
-                if let error = model.errorMessage { Text(error).foregroundStyle(.red) }
-                if let notice = model.notice { Text(notice).foregroundStyle(.tint) }
-
+                sectionPicker
+                if model.busy {
+                    SwoloLoading()
+                }
+                if let error = model.errorMessage {
+                    SwoloNotice(error, isError: true)
+                }
+                if let notice = model.notice {
+                    SwoloNotice(notice)
+                }
                 switch tab {
                 case 0: blocks
                 case 1: report
@@ -798,147 +1010,308 @@ struct SafetyCentreView: View {
                 default: privacy
                 }
             }
-            .navigationTitle("Safety centre")
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Close") { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Reload") { Task { await model.load() } }
-                        .disabled(model.busy)
+            .padding(.horizontal, SwoloMetrics.screenPadding)
+            .padding(.top, 10)
+            .padding(.bottom, 48)
+        }
+        .swoloCanvas()
+        .task { await model.load() }
+    }
+
+    /// Section indices are unchanged: Blocks 0, Report 1, Trusted 2, Appeals 3,
+    /// Privacy 4.
+    private var sectionPicker: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(sections.indices, id: \.self) { index in
+                    SwoloChip(sections[index], selected: tab == index) {
+                        tab = index
+                    }
                 }
             }
-            .task { await model.load() }
+            .padding(.vertical, 2)
         }
     }
+
+    private func guidanceNote(_ text: String) -> some View {
+        Text(text)
+            .font(SwoloType.body)
+            .foregroundStyle(SwoloPalette.textSecondary)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(14)
+            .background(
+                RoundedRectangle(cornerRadius: SwoloRadius.control, style: .continuous)
+                    .fill(SwoloPalette.inkRaised)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: SwoloRadius.control, style: .continuous)
+                    .stroke(SwoloPalette.hairline, lineWidth: 1)
+            )
+    }
+
+    private func multilineField(
+        _ label: String,
+        text: Binding<String>,
+        lines: ClosedRange<Int> = 3...6
+    ) -> some View {
+        TextField(label, text: text, axis: .vertical)
+            .lineLimit(lines)
+            .font(SwoloType.body)
+            .foregroundStyle(SwoloPalette.textPrimary)
+            .padding(16)
+            .background(
+                RoundedRectangle(cornerRadius: SwoloRadius.control, style: .continuous)
+                    .fill(SwoloPalette.inkRaised)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: SwoloRadius.control, style: .continuous)
+                    .stroke(SwoloPalette.hairline, lineWidth: 1)
+            )
+    }
+
+    private func pickerRow(
+        _ label: String,
+        selection: Binding<String>,
+        options: [String],
+        display: @escaping (String) -> String = { $0.capitalized }
+    ) -> some View {
+        HStack {
+            Text(label)
+                .font(SwoloType.body)
+                .foregroundStyle(SwoloPalette.textSecondary)
+            Spacer(minLength: 8)
+            Picker(label, selection: selection) {
+                ForEach(options, id: \.self) { option in
+                    Text(display(option)).tag(option)
+                }
+            }
+            .pickerStyle(.menu)
+            .labelsHidden()
+            .tint(SwoloPalette.textPrimary)
+        }
+    }
+
+    // MARK: - Blocks
 
     private var blocks: some View {
-        Section("Blocked people") {
-            Text(
-                "Blocked people cannot contact you, see restricted profile information, appear in matching or interact in shared social features."
+        SwoloCard {
+            SwoloSectionHeader("Blocked people")
+            guidanceNote(
+                "Blocked people cannot contact you, see restricted profile information, " +
+                    "appear in matching or interact in shared social features."
             )
-            .font(.footnote)
+            if model.blocked.isEmpty {
+                SwoloEmptyState(
+                    "You have not blocked anyone.",
+                    message: "Blocking is always reversible from this screen.",
+                    systemImage: "hand.raised"
+                )
+            }
             ForEach(model.blocked) { member in
-                HStack {
-                    VStack(alignment: .leading) {
+                HStack(alignment: .top, spacing: 12) {
+                    VStack(alignment: .leading, spacing: 2) {
                         Text(member.profile.displayName)
-                        Text("@\(member.profile.username)").font(.caption)
+                            .font(SwoloType.headline)
+                            .foregroundStyle(SwoloPalette.textPrimary)
+                        Text("@\(member.profile.username)")
+                            .font(SwoloType.caption)
+                            .foregroundStyle(SwoloPalette.textSecondary)
                     }
-                    Spacer()
-                    Button("Unblock") { Task { await model.unblock(member) } }
-                        .buttonStyle(.bordered)
-                        .disabled(model.busy)
+                    Spacer(minLength: 8)
+                    SwoloChip("Unblock") {
+                        Task { await model.unblock(member) }
+                    }
+                    .disabled(model.busy)
                 }
             }
-            if model.blocked.isEmpty { Text("You have not blocked anyone.") }
         }
     }
+
+    // MARK: - Report
 
     private var report: some View {
-        Group {
-            Section("Report") {
-                Picker("Target type", selection: $model.targetType) {
-                    ForEach(model.targetTypes, id: \.self) { Text($0).tag($0) }
-                }
-                TextField("Target ID (UUID)", text: $model.targetId)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                Picker("Reason", selection: $model.reason) {
-                    ForEach(model.reasons, id: \.self) {
-                        Text($0.replacingOccurrences(of: "_", with: " ")).tag($0)
-                    }
-                }
-                TextField("What happened? (optional)", text: $model.detail, axis: .vertical)
-                    .lineLimit(3...6)
-                Button("Submit report") { Task { await model.submitReport() } }
-                    .disabled(model.busy)
-            }
+        SwoloCard {
+            SwoloSectionHeader("Report")
+            guidanceNote(
+                "Every profile, post, comment, message, moment, club, crew and event " +
+                    "has its own Report action. Use that action so the exact item is " +
+                    "attached to your report; you never type an ID."
+            )
+            Text(
+                "Your report goes to the safety team and is reviewed against the " +
+                    "community guidelines. You can add a note in the report sheet."
+            )
+            .font(SwoloType.caption)
+            .foregroundStyle(SwoloPalette.textTertiary)
+            .fixedSize(horizontal: false, vertical: true)
         }
     }
 
+    // MARK: - Trusted contacts
+
     private var trusted: some View {
-        Group {
-            Section("Trusted contacts") {
-                Text(
-                    "A trusted contact receives only the event details you explicitly share. Your live location is never shared."
+        VStack(alignment: .leading, spacing: 16) {
+            SwoloCard {
+                SwoloSectionHeader("Trusted contacts")
+                guidanceNote(
+                    "A trusted contact receives only the event details you explicitly " +
+                        "share. Your live location is never shared."
                 )
-                .font(.footnote)
                 ForEach(model.contacts) { contact in
-                    VStack(alignment: .leading) {
-                        Text(contact.name).font(.headline)
-                        if let relationship = contact.relationship { Text(relationship).font(.caption) }
-                        if let email = contact.email { Text(email).font(.caption) }
-                        if let phone = contact.phone { Text(phone).font(.caption) }
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(contact.name)
+                            .font(SwoloType.headline)
+                            .foregroundStyle(SwoloPalette.textPrimary)
+                        if let relationship = contact.relationship {
+                            Text(relationship)
+                                .font(SwoloType.caption)
+                                .foregroundStyle(SwoloPalette.textSecondary)
+                        }
+                        if let email = contact.email {
+                            Text(email)
+                                .font(SwoloType.caption)
+                                .foregroundStyle(SwoloPalette.textSecondary)
+                        }
+                        if let phone = contact.phone {
+                            Text(phone)
+                                .font(SwoloType.caption)
+                                .foregroundStyle(SwoloPalette.textSecondary)
+                        }
                         Text(contact.consentConfirmed ? "Consent confirmed" : "Consent not confirmed")
-                            .font(.caption)
-                        HStack {
-                            Button("Select") { model.selectedContactId = contact.id }
-                            Button("Remove", role: .destructive) {
-                                Task { await model.deleteContact(contact) }
+                            .font(SwoloType.caption)
+                            .foregroundStyle(
+                                contact.consentConfirmed ? SwoloPalette.accent : SwoloPalette.warning
+                            )
+                        HStack(spacing: 8) {
+                            SwoloChip(
+                                model.selectedContactId == contact.id ? "Selected" : "Select",
+                                selected: model.selectedContactId == contact.id
+                            ) {
+                                model.selectedContactId = contact.id
                             }
+                            Button {
+                                Task { await model.deleteContact(contact) }
+                            } label: {
+                                Text("Remove")
+                                    .font(SwoloType.callout)
+                                    .foregroundStyle(SwoloPalette.danger)
+                                    .padding(.horizontal, 14)
+                                    .padding(.vertical, 9)
+                                    .background(SwoloPalette.glass)
+                                    .clipShape(Capsule())
+                                    .overlay(Capsule().stroke(SwoloPalette.hairline, lineWidth: 1))
+                            }
+                            .buttonStyle(.plain)
+                            .disabled(model.busy)
                         }
                     }
                 }
                 TextField("Name", text: $model.contactName)
+                    .textFieldStyle(SwoloFieldStyle())
                 TextField("Relationship (optional)", text: $model.contactRelationship)
+                    .textFieldStyle(SwoloFieldStyle())
                 TextField("Email", text: $model.contactEmail)
+                    .textFieldStyle(SwoloFieldStyle())
                     .keyboardType(.emailAddress)
                     .textInputAutocapitalization(.never)
                 TextField("Phone (optional)", text: $model.contactPhone)
+                    .textFieldStyle(SwoloFieldStyle())
                     .keyboardType(.phonePad)
-                Button("Save trusted contact") { Task { await model.addContact() } }
-                    .disabled(model.busy)
+                SwoloPrimaryButton("Save trusted contact") {
+                    Task { await model.addContact() }
+                }
+                .disabled(model.busy)
             }
-            Section("Event safety sharing") {
+            SwoloCard {
+                SwoloSectionHeader("Event safety sharing")
                 TextField("Event ID (UUID)", text: $model.eventId)
+                    .textFieldStyle(SwoloFieldStyle())
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
-                Button("Share event with selected contact") { Task { await model.shareEvent() } }
-                    .disabled(model.busy)
-                Button("Revoke event sharing") { Task { await model.revokeShare() } }
-                    .disabled(model.busy)
+                SwoloPrimaryButton("Share event with selected contact") {
+                    Task { await model.shareEvent() }
+                }
+                .disabled(model.busy)
+                SwoloSecondaryButton("Revoke event sharing") {
+                    Task { await model.revokeShare() }
+                }
+                .disabled(model.busy)
             }
         }
     }
 
+    // MARK: - Appeals
+
     private var appeals: some View {
-        Section("Appeals") {
-            Text("An independent reviewer examines the evidence for each appeal.")
-                .font(.footnote)
+        SwoloCard {
+            SwoloSectionHeader("Appeals")
+            guidanceNote("An independent reviewer examines the evidence for each appeal.")
             ForEach(model.appeals) { appeal in
-                VStack(alignment: .leading) {
+                VStack(alignment: .leading, spacing: 4) {
                     Text("Appeal \(appeal.id.uuidString.prefix(8)) · \(appeal.state)")
-                        .font(.headline)
-                    Text(appeal.body).font(.caption)
-                    if let note = appeal.resolutionNote { Text(note).font(.caption) }
+                        .font(SwoloType.headline)
+                        .foregroundStyle(SwoloPalette.textPrimary)
+                    Text(appeal.body)
+                        .font(SwoloType.caption)
+                        .foregroundStyle(SwoloPalette.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if let note = appeal.resolutionNote {
+                        Text(note)
+                            .font(SwoloType.caption)
+                            .foregroundStyle(SwoloPalette.textTertiary)
+                    }
                 }
             }
             TextField("Decision ID", text: $model.appealDecisionId)
+                .textFieldStyle(SwoloFieldStyle())
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
-            TextField("Why should this be reviewed?", text: $model.appealBody, axis: .vertical)
-                .lineLimit(3...8)
-            Button("Submit appeal") { Task { await model.submitAppeal() } }
-                .disabled(model.busy)
+            multilineField(
+                "Why should this be reviewed?",
+                text: $model.appealBody,
+                lines: 3...8
+            )
+            SwoloPrimaryButton("Submit appeal") {
+                Task { await model.submitAppeal() }
+            }
+            .disabled(model.busy)
         }
     }
 
+    // MARK: - Privacy
+
     private var privacy: some View {
-        Section("Privacy requests") {
+        SwoloCard {
+            SwoloSectionHeader("Privacy requests")
             ForEach(model.privacyRequests) { request in
-                VStack(alignment: .leading) {
-                    Text("\(request.kind.capitalized) · \(request.state)").font(.headline)
-                    Text(request.body).font(.caption)
-                    Text(request.createdAt.prefix(10)).font(.caption2)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("\(request.kind.capitalized) · \(request.state)")
+                        .font(SwoloType.headline)
+                        .foregroundStyle(SwoloPalette.textPrimary)
+                    Text(request.body)
+                        .font(SwoloType.caption)
+                        .foregroundStyle(SwoloPalette.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(String(request.createdAt.prefix(10)))
+                        .font(SwoloType.caption)
+                        .foregroundStyle(SwoloPalette.textTertiary)
                 }
             }
-            Picker("Request type", selection: $model.privacyKind) {
-                ForEach(model.privacyKinds, id: \.self) { Text($0.capitalized).tag($0) }
+            pickerRow(
+                "Request type",
+                selection: $model.privacyKind,
+                options: model.privacyKinds
+            )
+            multilineField(
+                "Describe your request",
+                text: $model.privacyBody,
+                lines: 3...8
+            )
+            SwoloPrimaryButton("Submit privacy request") {
+                Task { await model.submitPrivacyRequest() }
             }
-            TextField("Describe your request", text: $model.privacyBody, axis: .vertical)
-                .lineLimit(3...8)
-            Button("Submit privacy request") { Task { await model.submitPrivacyRequest() } }
-                .disabled(model.busy)
+            .disabled(model.busy)
         }
     }
 }

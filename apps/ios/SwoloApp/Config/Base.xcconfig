@@ -17,3 +17,6 @@ MARKETING_VERSION = 0.1.0
 CURRENT_PROJECT_VERSION = 1
 CODE_SIGN_STYLE = Automatic
 DEVELOPMENT_TEAM =
+// Native Sign in with Apple stays hidden until the capability and Apple
+// provider client id exist. Set YES in the release configuration at activation.
+APPLE_SIGN_IN_ENABLED = NO

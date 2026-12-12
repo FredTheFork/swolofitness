@@ -1,6 +1,7 @@
 import PhotosUI
 import AVKit
 import SwoloSession
+import SwoloUI
 import SwiftUI
 
 @MainActor
@@ -34,96 +35,35 @@ public struct FeedView: View {
 
     public var body: some View {
         NavigationStack {
-            VStack(spacing: 0) {
-                Picker("Feed", selection: $store.scope) {
-                    Text("Home").tag("home")
-                    Text("Following").tag("following")
-                }
-                .pickerStyle(.segmented)
-                .padding(.horizontal)
-                .onChange(of: store.scope) { Task { await store.load() } }
-                if !["home", "following"].contains(store.scope) {
-                    Text("Topic feed: \(store.scope)")
-                        .font(.caption).foregroundStyle(.secondary)
-                }
+            ZStack {
+                SwoloCanvasBackground()
                 ScrollView {
-                    LazyVStack(spacing: 16) {
+                    LazyVStack(alignment: .leading, spacing: 14) {
+                        SwoloHeader("Feed", eyebrow: "Your community") {
+                            headerActions
+                        }
+                        scopeRow
+                        if !["home", "following"].contains(store.scope) {
+                            Text("Topic feed: \(store.scope)")
+                                .font(SwoloType.caption)
+                                .foregroundStyle(SwoloPalette.textTertiary)
+                        }
                         if let error = store.error {
-                            Text(error).foregroundStyle(.red).padding()
+                            SwoloNotice(error, isError: true)
                         }
-                        ForEach(store.posts) { post in
-                            PostCard(
-                                post: post,
-                                onReact: { Task { await store.react(post) } },
-                                onComment: { commentsPost = post },
-                                onSave: { Task { await store.save(post) } },
-                                onShare: { sharePost = post },
-                                onDelete: { Task { await store.delete(post) } },
-                                onHide: { Task { await store.hide(post) } },
-                                onReport: { Task { await store.report(post) } },
-                                onMute: { if let author = post.author { Task { await store.mute(author: author) } } },
-                                onBlock: { if let author = post.author { Task { await store.block(author: author) } } }
-                            )
-                            .onAppear {
-                                if post.id == store.posts.last?.id { Task { await store.loadMore() } }
-                            }
-                        }
+                        feedContent
                     }
-                    .padding()
+                    .padding(.horizontal, SwoloMetrics.screenPadding)
+                    .padding(.top, 8)
                 }
                 .refreshable { await store.load() }
             }
-            .navigationTitle("Feed")
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Menu {
-                        Button("Home") { Task { await store.openScope("home") } }
-                        Button("Following") { Task { await store.openScope("following") } }
-                        Button("Club feed") { topicKind = "clubs"; showTopics = true }
-                        Button("Crew feed") { topicKind = "crews"; showTopics = true }
-                        Button("Venue feed") { topicKind = "venues"; showTopics = true }
-                        Button("Profile feed") { topicKind = "users"; showTopics = true }
-                        Button("Event posts") { topicKind = "events"; showTopics = true }
-                    } label: {
-                        Label("Feeds", systemImage: "line.3.horizontal")
-                    }
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        isComposerPresented = true
-                    } label: {
-                        Label("New post", systemImage: "square.and.pencil")
-                    }
-                }
-            }
-            .sheet(isPresented: $showTopics) {
-                NavigationStack {
-                    Form {
-                        Section("Topic feed") {
-                            TextField("\(topicKind.capitalized) ID", text: $topicId)
-                                .textInputAutocapitalization(.never)
-                            Text("The backend checks membership or audience before returning any post or media.")
-                                .font(.footnote).foregroundStyle(.secondary)
-                        }
-                    }
-                    .navigationTitle("Open feed")
-                    .toolbar {
-                        ToolbarItem(placement: .cancellationAction) {
-                            Button("Cancel") { showTopics = false }
-                        }
-                        ToolbarItem(placement: .confirmationAction) {
-                            Button("Open") {
-                                guard UUID(uuidString: topicId) != nil else { return }
-                                let path = "\(topicKind)/\(topicId)"
-                                showTopics = false
-                                Task { await store.openScope(path) }
-                            }
-                            .disabled(UUID(uuidString: topicId) == nil)
-                        }
-                    }
-                }
-            }
+            .toolbar(.hidden, for: .navigationBar)
+            .onChange(of: store.scope) { Task { await store.load() } }
             .task { await store.load() }
+            .sheet(isPresented: $showTopics) {
+                topicSheet
+            }
             .sheet(isPresented: $isComposerPresented) {
                 composer
             }
@@ -136,88 +76,263 @@ public struct FeedView: View {
             .overlay(alignment: .bottom) {
                 if let notice = store.notice {
                     Text(notice)
-                        .font(.footnote)
-                        .padding(10)
-                        .background(.thinMaterial, in: Capsule())
-                        .padding()
+                        .font(SwoloType.caption)
+                        .foregroundStyle(SwoloPalette.textPrimary)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 10)
+                        .background(.ultraThinMaterial, in: Capsule())
+                        .overlay(Capsule().stroke(SwoloPalette.hairline, lineWidth: 1))
+                        .padding(.horizontal, SwoloMetrics.screenPadding)
                         .onTapGesture { store.notice = nil }
                 }
             }
         }
     }
 
-    private var composer: some View {
-        NavigationStack {
-            Form {
-                Section {
-                    TextField("What did you train today?", text: $composerText, axis: .vertical)
-                        .lineLimit(3...8)
+    // MARK: - Header and filters
+
+    private var headerActions: some View {
+        HStack(spacing: 8) {
+            Menu {
+                Button("Home") { Task { await store.openScope("home") } }
+                Button("Following") { Task { await store.openScope("following") } }
+                Button("Saved posts") { Task { await store.openScope("saved") } }
+                Button("Club feed") { topicKind = "clubs"; showTopics = true }
+                Button("Crew feed") { topicKind = "crews"; showTopics = true }
+                Button("Venue feed") { topicKind = "venues"; showTopics = true }
+                Button("Profile feed") { topicKind = "users"; showTopics = true }
+                Button("Event posts") { topicKind = "events"; showTopics = true }
+            } label: {
+                FeedHeaderPill(systemImage: "line.3.horizontal")
+            }
+            .accessibilityLabel("Feeds")
+            Button {
+                isComposerPresented = true
+            } label: {
+                FeedHeaderPill(systemImage: "plus", filled: true)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("New post")
+        }
+    }
+
+    private var scopeRow: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                SwoloChip(
+                    "For you",
+                    systemImage: "sparkles",
+                    selected: store.scope == "home"
+                ) {
+                    store.scope = "home"
                 }
-                Section("Visibility") {
-                    Picker("Who can see this", selection: $store.visibility) {
-                        Text("Everyone").tag("public")
-                        Text("Followers").tag("followers")
-                        Text("Connections").tag("connections")
-                        Text("Club only").tag("club")
-                        Text("Crew only").tag("crew")
-                        Text("Event only").tag("event")
-                    }
+                SwoloChip(
+                    "Following",
+                    systemImage: "person.2",
+                    selected: store.scope == "following"
+                ) {
+                    store.scope = "following"
                 }
-                Section("Photos") {
-                    PhotosPicker(
-                        selection: $selection,
-                        maxSelectionCount: 4,
-                        matching: .any(of: [.images, .videos])
-                    ) {
-                        Label("Add up to four photos or videos", systemImage: "photo.on.rectangle")
-                    }
-                    .onChange(of: selection) {
-                        Task {
-                            var loaded: [(Data, String)] = []
-                            for item in selection {
-                                if let data = try? await item.loadTransferable(type: Data.self) {
-                                    loaded.append((data, item.supportedContentTypes.first?.preferredMIMEType ?? "image/jpeg"))
-                                }
-                            }
-                            selectedData = loaded
-                        }
-                    }
-                    ForEach(Array(selectedData.enumerated()), id: \.offset) { _, item in
-                        Text("\(item.1) · \(item.0.count / 1024) KB")
-                            .font(.caption).foregroundStyle(.secondary)
-                    }
+                SwoloChip(
+                    "Saved",
+                    systemImage: "bookmark",
+                    selected: store.scope == "saved"
+                ) {
+                    Task { await store.openScope("saved") }
                 }
-                Section("Tags") {
-                    TextField("Venue ID (optional)", text: $venueText)
-                        .textInputAutocapitalization(.never)
-                    TextField("Activity ID (optional)", text: $activityText)
-                        .textInputAutocapitalization(.never)
-                    if store.visibility == "club" {
-                        TextField("Club ID (required)", text: $clubText)
-                            .textInputAutocapitalization(.never)
-                    }
-                    if store.visibility == "crew" {
-                        TextField("Crew ID (required)", text: $crewText)
-                            .textInputAutocapitalization(.never)
-                    }
-                    if store.visibility == "event" {
-                        TextField("Event ID (required)", text: $eventText)
-                            .textInputAutocapitalization(.never)
-                    }
-                    TextField("Hashtags, comma separated", text: $hashtagsText)
-                        .textInputAutocapitalization(.never)
-                    TextField("Mentioned member IDs, comma separated", text: $mentionsText)
-                        .textInputAutocapitalization(.never)
-                }
-                if !store.uploadProgress.isEmpty {
-                    Section { Text(store.uploadProgress) }
-                }
-                Section {
-                    Text("Posts are checked by the baseline moderation filter before publication. Media is only published after processing and approval.")
-                        .font(.footnote).foregroundStyle(.secondary)
+                if !["home", "following", "saved"].contains(store.scope) {
+                    SwoloChip("Topic", systemImage: "square.grid.2x2", selected: true) {}
                 }
             }
+        }
+    }
+
+    @ViewBuilder
+    private var feedContent: some View {
+        if store.loading && store.posts.isEmpty {
+            SwoloLoading()
+        } else if store.posts.isEmpty {
+            SwoloEmptyState(
+                "Your feed is quiet",
+                message: "Follow people, join a club or open a topic feed to see posts here.",
+                systemImage: "square.grid.2x2"
+            )
+        } else {
+            ForEach(store.posts) { post in
+                PostCard(
+                    post: post,
+                    onReact: { Task { await store.react(post) } },
+                    onComment: { commentsPost = post },
+                    onSave: { Task { await store.save(post) } },
+                    onShare: { sharePost = post },
+                    onDelete: { Task { await store.delete(post) } },
+                    onHide: { Task { await store.hide(post) } },
+                    onReport: { Task { await store.report(post) } },
+                    onMute: { if let author = post.author { Task { await store.mute(author: author) } } },
+                    onBlock: { if let author = post.author { Task { await store.block(author: author) } } }
+                )
+                .onAppear {
+                    if post.id == store.posts.last?.id { Task { await store.loadMore() } }
+                }
+            }
+        }
+    }
+
+    // MARK: - Topic feed sheet
+
+    private var topicSheet: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    SwoloHeader("Open feed", eyebrow: "Topic")
+                    SwoloCard {
+                        TextField("\(topicKind.capitalized) ID", text: $topicId)
+                            .textInputAutocapitalization(.never)
+                            .textFieldStyle(SwoloFieldStyle())
+                        Text("The backend checks membership or audience before returning any post or media.")
+                            .font(SwoloType.caption)
+                            .foregroundStyle(SwoloPalette.textTertiary)
+                    }
+                }
+                .padding(SwoloMetrics.screenPadding)
+            }
+            .swoloCanvas()
+            .navigationTitle("Open feed")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { showTopics = false }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Open") {
+                        guard UUID(uuidString: topicId) != nil else { return }
+                        let path = "\(topicKind)/\(topicId)"
+                        showTopics = false
+                        Task { await store.openScope(path) }
+                    }
+                    .disabled(UUID(uuidString: topicId) == nil)
+                }
+            }
+        }
+        .preferredColorScheme(.dark)
+    }
+
+    // MARK: - Composer
+
+    private var composer: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    SwoloHeader("New post", eyebrow: "Feed")
+                    SwoloCard {
+                        TextField("What did you train today?", text: $composerText, axis: .vertical)
+                            .lineLimit(3...8)
+                            .font(SwoloType.body)
+                            .foregroundStyle(SwoloPalette.textPrimary)
+                            .padding(16)
+                            .background(
+                                RoundedRectangle(cornerRadius: SwoloRadius.control, style: .continuous)
+                                    .fill(SwoloPalette.inkRaised)
+                            )
+                            .overlay(
+                                RoundedRectangle(cornerRadius: SwoloRadius.control, style: .continuous)
+                                    .stroke(SwoloPalette.hairline, lineWidth: 1)
+                            )
+                    }
+                    SwoloCard {
+                        Text("Visibility")
+                            .font(SwoloType.label)
+                            .foregroundStyle(SwoloPalette.textSecondary)
+                        Picker("Who can see this", selection: $store.visibility) {
+                            Text("Everyone").tag("public")
+                            Text("Followers").tag("followers")
+                            Text("Connections").tag("connections")
+                            Text("Club only").tag("club")
+                            Text("Crew only").tag("crew")
+                            Text("Event only").tag("event")
+                        }
+                        .pickerStyle(.menu)
+                        .tint(SwoloPalette.textPrimary)
+                    }
+                    SwoloCard {
+                        Text("Photos")
+                            .font(SwoloType.label)
+                            .foregroundStyle(SwoloPalette.textSecondary)
+                        PhotosPicker(
+                            selection: $selection,
+                            maxSelectionCount: 4,
+                            matching: .any(of: [.images, .videos])
+                        ) {
+                            SwoloChip(
+                                "Add up to four photos or videos",
+                                systemImage: "photo.on.rectangle"
+                            )
+                        }
+                        .onChange(of: selection) {
+                            Task {
+                                var loaded: [(Data, String)] = []
+                                for item in selection {
+                                    if let data = try? await item.loadTransferable(type: Data.self) {
+                                        loaded.append((data, item.supportedContentTypes.first?.preferredMIMEType ?? "image/jpeg"))
+                                    }
+                                }
+                                selectedData = loaded
+                            }
+                        }
+                        ForEach(Array(selectedData.enumerated()), id: \.offset) { _, item in
+                            Text("\(item.1) · \(item.0.count / 1024) KB")
+                                .font(SwoloType.caption)
+                                .foregroundStyle(SwoloPalette.textTertiary)
+                        }
+                    }
+                    SwoloCard {
+                        Text("Tags")
+                            .font(SwoloType.label)
+                            .foregroundStyle(SwoloPalette.textSecondary)
+                        TextField("Venue ID (optional)", text: $venueText)
+                            .textInputAutocapitalization(.never)
+                            .textFieldStyle(SwoloFieldStyle())
+                        TextField("Activity ID (optional)", text: $activityText)
+                            .textInputAutocapitalization(.never)
+                            .textFieldStyle(SwoloFieldStyle())
+                        if store.visibility == "club" {
+                            TextField("Club ID (required)", text: $clubText)
+                                .textInputAutocapitalization(.never)
+                                .textFieldStyle(SwoloFieldStyle())
+                        }
+                        if store.visibility == "crew" {
+                            TextField("Crew ID (required)", text: $crewText)
+                                .textInputAutocapitalization(.never)
+                                .textFieldStyle(SwoloFieldStyle())
+                        }
+                        if store.visibility == "event" {
+                            TextField("Event ID (required)", text: $eventText)
+                                .textInputAutocapitalization(.never)
+                                .textFieldStyle(SwoloFieldStyle())
+                        }
+                        TextField("Hashtags, comma separated", text: $hashtagsText)
+                            .textInputAutocapitalization(.never)
+                            .textFieldStyle(SwoloFieldStyle())
+                        TextField("Mentioned member IDs, comma separated", text: $mentionsText)
+                            .textInputAutocapitalization(.never)
+                            .textFieldStyle(SwoloFieldStyle())
+                    }
+                    if !store.uploadProgress.isEmpty {
+                        SwoloCard {
+                            Text(store.uploadProgress)
+                                .font(SwoloType.caption)
+                                .foregroundStyle(SwoloPalette.textSecondary)
+                        }
+                    }
+                    SwoloNotice(
+                        "Posts are checked by the baseline moderation filter before publication. Media is only published after processing and approval."
+                    )
+                }
+                .padding(SwoloMetrics.screenPadding)
+            }
+            .swoloCanvas()
             .navigationTitle("New post")
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { isComposerPresented = false }
@@ -277,8 +392,31 @@ public struct FeedView: View {
                 }
             }
         }
+        .preferredColorScheme(.dark)
     }
 }
+
+// MARK: - Reference chrome
+
+/// Circular header control, matching the icon circles in the reference screens.
+private struct FeedHeaderPill: View {
+    let systemImage: String
+    var filled: Bool = false
+
+    var body: some View {
+        Image(systemName: systemImage)
+            .swoloFont(15, weight: .semibold)
+            .foregroundStyle(filled ? SwoloPalette.textInverse : SwoloPalette.textPrimary)
+            .frame(width: 44, height: 44)
+            .background(filled ? SwoloPalette.paper : SwoloPalette.glass)
+            .clipShape(Circle())
+            .overlay(
+                Circle().stroke(filled ? Color.clear : SwoloPalette.hairline, lineWidth: 1)
+            )
+    }
+}
+
+// MARK: - Post card
 
 @MainActor
 private struct PostCard: View {
@@ -294,80 +432,25 @@ private struct PostCard: View {
     let onBlock: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 10) {
-                AsyncImage(url: post.author?.avatarUrl) { image in
-                    image.resizable().scaledToFill()
-                } placeholder: {
-                    Circle().fill(.quaternary)
-                }
-                .frame(width: 38, height: 38).clipShape(Circle())
-                VStack(alignment: .leading, spacing: 2) {
-                    HStack(spacing: 4) {
-                        Text(post.author?.displayName ?? "SWOLO member").font(.headline)
-                        if post.author?.verifiedProfessional == true {
-                            Image(systemName: "checkmark.seal.fill").foregroundStyle(.blue).font(.caption)
-                        }
-                    }
-                    Text("@\(post.author?.username ?? "member") · \(post.createdAt.formatted(.relative(presentation: .numeric)))")
-                        .font(.caption).foregroundStyle(.secondary)
-                }
-                Spacer()
-                Menu {
-                    if post.author?.muted == true {
-                        Text("Muted")
-                    }
-                    Button("Hide post", action: onHide)
-                    Button("Report", action: onReport)
-                    if let author = post.author {
-                        Button("Mute \(author.displayName)", action: onMute)
-                        Button("Block \(author.displayName)", role: .destructive, action: onBlock)
-                    }
-                } label: {
-                    Image(systemName: "ellipsis")
-                }
-            }
+        SwoloCard(padding: 16) {
+            authorRow
             if !post.body.isEmpty {
                 Text(post.body)
+                    .font(SwoloType.body)
+                    .foregroundStyle(SwoloPalette.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             if !post.hashtags.isEmpty {
                 Text(post.hashtags.map { "#\($0)" }.joined(separator: " "))
-                    .font(.caption).foregroundStyle(.tint)
+                    .font(SwoloType.caption)
+                    .foregroundStyle(SwoloPalette.accent)
             }
-            if post.media.count == 1, let media = post.media.first, let url = media.url {
-                mediaView(media, url: url)
-            } else if !post.media.isEmpty {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        ForEach(post.media) { media in
-                            if let url = media.url {
-                                mediaView(media, url: url).frame(width: 230, height: 230)
-                            }
-                        }
-                    }
-                }
-            }
-            HStack(spacing: 22) {
-                Button(action: onReact) {
-                    Label("\(post.reactionTotal)", systemImage: post.viewerReacted ? "heart.fill" : "heart")
-                }
-                Button(action: onComment) {
-                    Label("\(post.commentCount)", systemImage: "bubble.right")
-                }
-                Button(action: onShare) {
-                    Label("\(post.sharedCount)", systemImage: "square.and.arrow.up")
-                }
-                Spacer()
-                Button(action: onSave) {
-                    Image(systemName: post.viewerSaved ? "bookmark.fill" : "bookmark")
-                }
-            }
-            .buttonStyle(.borderless)
-            .font(.subheadline)
+            mediaSection
+            Rectangle()
+                .fill(SwoloPalette.hairline)
+                .frame(height: 1)
+            actionRow
         }
-        .padding()
-        .background(.background, in: RoundedRectangle(cornerRadius: 18))
-        .overlay(RoundedRectangle(cornerRadius: 18).stroke(.quaternary))
         .contextMenu {
             if post.author != nil {
                 Button("Remove my post", role: .destructive, action: onDelete)
@@ -375,23 +458,155 @@ private struct PostCard: View {
         }
     }
 
+    private var authorRow: some View {
+        HStack(spacing: 10) {
+            Button {
+                guard let username = post.author?.username else { return }
+                NotificationCenter.default.post(
+                    name: .swoloOpenMember,
+                    object: SwoloMemberLink(username: username)
+                )
+            } label: {
+                HStack(spacing: 10) {
+                    SwoloAvatar(url: post.author?.avatarUrl, size: 40)
+                    VStack(alignment: .leading, spacing: 2) {
+                        HStack(spacing: 4) {
+                            Text(post.author?.displayName ?? "SWOLO member")
+                                .font(SwoloType.headline)
+                                .foregroundStyle(SwoloPalette.textPrimary)
+                                .lineLimit(1)
+                            if post.author?.verifiedProfessional == true {
+                                Image(systemName: "checkmark.seal.fill")
+                                    .swoloFont(11, weight: .semibold)
+                                    .foregroundStyle(SwoloPalette.accent)
+                            }
+                        }
+                        Text("@\(post.author?.username ?? "member") · \(post.createdAt.formatted(.relative(presentation: .numeric)))")
+                            .font(SwoloType.caption)
+                            .foregroundStyle(SwoloPalette.textSecondary)
+                            .lineLimit(1)
+                    }
+                }
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Open \(post.author?.displayName ?? "member") profile")
+            Spacer(minLength: 8)
+            Menu {
+                if post.author?.muted == true {
+                    Text("Muted")
+                }
+                Button("Hide post", action: onHide)
+                Button("Report", action: onReport)
+                if let author = post.author {
+                    Button("Mute \(author.displayName)", action: onMute)
+                    Button("Block \(author.displayName)", role: .destructive, action: onBlock)
+                }
+            } label: {
+                Image(systemName: "ellipsis")
+                    .swoloFont(14, weight: .semibold)
+                    .foregroundStyle(SwoloPalette.textSecondary)
+                    .frame(width: 32, height: 32)
+                    .background(SwoloPalette.glass)
+                    .clipShape(Circle())
+            }
+            .accessibilityLabel("Post options")
+        }
+    }
+
+    @ViewBuilder
+    private var mediaSection: some View {
+        if post.media.count == 1, let media = post.media.first, let url = media.url {
+            mediaView(media, url: url)
+        } else if !post.media.isEmpty {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(post.media) { media in
+                        if let url = media.url {
+                            mediaView(media, url: url).frame(width: 230, height: 230)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private var actionRow: some View {
+        HStack(spacing: 8) {
+            actionPill(
+                post.viewerReacted ? "heart.fill" : "heart",
+                "\(post.reactionTotal)",
+                active: post.viewerReacted,
+                action: onReact
+            )
+            actionPill("bubble.right", "\(post.commentCount)", action: onComment)
+            actionPill("square.and.arrow.up", "\(post.sharedCount)", action: onShare)
+            Spacer(minLength: 4)
+            Button(action: onSave) {
+                Image(systemName: post.viewerSaved ? "bookmark.fill" : "bookmark")
+                    .swoloFont(13, weight: .semibold)
+                    .foregroundStyle(
+                        post.viewerSaved ? SwoloPalette.textInverse : SwoloPalette.textSecondary
+                    )
+                    .frame(width: 36, height: 34)
+                    .background(post.viewerSaved ? SwoloPalette.paper : SwoloPalette.glass)
+                    .clipShape(Capsule())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(post.viewerSaved ? "Remove saved post" : "Save post")
+        }
+    }
+
+    private func actionPill(
+        _ systemImage: String,
+        _ count: String,
+        active: Bool = false,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                Image(systemName: systemImage)
+                    .swoloFont(12, weight: .semibold)
+                Text(count)
+                    .font(SwoloType.label)
+            }
+            .foregroundStyle(active ? SwoloPalette.textInverse : SwoloPalette.textSecondary)
+            .padding(.horizontal, 12)
+            .frame(height: 34)
+            .background(active ? SwoloPalette.paper : SwoloPalette.glass)
+            .clipShape(Capsule())
+            .overlay(
+                Capsule().stroke(active ? Color.clear : SwoloPalette.hairline, lineWidth: 1)
+            )
+        }
+        .buttonStyle(.plain)
+    }
+
     @ViewBuilder
     private func mediaView(_ media: PostMedia, url: URL) -> some View {
         if media.isVideo, let playback = media.playbackUrl {
             VideoPlayer(player: AVPlayer(url: playback))
                 .frame(height: 240)
-                .clipShape(RoundedRectangle(cornerRadius: 12))
+                .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
         } else {
             AsyncImage(url: url) { image in
                 image.resizable().scaledToFill()
             } placeholder: {
-                ProgressView()
+                ZStack {
+                    SwoloPalette.inkRaised
+                    ProgressView().tint(SwoloPalette.accent)
+                }
             }
             .frame(maxWidth: .infinity, maxHeight: 340)
-            .clipShape(RoundedRectangle(cornerRadius: 12))
+            .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 22, style: .continuous)
+                    .stroke(SwoloPalette.hairline, lineWidth: 1)
+            )
         }
     }
 }
+
+// MARK: - Comments
 
 @MainActor
 private struct CommentsSheet: View {
@@ -406,40 +621,58 @@ private struct CommentsSheet: View {
             List(store.comments) { comment in
                 VStack(alignment: .leading, spacing: 4) {
                     HStack {
-                        Text(comment.author?.displayName ?? "Member").font(.subheadline.bold())
+                        Text(comment.author?.displayName ?? "Member")
+                            .font(SwoloType.headline)
+                            .foregroundStyle(SwoloPalette.textPrimary)
                         Spacer()
-                        Text(comment.createdAt, style: .relative).font(.caption2).foregroundStyle(.secondary)
+                        Text(comment.createdAt, style: .relative)
+                            .font(SwoloType.caption)
+                            .foregroundStyle(SwoloPalette.textTertiary)
                     }
                     Text(comment.body)
+                        .font(SwoloType.body)
+                        .foregroundStyle(SwoloPalette.textPrimary)
                     HStack {
                         Button("Reply") { replyTo = comment }
-                            .font(.caption)
+                            .font(SwoloType.caption)
+                            .foregroundStyle(SwoloPalette.accent)
                         if comment.author?.userId == store.viewerId {
                             Button("Delete", role: .destructive) {
                                 Task { await store.deleteComment(comment) }
-                            }.font(.caption)
+                            }
+                            .font(SwoloType.caption)
                         }
                     }
                 }
+                .listRowBackground(SwoloPalette.inkElevated)
             }
+            .listStyle(.plain)
+            .swoloPlainSurface()
             .overlay {
                 if store.comments.isEmpty {
-                    ContentUnavailableView("No comments", systemImage: "bubble.right")
+                    SwoloEmptyState(
+                        "No comments",
+                        message: "Start the conversation with the first reply.",
+                        systemImage: "bubble.right"
+                    )
                 }
             }
             .safeAreaInset(edge: .bottom) {
-                VStack(spacing: 4) {
+                VStack(spacing: 6) {
                     if let replyTo {
                         HStack {
                             Text("Replying to \(replyTo.author?.displayName ?? "comment")")
-                                .font(.caption).foregroundStyle(.secondary)
+                                .font(SwoloType.caption)
+                                .foregroundStyle(SwoloPalette.textTertiary)
                             Spacer()
                             Button("Cancel") { self.replyTo = nil }
+                                .font(SwoloType.caption)
+                                .foregroundStyle(SwoloPalette.textSecondary)
                         }
                     }
-                    HStack {
+                    HStack(spacing: 8) {
                         TextField("Add a comment", text: $draft)
-                            .textFieldStyle(.roundedBorder)
+                            .textFieldStyle(SwoloFieldStyle())
                         Button("Send") {
                             let parent = replyTo?.id
                             let text = draft
@@ -447,18 +680,33 @@ private struct CommentsSheet: View {
                             replyTo = nil
                             Task { await store.addComment(post, body: text, parentId: parent) }
                         }
+                        .font(SwoloType.label)
+                        .foregroundStyle(SwoloPalette.textInverse)
+                        .padding(.horizontal, 16)
+                        .frame(height: 44)
+                        .background(SwoloPalette.paper)
+                        .clipShape(Capsule())
                         .disabled(draft.trimmingCharacters(in: .whitespaces).isEmpty)
+                        .opacity(draft.trimmingCharacters(in: .whitespaces).isEmpty ? 0.4 : 1)
                     }
                 }
-                .padding()
-                .background(.bar)
+                .padding(SwoloMetrics.screenPadding)
+                .background(SwoloPalette.ink)
             }
             .navigationTitle("Comments")
-            .toolbar { Button("Done") { dismiss() } }
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                Button("Done") { dismiss() }
+            }
+            .toolbarBackground(SwoloPalette.ink, for: .navigationBar)
+            .toolbarColorScheme(.dark, for: .navigationBar)
             .task { await store.loadComments(post) }
         }
+        .preferredColorScheme(.dark)
     }
 }
+
+// MARK: - Share
 
 @MainActor
 private struct ShareSheet: View {
@@ -469,19 +717,27 @@ private struct ShareSheet: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                Section("Share to a conversation") {
-                    TextField("Conversation ID", text: $conversation)
-                        .textInputAutocapitalization(.never)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    SwoloHeader("Share post", eyebrow: "Send to a conversation")
+                    SwoloCard {
+                        TextField("Conversation ID", text: $conversation)
+                            .textInputAutocapitalization(.never)
+                            .textFieldStyle(SwoloFieldStyle())
+                        SwoloNotice(
+                            "Only members of that conversation can open the shared post. The post itself is always checked again against its audience."
+                        )
+                    }
                 }
-                Section {
-                    Text("Only members of that conversation can open the shared post. The post itself is always checked again against its audience.")
-                        .font(.footnote).foregroundStyle(.secondary)
-                }
+                .padding(SwoloMetrics.screenPadding)
             }
+            .swoloCanvas()
             .navigationTitle("Share post")
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Share") {
                         guard let id = UUID(uuidString: conversation) else { return }
@@ -494,5 +750,6 @@ private struct ShareSheet: View {
                 }
             }
         }
+        .preferredColorScheme(.dark)
     }
 }

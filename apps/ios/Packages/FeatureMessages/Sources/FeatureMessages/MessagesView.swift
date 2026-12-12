@@ -1,5 +1,6 @@
 import AVKit
 import PhotosUI
+import SwoloUI
 import SwoloSession
 import SwiftUI
 
@@ -25,36 +26,42 @@ public struct MessagesView: View {
     public var body: some View {
         NavigationStack {
             List {
+                Section {
+                    header
+                }
                 if let error = store.error {
                     Section {
-                        Text(error).foregroundStyle(.red)
+                        SwoloNotice(error, isError: true)
+                            .listRowBackground(Color.clear)
+                            .listRowSeparator(.hidden)
                     }
                 }
                 if !store.invites.isEmpty {
-                    Section("Invitations") {
+                    Section {
                         ForEach(store.invites) { invite in
-                            HStack {
-                                VStack(alignment: .leading) {
-                                    Text(invite.title ?? "Group invitation").font(.headline)
-                                    Text(invite.inviter?.displayName ?? "A member invited you")
-                                        .font(.caption).foregroundStyle(.secondary)
-                                }
-                                Spacer()
-                                Button("Accept") { Task { await store.accept(invite) } }
-                                    .buttonStyle(.borderedProminent)
-                                Button("Decline") { Task { await store.decline(invite) } }
-                                    .buttonStyle(.bordered)
-                            }
+                            InvitationRow(
+                                title: invite.title ?? "Group invitation",
+                                subtitle: invite.inviter?.displayName ?? "A member invited you",
+                                onAccept: { Task { await store.accept(invite) } },
+                                onDecline: { Task { await store.decline(invite) } }
+                            )
+                            .listRowBackground(Color.clear)
+                            .listRowSeparator(.hidden)
+                            .listRowInsets(EdgeInsets(top: 4, leading: 20, bottom: 4, trailing: 20))
                         }
+                    } header: {
+                        Text("Invitations").swoloEyebrow()
                     }
                 }
                 Section {
                     if store.conversations.isEmpty && !store.loading {
-                        ContentUnavailableView(
+                        SwoloEmptyState(
                             "No conversations yet",
-                            systemImage: "bubble.left.and.bubble.right",
-                            description: Text("Start a private conversation or create a group from the toolbar.")
+                            message: "Start a private conversation or create a group.",
+                            systemImage: "bubble.left.and.bubble.right"
                         )
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
                     }
                     ForEach(store.conversations) { conversation in
                         NavigationLink {
@@ -62,6 +69,9 @@ public struct MessagesView: View {
                         } label: {
                             ConversationRow(conversation: conversation)
                         }
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
+                        .listRowInsets(EdgeInsets(top: 4, leading: 20, bottom: 4, trailing: 20))
                         .swipeActions {
                             Button(conversation.archived ? "Unarchive" : "Archive") {
                                 Task { await store.archive(conversation, archived: !conversation.archived) }
@@ -71,41 +81,33 @@ public struct MessagesView: View {
                             }
                         }
                     }
+                } header: {
+                    Text("Inbox").swoloEyebrow()
                 }
                 if !store.archivedConversations.isEmpty {
-                    Section("Archived") {
+                    Section {
                         ForEach(store.archivedConversations) { conversation in
                             NavigationLink {
                                 MessageThreadView(store: store, conversation: conversation)
                             } label: {
                                 ConversationRow(conversation: conversation)
                             }
+                            .listRowBackground(Color.clear)
+                            .listRowSeparator(.hidden)
+                            .listRowInsets(EdgeInsets(top: 4, leading: 20, bottom: 4, trailing: 20))
                         }
+                    } header: {
+                        Text("Archived").swoloEyebrow()
                     }
                 }
             }
-            .navigationTitle("Messages")
+            .listStyle(.plain)
+            .scrollContentBackground(.hidden)
+            .background(SwoloCanvasBackground())
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+            }
             .refreshable { await store.load() }
             .task { await store.load() }
-            .toolbar {
-                ToolbarItemGroup(placement: .topBarTrailing) {
-                    Button {
-                        showRequests = true
-                    } label: {
-                        Label("Requests", systemImage: "person.crop.circle.badge.questionmark")
-                    }
-                    Button {
-                        showNewDirect = true
-                    } label: {
-                        Label("New message", systemImage: "square.and.pencil")
-                    }
-                    Button {
-                        showNewGroup = true
-                    } label: {
-                        Label("New group", systemImage: "plus")
-                    }
-                }
-            }
             .sheet(isPresented: $showRequests) {
                 RequestsView(store: store)
             }
@@ -117,6 +119,57 @@ public struct MessagesView: View {
             }
         }
     }
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            SwoloHeader("Messages", eyebrow: "Inbox")
+            HStack(spacing: 8) {
+                SwoloIconButton(
+                    "person.crop.circle.badge.questionmark",
+                    label: "Requests"
+                ) { showRequests = true }
+                SwoloIconButton("square.and.pencil", label: "New message") { showNewDirect = true }
+                SwoloIconButton("plus", label: "New group") { showNewGroup = true }
+                Spacer()
+            }
+        }
+        .listRowBackground(Color.clear)
+        .listRowSeparator(.hidden)
+        .listRowInsets(EdgeInsets(top: 4, leading: 20, bottom: 8, trailing: 20))
+    }
+}
+
+@MainActor
+private struct InvitationRow: View {
+    let title: String
+    let subtitle: String
+    let onAccept: () -> Void
+    let onDecline: () -> Void
+
+    var body: some View {
+        HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title)
+                    .font(SwoloType.headline)
+                    .foregroundStyle(SwoloPalette.textPrimary)
+                    .lineLimit(1)
+                Text(subtitle)
+                    .font(SwoloType.caption)
+                    .foregroundStyle(SwoloPalette.textSecondary)
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 8)
+            SwoloChip("Accept", selected: true, action: onAccept)
+            SwoloChip("Decline", action: onDecline)
+        }
+        .padding(14)
+        .background(SwoloPalette.inkElevated)
+        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 22, style: .continuous)
+                .stroke(SwoloPalette.hairline, lineWidth: 1)
+        )
+    }
 }
 
 @MainActor
@@ -125,36 +178,45 @@ private struct ConversationRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            AsyncImage(url: conversation.avatarUrl) { image in
-                image.resizable().scaledToFill()
-            } placeholder: {
-                Circle().fill(.quaternary)
-                    .overlay(Image(systemName: conversation.isGroup ? "person.3.fill" : "person.fill"))
-            }
-            .frame(width: 44, height: 44)
-            .clipShape(Circle())
+            SwoloAvatar(url: conversation.avatarUrl, size: 48)
             VStack(alignment: .leading, spacing: 3) {
-                HStack {
-                    Text(conversation.displayTitle).font(.headline).lineLimit(1)
+                HStack(spacing: 5) {
+                    Text(conversation.displayTitle)
+                        .font(SwoloType.headline)
+                        .foregroundStyle(SwoloPalette.textPrimary)
+                        .lineLimit(1)
                     if conversation.mutedUntil != nil {
-                        Image(systemName: "bell.slash.fill").font(.caption).foregroundStyle(.secondary)
+                        Image(systemName: "bell.slash.fill")
+                            .swoloFont(10, weight: .semibold)
+                            .foregroundStyle(SwoloPalette.textTertiary)
                     }
-                    Spacer()
-                    Text(conversation.updatedAt, style: .relative).font(.caption2).foregroundStyle(.secondary)
+                    Spacer(minLength: 4)
+                    Text(conversation.updatedAt, style: .relative)
+                        .font(SwoloType.caption)
+                        .foregroundStyle(SwoloPalette.textTertiary)
                 }
                 Text(conversation.lastMessagePreview ?? "No messages yet")
-                    .font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+                    .font(SwoloType.caption)
+                    .foregroundStyle(SwoloPalette.textSecondary)
+                    .lineLimit(1)
             }
             if conversation.unreadCount > 0 {
                 Text("\(conversation.unreadCount)")
-                    .font(.caption.bold())
-                    .padding(.horizontal, 7)
-                    .padding(.vertical, 3)
-                    .background(.tint, in: Capsule())
-                    .foregroundStyle(.white)
+                    .swoloFont(11, weight: .bold)
+                    .foregroundStyle(SwoloPalette.textInverse)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 4)
+                    .background(SwoloPalette.paper)
+                    .clipShape(Capsule())
             }
         }
-        .padding(.vertical, 2)
+        .padding(14)
+        .background(SwoloPalette.inkElevated)
+        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .stroke(SwoloPalette.hairline, lineWidth: 1)
+        )
     }
 }
 
@@ -178,90 +240,60 @@ private struct MessageThreadView: View {
                         Button("Load earlier messages") {
                             Task { await store.loadOlder() }
                         }
+                        .font(SwoloType.caption)
+                        .foregroundStyle(SwoloPalette.textSecondary)
                         .frame(maxWidth: .infinity)
                     }
                     ForEach(store.messages) { message in
-                        MessageBubble(message: message, isMine: message.sender?.userId == conversation.viewer)
-                            .id(message.id)
-                            .contextMenu {
-                                Button("Reply") { replyTo = message }
-                                Button("React") { Task { await store.react(message) } }
-                                if message.sender?.userId == conversation.viewer {
-                                    Button("Edit") {
-                                        editingMessage = message
-                                        editText = message.body ?? ""
-                                    }
-                                    Button("Delete", role: .destructive) {
-                                        Task { await store.delete(message) }
-                                    }
-                                } else {
-                                    Button("Report", role: .destructive) { reportTarget = message }
-                                    if let sender = message.sender {
-                                        Button("Block \(sender.displayName)", role: .destructive) {
-                                            Task { await store.block(sender.userId) }
-                                        }
+                        MessageBubble(
+                            message: message,
+                            isMine: message.sender?.userId == conversation.viewer
+                        )
+                        .id(message.id)
+                        .contextMenu {
+                            Button("Reply") { replyTo = message }
+                            Button("React") { Task { await store.react(message) } }
+                            if message.sender?.userId == conversation.viewer {
+                                Button("Edit") {
+                                    editingMessage = message
+                                    editText = message.body ?? ""
+                                }
+                                Button("Delete", role: .destructive) {
+                                    Task { await store.delete(message) }
+                                }
+                            } else {
+                                Button("Report", role: .destructive) { reportTarget = message }
+                                if let sender = message.sender {
+                                    Button("Block \(sender.displayName)", role: .destructive) {
+                                        Task { await store.block(sender.userId) }
                                     }
                                 }
                             }
+                        }
                     }
                 }
-                .padding()
+                .padding(.horizontal, SwoloMetrics.screenPadding)
+                .padding(.vertical, 12)
             }
+            .swoloCanvas()
             .onChange(of: store.messages.count) {
                 if let last = store.messages.last {
                     withAnimation { proxy.scrollTo(last.id, anchor: .bottom) }
                 }
             }
         }
-        .safeAreaInset(edge: .bottom) {
-            VStack(spacing: 6) {
-                if let replyTo {
-                    HStack {
-                        Text("Replying to \(replyTo.sender?.displayName ?? "message")")
-                            .font(.caption).foregroundStyle(.secondary)
-                        Spacer()
-                        Button("Cancel") { self.replyTo = nil }
-                    }
-                    .padding(.horizontal)
-                }
-                HStack(spacing: 8) {
-                    PhotosPicker(selection: $photo, matching: .any(of: [.images, .videos])) {
-                        Image(systemName: "paperclip")
-                    }
-                    .onChange(of: photo) {
-                        Task {
-                            guard let photo,
-                                  let data = try? await photo.loadTransferable(type: Data.self) else { return }
-                            let type = photo.supportedContentTypes.first?.preferredMIMEType ?? "image/jpeg"
-                            await store.send(data: data, contentType: type)
-                            self.photo = nil
-                        }
-                    }
-                    TextField("Message", text: $draft, axis: .vertical)
-                        .textFieldStyle(.roundedBorder)
-                        .lineLimit(1...4)
-                    Button {
-                        let text = draft
-                        let reply = replyTo?.id
-                        draft = ""
-                        replyTo = nil
-                        Task { await store.send(text: text, replyToId: reply) }
-                    } label: {
-                        Image(systemName: store.sending ? "clock" : "arrow.up.circle.fill")
-                    }
-                    .disabled(store.sending || draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                }
-                .padding(.horizontal)
-                .padding(.vertical, 6)
-                .background(.bar)
-            }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            composer
         }
         .navigationTitle(conversation.displayTitle)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbarBackground(SwoloPalette.ink, for: .navigationBar)
+        .toolbarColorScheme(.dark, for: .navigationBar)
         .toolbar {
             if conversation.isGroup {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Members") { showMembers = true }
+                        .foregroundStyle(SwoloPalette.textPrimary)
                 }
             }
         }
@@ -297,6 +329,84 @@ private struct MessageThreadView: View {
             Button("Cancel", role: .cancel) {}
         }
     }
+
+    private var composer: some View {
+        VStack(spacing: 6) {
+            if let replyTo {
+                HStack {
+                    Text("Replying to \(replyTo.sender?.displayName ?? "message")")
+                        .font(SwoloType.caption)
+                        .foregroundStyle(SwoloPalette.textSecondary)
+                    Spacer()
+                    Button("Cancel") { self.replyTo = nil }
+                        .font(SwoloType.caption)
+                        .foregroundStyle(SwoloPalette.accent)
+                }
+                .padding(.horizontal, 20)
+            }
+            if store.isPeerTyping(conversation) {
+                Text("Typing…")
+                    .font(SwoloType.caption)
+                    .foregroundStyle(SwoloPalette.textTertiary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 24)
+                    .transition(.opacity)
+            }
+            HStack(spacing: 8) {
+                PhotosPicker(selection: $photo, matching: .any(of: [.images, .videos])) {
+                    Image(systemName: "paperclip")
+                        .swoloFont(15, weight: .semibold)
+                        .foregroundStyle(SwoloPalette.textSecondary)
+                        .frame(width: 40, height: 40)
+                        .background(SwoloPalette.glass)
+                        .clipShape(Circle())
+                }
+                .onChange(of: photo) {
+                    Task {
+                        guard let photo,
+                              let data = try? await photo.loadTransferable(type: Data.self) else { return }
+                        let type = photo.supportedContentTypes.first?.preferredMIMEType ?? "image/jpeg"
+                        await store.send(data: data, contentType: type)
+                        self.photo = nil
+                    }
+                }
+                TextField("Message", text: $draft, axis: .vertical)
+                    .textFieldStyle(.plain)
+                    .font(SwoloType.body)
+                    .foregroundStyle(SwoloPalette.textPrimary)
+                    .lineLimit(1...4)
+                    .padding(.horizontal, 6)
+                    .onChange(of: draft) { _, text in
+                        store.noteDraft(text)
+                    }
+                Button {
+                    let text = draft
+                    let reply = replyTo?.id
+                    draft = ""
+                    replyTo = nil
+                    Task { await store.send(text: text, replyToId: reply) }
+                } label: {
+                    Image(systemName: store.sending ? "clock" : "arrow.up")
+                        .swoloFont(15, weight: .bold)
+                        .foregroundStyle(SwoloPalette.textInverse)
+                        .frame(width: 40, height: 40)
+                        .background(SwoloPalette.paper)
+                        .clipShape(Circle())
+                }
+                .disabled(
+                    store.sending
+                        || draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                )
+            }
+            .padding(7)
+            .background(SwoloPalette.inkElevated)
+            .clipShape(Capsule())
+            .overlay(Capsule().stroke(SwoloPalette.hairline, lineWidth: 1))
+            .padding(.horizontal, SwoloMetrics.screenPadding)
+            .padding(.bottom, 8)
+        }
+        .background(SwoloPalette.ink)
+    }
 }
 
 @MainActor
@@ -321,69 +431,101 @@ private struct GroupMembersView: View {
         NavigationStack {
             List {
                 if canManage {
-                    Section("Group information") {
+                    Section {
                         TextField("Group name", text: $subject)
+                            .textFieldStyle(SwoloFieldStyle())
+                            .listRowBackground(Color.clear)
                         Button("Save name") {
                             Task { await store.renameGroup(subject) }
                         }
+                        .font(SwoloType.label)
+                        .foregroundStyle(SwoloPalette.accent)
                         .disabled(subject.trimmingCharacters(in: .whitespaces).isEmpty)
+                        .listRowBackground(Color.clear)
+                    } header: {
+                        Text("Group information").swoloEyebrow()
                     }
                 }
-                Section("Members") {
+                Section {
                     ForEach(conversation.members) { member in
-                        HStack {
-                            VStack(alignment: .leading) {
+                        HStack(spacing: 10) {
+                            SwoloAvatar(url: nil, size: 38)
+                            VStack(alignment: .leading, spacing: 2) {
                                 Text(member.displayName.isEmpty ? member.username : member.displayName)
-                                Text(member.role ?? "member").font(.caption).foregroundStyle(.secondary)
+                                    .font(SwoloType.headline)
+                                    .foregroundStyle(SwoloPalette.textPrimary)
+                                Text(member.role ?? "member")
+                                    .font(SwoloType.caption)
+                                    .foregroundStyle(SwoloPalette.textSecondary)
                             }
-                            Spacer()
+                            Spacer(minLength: 8)
                             if canManage && member.userId != conversation.viewer {
                                 if member.role == "admin" {
                                     Button("Demote") {
                                         Task { await store.setRole(member.userId, role: "member") }
                                     }
-                                    .buttonStyle(.borderless)
+                                    .font(SwoloType.caption)
+                                    .foregroundStyle(SwoloPalette.textSecondary)
                                 } else {
                                     Button("Promote") {
                                         Task { await store.setRole(member.userId, role: "admin") }
                                     }
-                                    .buttonStyle(.borderless)
+                                    .font(SwoloType.caption)
+                                    .foregroundStyle(SwoloPalette.accent)
                                 }
                                 Button("Remove", role: .destructive) {
                                     Task { await store.removeMember(member.userId) }
                                 }
-                                .buttonStyle(.borderless)
+                                .font(SwoloType.caption)
                             }
                         }
+                        .listRowBackground(Color.clear)
                     }
+                } header: {
+                    Text("Members").swoloEyebrow()
                 }
                 if canManage {
-                    Section("Add members") {
+                    Section {
                         TextField("Member ID", text: $newMember)
+                            .textFieldStyle(SwoloFieldStyle())
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
-                        Button("Add directly") {
-                            if let id = UUID(uuidString: newMember) {
-                                Task { await store.addMember(id) }
+                            .listRowBackground(Color.clear)
+                        HStack(spacing: 8) {
+                            SwoloChip("Add directly", selected: true) {
+                                if let id = UUID(uuidString: newMember) {
+                                    Task { await store.addMember(id) }
+                                }
                             }
-                        }
-                        .disabled(UUID(uuidString: newMember) == nil)
-                        Button("Send invitation") {
-                            if let id = UUID(uuidString: newMember) {
-                                Task { await store.invite(id) }
+                            .disabled(UUID(uuidString: newMember) == nil)
+                            SwoloChip("Send invitation") {
+                                if let id = UUID(uuidString: newMember) {
+                                    Task { await store.invite(id) }
+                                }
                             }
+                            .disabled(UUID(uuidString: newMember) == nil)
                         }
-                        .disabled(UUID(uuidString: newMember) == nil)
+                        .listRowBackground(Color.clear)
+                    } header: {
+                        Text("Add members").swoloEyebrow()
                     }
                 }
                 if let error = store.error {
-                    Section { Text(error).foregroundStyle(.red) }
+                    Section {
+                        SwoloNotice(error, isError: true)
+                            .listRowBackground(Color.clear)
+                    }
                 }
             }
+            .listStyle(.plain)
+            .swoloPlainSurface()
             .navigationTitle("Members")
+            .toolbarBackground(SwoloPalette.ink, for: .navigationBar)
+            .toolbarColorScheme(.dark, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }
+                        .foregroundStyle(SwoloPalette.textPrimary)
                 }
             }
         }
@@ -401,41 +543,51 @@ private struct MessageBubble: View {
             VStack(alignment: isMine ? .trailing : .leading, spacing: 4) {
                 if message.kind == "system" {
                     Text(message.body ?? "Conversation updated")
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(SwoloType.caption)
+                        .foregroundStyle(SwoloPalette.textTertiary)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 6)
+                        .background(SwoloPalette.glass)
+                        .clipShape(Capsule())
                         .frame(maxWidth: .infinity)
                 } else {
                     if let body = message.body, !body.isEmpty {
                         Text(body)
-                            .padding(10)
-                            .background(isMine ? Color.accentColor : Color(.secondarySystemBackground))
-                            .foregroundStyle(isMine ? .white : .primary)
-                            .clipShape(RoundedRectangle(cornerRadius: 16))
+                            .font(SwoloType.body)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 10)
+                            .background(isMine ? SwoloPalette.paper : SwoloPalette.inkRaised)
+                            .foregroundStyle(
+                                isMine ? SwoloPalette.textInverse : SwoloPalette.textPrimary
+                            )
+                            .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
                     }
                     if !message.reactions.isEmpty {
                         Text(message.reactions.map { "\($0.reaction) \($0.count)" }.joined(separator: "  "))
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
+                            .swoloFont(10, weight: .medium)
+                            .foregroundStyle(SwoloPalette.accent)
                     }
                     ForEach(message.attachments) { attachment in
                         if let url = attachment.url {
                             if attachment.isVideo {
                                 VideoPlayer(player: AVPlayer(url: url))
                                     .frame(maxWidth: 240, maxHeight: 240)
-                                    .clipShape(RoundedRectangle(cornerRadius: 12))
+                                    .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
                             } else {
                                 AsyncImage(url: url) { image in
                                     image.resizable().scaledToFill()
                                 } placeholder: {
-                                    ProgressView()
+                                    ProgressView().tint(SwoloPalette.accent)
                                 }
                                 .frame(maxWidth: 220, maxHeight: 220)
-                                .clipShape(RoundedRectangle(cornerRadius: 12))
+                                .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
                             }
                         }
                     }
                     if let reply = message.replyToId {
                         Label("Reply", systemImage: "arrowshape.turn.up.left")
-                            .font(.caption2).foregroundStyle(.secondary)
+                            .swoloFont(10, weight: .medium)
+                            .foregroundStyle(SwoloPalette.textTertiary)
                             .accessibilityLabel("Reply to message \(reply.uuidString)")
                     }
                     HStack(spacing: 6) {
@@ -443,7 +595,8 @@ private struct MessageBubble: View {
                         if message.editedAt != nil { Text("edited") }
                         if message.deletedAt != nil { Text("deleted") }
                     }
-                    .font(.caption2).foregroundStyle(.secondary)
+                    .swoloFont(10)
+                    .foregroundStyle(SwoloPalette.textTertiary)
                 }
             }
             if !isMine { Spacer(minLength: 40) }
@@ -458,25 +611,46 @@ private struct RequestsView: View {
 
     var body: some View {
         NavigationStack {
-            List(store.requests) { request in
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(request.requester?.displayName ?? "Member request").font(.headline)
-                    Text(request.preview ?? "Wants to message you").foregroundStyle(.secondary)
-                    HStack {
-                        Button("Accept") { Task { await store.accept(request) } }
-                            .buttonStyle(.borderedProminent)
-                        Button("Decline") { Task { await store.decline(request) } }
-                            .buttonStyle(.bordered)
+            List {
+                ForEach(store.requests) { request in
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(request.requester?.displayName ?? "Member request")
+                            .font(SwoloType.headline)
+                            .foregroundStyle(SwoloPalette.textPrimary)
+                        Text(request.preview ?? "Wants to message you")
+                            .font(SwoloType.caption)
+                            .foregroundStyle(SwoloPalette.textSecondary)
+                        HStack(spacing: 8) {
+                            SwoloChip("Accept", selected: true) {
+                                Task { await store.accept(request) }
+                            }
+                            SwoloChip("Decline") {
+                                Task { await store.decline(request) }
+                            }
+                        }
                     }
+                    .padding(.vertical, 4)
+                    .listRowBackground(Color.clear)
                 }
             }
+            .listStyle(.plain)
+            .swoloPlainSurface()
             .overlay {
                 if store.requests.isEmpty {
-                    ContentUnavailableView("No message requests", systemImage: "checkmark.circle")
+                    SwoloEmptyState(
+                        "No message requests",
+                        message: "New requests appear here.",
+                        systemImage: "checkmark.circle"
+                    )
                 }
             }
             .navigationTitle("Message requests")
-            .toolbar { Button("Done") { dismiss() } }
+            .toolbarBackground(SwoloPalette.ink, for: .navigationBar)
+            .toolbarColorScheme(.dark, for: .navigationBar)
+            .toolbar {
+                Button("Done") { dismiss() }
+                    .foregroundStyle(SwoloPalette.textPrimary)
+            }
         }
     }
 }
@@ -494,17 +668,25 @@ private struct NewDirectView: View {
                     TextField("Member ID", text: $memberId)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
+                        .textFieldStyle(SwoloFieldStyle())
                     Text("Open a member profile and copy their member ID. Direct messages are only created where your messaging permissions allow it; otherwise the other member receives a message request first.")
-                        .font(.footnote).foregroundStyle(.secondary)
+                        .font(SwoloType.caption)
+                        .foregroundStyle(SwoloPalette.textSecondary)
                 }
                 if let error = store.error {
-                    Section { Text(error).foregroundStyle(.red) }
+                    Section {
+                        SwoloNotice(error, isError: true)
+                    }
                 }
             }
+            .swoloPlainSurface()
             .navigationTitle("New message")
+            .toolbarBackground(SwoloPalette.ink, for: .navigationBar)
+            .toolbarColorScheme(.dark, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
+                        .foregroundStyle(SwoloPalette.textSecondary)
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Start") {
@@ -514,6 +696,7 @@ private struct NewDirectView: View {
                             dismiss()
                         }
                     }
+                    .foregroundStyle(SwoloPalette.accent)
                     .disabled(UUID(uuidString: memberId) == nil)
                 }
             }
@@ -533,18 +716,25 @@ private struct NewGroupView: View {
             Form {
                 Section("Group") {
                     TextField("Subject", text: $subject)
+                        .textFieldStyle(SwoloFieldStyle())
                     TextField("Member IDs, comma separated", text: $members, axis: .vertical)
                         .textInputAutocapitalization(.never)
+                        .lineLimit(2...5)
                 }
                 Section {
                     Text("Only members you invite can read a new group's history. Administrators can add or remove members later.")
-                        .font(.footnote).foregroundStyle(.secondary)
+                        .font(SwoloType.caption)
+                        .foregroundStyle(SwoloPalette.textSecondary)
                 }
             }
+            .swoloPlainSurface()
             .navigationTitle("New group")
+            .toolbarBackground(SwoloPalette.ink, for: .navigationBar)
+            .toolbarColorScheme(.dark, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
+                        .foregroundStyle(SwoloPalette.textSecondary)
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Create") {
@@ -556,6 +746,7 @@ private struct NewGroupView: View {
                             dismiss()
                         }
                     }
+                    .foregroundStyle(SwoloPalette.accent)
                     .disabled(subject.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
             }

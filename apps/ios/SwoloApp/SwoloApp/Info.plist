@@ -35,11 +35,6 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
-	<key>NSAppTransportSecurity</key>
-	<dict>
-		<key>NSAllowsLocalNetworking</key>
-		<true/>
-	</dict>
 	<key>NSCameraUsageDescription</key>
 	<string>SWOLO uses the camera only when you choose to capture a photo or a Moment.</string>
 	<key>NSLocalNetworkUsageDescription</key>
@@ -54,6 +49,8 @@
 	<string>SWOLO lets you choose photos to share and only accesses the items you select.</string>
 	<key>SwoloAPIBaseURL</key>
 	<string>$(API_BASE_URL)</string>
+	<key>SwoloAppleSignInEnabled</key>
+	<string>$(APPLE_SIGN_IN_ENABLED)</string>
 	<key>SwoloConfiguration</key>
 	<string>$(SWOLO_CONFIGURATION)</string>
 	<key>SwoloMapStyleURL</key>

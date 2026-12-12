@@ -18,19 +18,22 @@ struct AppConfiguration: Sendable {
     let environment: AppEnvironment
     let apiBaseURL: URL
     let realtimeURL: URL
-    let mapStyleURL: URL
+    /// Optional: the shipped map uses MapKit. A style URL is read only when a
+    /// future licensed vector basemap is configured; its absence is not an error.
+    let mapStyleURL: URL?
 
     static func load(bundle: Bundle = .main) throws -> Self {
-        let keys = [
+        var keys = [
             "SwoloConfiguration",
             "SwoloAPIBaseURL",
-            "SwoloRealtimeURL",
-            "SwoloMapStyleURL"
+            "SwoloRealtimeURL"
         ]
+        keys.append("SwoloMapStyleURL")
         var values: [String: String] = [:]
         for key in keys {
             guard let value = bundle.object(forInfoDictionaryKey: key) as? String,
                   !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+                if key == "SwoloMapStyleURL" { continue }
                 throw ConfigurationError.missing(key: key)
             }
             values[key] = value
@@ -58,9 +61,12 @@ struct AppConfiguration: Sendable {
             schemes: environment == .release ? ["wss"] : ["ws", "wss"]
         )
 
-        let mapValue = try Self.required("SwoloMapStyleURL", in: values)
-        let mapURL: URL
-        if mapValue.hasPrefix("/") {
+        let mapValue = (values["SwoloMapStyleURL"] ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let mapURL: URL?
+        if mapValue.isEmpty {
+            mapURL = nil
+        } else if mapValue.hasPrefix("/") {
             guard let resolved = URL(string: mapValue, relativeTo: apiURL)?.absoluteURL else {
                 throw ConfigurationError.malformed(key: "SwoloMapStyleURL", value: mapValue)
             }

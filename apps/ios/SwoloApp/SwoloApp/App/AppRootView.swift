@@ -38,6 +38,12 @@ private struct SessionGate: View {
     init(configuration: AppConfiguration) {
         self.configuration = configuration
         _model = StateObject(wrappedValue: SessionModel(configuration: configuration))
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
+            ?? "0.1.0"
+        LegalDirectory.shared.configure(
+            baseURL: configuration.apiBaseURL,
+            clientVersion: version
+        )
     }
 
     var body: some View {
