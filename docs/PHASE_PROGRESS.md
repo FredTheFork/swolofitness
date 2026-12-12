@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Status | **Authoritative** phase state |
-| Last updated | 2026-12-09 (hosted Compose verification and the GitHub Codespaces backend path) |
+| Last updated | 2026-12-12 (redesign pass, §22) |
 | Companions | [`ROADMAP.md`](ROADMAP.md), [`DEV_LOG.md`](DEV_LOG.md), [`KNOWN_ISSUES.md`](KNOWN_ISSUES.md) |
 
 If this file disagrees with any other file, **this file is right about status** and the other file is a defect to fix.
@@ -746,7 +746,7 @@ Reference-driven redesign of the native presentation and navigation (ADR-070); n
 **Implemented**
 
 - Shared token layer re-based on the second reference set: flat ink `#09090B`, elevated `#121316`, radius 26, display tracking −1.8, tabular numerals. The canvas accent bloom and the pastel gradient button were removed; the profile no longer blurs the avatar.
-- Five primary destinations on both platforms: Feed, Explore, Moments, Messages, Profile. The bar is one floating capsule with five icon-only targets, a raised active tile, and a label plus selected state on the clickable node for screen readers. Venues, people, clubs and crews, activities and coaching sit under Explore; check-ins, safety and account sit under the profile account card; alerts sit in the Feed header on Android and in the profile card on iOS. Purchases highlight Profile, which is where their only entry lives.
+- Five primary destinations on both platforms: Feed, Explore, Moments, Messages, Profile. The bar is one floating capsule with five icon-only targets, a raised active tile, and a label plus selected state on every target for screen readers. Venues, people, clubs and crews, activities and coaching sit under Explore; check-ins, safety and account sit under the profile account card; alerts sit in the Feed header on Android and in the profile card on iOS. Purchases highlight Profile, which is where their only entry lives.
 - Android: `tabRoutes`, `tabForRoute` and `selectTab` in `SwoloApp.kt`; an Explore directory; a profile account card; a full-bleed post photograph and a compact profile hero when the member has no photo.
 - iOS: five-tab shell with a custom floating bar, an Explore directory presented as sheets, a profile account card, and the same flat canvas and components.
 - `docs/DESIGN_SYSTEM.md` records tokens, components, states, accessibility and usage rules.

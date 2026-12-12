@@ -63,11 +63,11 @@ Five primary destinations, in this order, on both platforms:
 
 | # | Destination | Contains |
 |---|---|---|
-| 1 | Feed | Posts, composer, alerts (header bell) |
+| 1 | Feed | Posts, composer, alerts (header bell on Android) |
 | 2 | Explore | People, places, clubs and crews, activities, coaching |
 | 3 | Moments | Camera, capture and Moment feed |
 | 4 | Messages | Conversations, realtime, group creation |
-| 5 | Profile | Own profile, account menu, check-ins, alerts, safety, account and sessions |
+| 5 | Profile | Own profile, account menu, check-ins, safety, account and sessions; the same alert list on iOS, which has no feed bell |
 
 Rules:
 
@@ -75,6 +75,7 @@ Rules:
 - A feature is reachable from its owning destination within one tap (Explore hub) or one tap plus a menu (Profile card).
 - Secondary pages keep the bar visible on Android, and Back returns to the destination that opened them. On iOS they present over the current destination and dismiss back to it.
 - Deep links map to the owning destination, then to the feature where the platform can address it. A link never lands on an unrelated screen.
+- Alerts are one list with one route. Android opens them from the Feed bell; iOS opens them from the profile account card. Do not describe them as a second feature.
 - No destination appears twice in the primary navigation.
 
 ## 4. Components
@@ -95,7 +96,7 @@ Rules:
 | `SwoloAvatar` | Member image | Initials fallback | Loaded, fallback | Described by the adjacent name |
 | `SwoloEmptyState` | No content | Icon | — | Title and message in one group |
 | `SwoloNotice` | Inline status | Error, neutral | — | Announced when it appears |
-| `SwoloBottomBar` / `SwoloTabBar` | Primary navigation | Exactly five items | Selected, unselected | Label, tab role and selected trait on the clickable node |
+| `SwoloBottomBar` / `SwoloTabBar` | Primary navigation | Exactly five items | Selected, unselected | A label, the tab role and a selected trait on every target |
 | `SwoloHeroBackdrop` / `SwoloCanvasBackground` | Photographic hero, flat canvas | — | — | Decorative image is not announced |
 
 Do:

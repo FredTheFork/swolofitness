@@ -1,6 +1,4 @@
 import { generateKeyPairSync } from 'node:crypto';
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
 import { createTestConfig } from '@swolo/platform';
 import { AppError } from '../src/common/app-error.js';
 import {
@@ -16,6 +14,7 @@ import {
   validateAppleTransaction,
   verifyAppleCertificateChain,
 } from '../src/payments/store-billing.js';
+import { APPLE_ROOT_CA_G3_PEM } from '../src/payments/apple-root-ca-g3.js';
 import { isPaymentHoldExpired } from '../src/professional/booking-expiry.scheduler.js';
 
 const now = new Date('2026-12-10T12:00:00.000Z');
@@ -47,9 +46,7 @@ describe('Apple signed transactions', () => {
   });
 
   it('rejects a chain that contains only the pinned root', () => {
-    const root = Buffer.from(
-      readFileSync(path.join(__dirname, '../src/payments/certs/AppleRootCA-G3.pem'), 'utf8'),
-    );
+    const root = Buffer.from(APPLE_ROOT_CA_G3_PEM, 'utf8');
     const body = root
       .toString('utf8')
       .replace(/-----BEGIN CERTIFICATE-----/, '')

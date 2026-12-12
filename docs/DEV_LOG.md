@@ -23,6 +23,22 @@ This is the "what actually happened" record — intent, decisions, surprises, lo
 
 ## 1. Entries
 
+### 2026-12-12 — second reference set: five destinations, flat canvas
+
+**Intended**: implement the new reference set across both native apps — layout, presentation and navigation, not only colour — without changing any feature.
+
+**Done**: shared tokens re-based on flat ink, hairline surfaces, radius 26 and a 42 pt display face; the decorative gradient and canvas bloom removed; five destinations on both platforms behind one floating icon bar; Explore as a directory of people, places, clubs and crews, activities and coaching; a profile account card; full-bleed post photographs; a compact monogram hero. `docs/DESIGN_SYSTEM.md` records the system; the screen gallery and its twelve screenshots are in `docs/preview/`.
+
+**Decisions**: ADR-070. It supersedes ADR-069's twelve-item scrolling bar and its gradient clause.
+
+**Surprises**: a nested Explore tab host produced duplicate filter rows, so Explore became a plain directory. Every iOS feature view already owns a `NavigationStack`, so the Explore sections present as sheets.
+
+**Left undone**: iOS compilation and rendering, which need Xcode; tablet and large-text passes; the map stays empty in test mode.
+
+**Verification**: `./gradlew :app:assembleDebug :app:testDebugUnitTest -Pswolo.demoMode=true` succeeded. Twelve screens rendered on the 720x1600 emulator and were inspected; the bar exposes a label and a selected state for every tab.
+
+---
+
 ### 2026-12-11 — Android Studio test mode with no server
 
 **Intended**: the owner asked to open and use the app in Android Studio whenever they wish, with the simplest possible setup and temporary test functionality built into the code.
@@ -790,17 +806,3 @@ A third audit pass found two defects that Phase 3 would have inherited, both now
 3. Phase 1: formalise the architecture, produce the preliminary ERD and the OpenAPI skeleton, and record the remaining ADRs.
 
 **Verification**: repository listing and Git state inspected directly; internal documentation links machine-checked; requirement and priority counts machine-counted and reconciled with the stated totals. (A full audit pass followed — see the entry above.)
-
----
-
-## 2026-12-12 — second reference set: five destinations, flat canvas
-
-**Attempted**: implement the new reference set across both native apps: layout, presentation, navigation, not just colour.
-
-**Shipped**: the shared token layer re-based and the last decorative gradient and canvas bloom removed; five primary destinations on iOS and Android; an Explore directory that holds people, places, clubs and crews, activities and coaching; a profile account card for check-ins, alerts, safety and account; a full-bleed post photograph; a compact profile hero with a monogram when there is no photo. `docs/DESIGN_SYSTEM.md` and ADR-070 record the system and the decision.
-
-**Left**: iOS compilation and rendering, which need Xcode; verification at other screen sizes and accessibility text sizes; the empty map in test mode.
-
-**Next session**: build and run the iOS app on a simulator, check the Explore sheets and the five-tab bar, then take a tablet and large-text pass on both platforms.
-
----

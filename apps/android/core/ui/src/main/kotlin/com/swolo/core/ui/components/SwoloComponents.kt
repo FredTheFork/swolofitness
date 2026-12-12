@@ -35,7 +35,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -489,8 +491,14 @@ fun SwoloBottomBar(
                     .clip(RoundedCornerShape(16.dp))
                     .background(if (active) SwoloColors.InkRaised else Color.Transparent)
                     .selectable(selected = active, role = Role.Tab, onClick = { onSelect(index) })
-                    .semantics(mergeDescendants = true) {
+                    .clearAndSetSemantics {
                         contentDescription = item.label
+                        role = Role.Tab
+                        this.selected = active
+                        onClick(label = item.label) {
+                            onSelect(index)
+                            true
+                        }
                     },
                 contentAlignment = Alignment.Center,
             ) {
