@@ -43,7 +43,7 @@ These four documents define how SWOLO is built. They are separate because each i
 - **No provider SDK in domain code.** External services are ports; local/free adapters are the default until 18B/18C. The production architecture is unchanged, but it is not provisioned early (ADR-057, ADR-058, ADR-062).
 - **Same schema, same contract, same rules locally and in production.** Only adapters and configuration change. A simplified local model is a defect.
 - **Native, independently.** iOS and Android share the contract, not UI code. A platform-specific capability (multi-camera, location, push) is implemented with the platform's own API and a documented fallback.
-- **No styling decisions here.** These documents specify structure and behaviour. Visual design is a later phase (`EXC-08`).
+- **No styling decisions here.** These documents specify structure and behaviour. Visual design is the shared token layer from ADR-069 (`SwoloUI` / `:core:ui`).
 
 ---
 

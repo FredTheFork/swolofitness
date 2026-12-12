@@ -1,0 +1,223 @@
+:root {
+  --ink: #0a0b0d;
+  --ink-elevated: #141619;
+  --ink-raised: #1b1e22;
+  --paper: #f3f4f1;
+  --text: #f7f8f6;
+  --text-2: #a0a6ad;
+  --text-3: #6d747c;
+  --accent: #7beee0;
+  --hairline: rgba(255, 255, 255, 0.1);
+  --radius: 28px;
+}
+
+* { box-sizing: border-box; }
+
+html { background: var(--ink); }
+
+body {
+  margin: 0;
+  background:
+    radial-gradient(900px 600px at 80% -10%, rgba(123, 238, 224, 0.12), transparent 70%),
+    var(--ink);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  line-height: 1.5;
+}
+
+.wrap {
+  width: min(1180px, 100% - 40px);
+  margin: 0 auto;
+}
+
+.top { padding: 64px 0 32px; }
+
+.wordmark {
+  margin: 0 0 24px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 4px;
+  color: var(--text-3);
+}
+
+h1 {
+  margin: 0;
+  font-size: clamp(40px, 7vw, 76px);
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+  font-weight: 900;
+}
+
+.lede {
+  max-width: 620px;
+  margin: 24px 0 0;
+  color: var(--text-2);
+  font-size: 17px;
+}
+
+.badge-note {
+  max-width: 620px;
+  margin: 16px 0 0;
+  color: var(--text-3);
+  font-size: 14px;
+}
+
+.pill {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #0b0c0e;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  vertical-align: 2px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 28px;
+  padding: 24px 0 8px;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: zoom-in;
+}
+
+.phone {
+  position: relative;
+  border-radius: 34px;
+  padding: 10px;
+  background: linear-gradient(180deg, #23262b, #121417);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+
+.phone::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 16px;
+  width: 34%;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.28);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.phone img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 26px;
+  background: var(--ink);
+}
+
+.card:hover .phone { transform: translateY(-3px); }
+.phone { transition: transform 160ms ease; }
+
+.card h3 {
+  margin: 2px 0 0;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.card p {
+  margin: 0;
+  color: var(--text-2);
+  font-size: 14px;
+}
+
+.notes {
+  margin-top: 56px;
+  padding: 28px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+  background: var(--ink-elevated);
+}
+
+.notes h2 {
+  margin: 0 0 12px;
+  font-size: 24px;
+  letter-spacing: -0.02em;
+}
+
+.notes ul { margin: 0; padding-left: 20px; color: var(--text-2); }
+.notes li { margin: 8px 0; }
+.notes strong { color: var(--text); }
+.notes p { color: var(--text-2); margin: 0 0 10px; }
+
+.foot {
+  margin: 48px 0 64px;
+  color: var(--text-3);
+  font-size: 13px;
+}
+
+/* Full-screen viewer */
+.viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  gap: 12px;
+  padding: 20px;
+  background: rgba(5, 6, 7, 0.94);
+  backdrop-filter: blur(6px);
+}
+
+.viewer[hidden] { display: none; }
+
+.viewer img {
+  max-height: min(86vh, 1600px);
+  max-width: 100%;
+  border-radius: 26px;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.7);
+}
+
+.viewer button {
+  position: fixed;
+  border: 1px solid var(--hairline);
+  background: rgba(20, 22, 25, 0.9);
+  color: var(--text);
+  border-radius: 999px;
+  width: 48px;
+  height: 48px;
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.viewer-close { top: 20px; right: 20px; }
+.viewer-prev { left: 20px; top: 50%; transform: translateY(-50%); }
+.viewer-next { right: 20px; top: 50%; transform: translateY(-50%); }
+
+.viewer-label {
+  position: fixed;
+  bottom: 18px;
+  margin: 0;
+  color: var(--text-2);
+  font-size: 14px;
+}
+
+@media (max-width: 700px) {
+  .top { padding-top: 40px; }
+  .grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 18px; }
+  .card h3 { font-size: 15px; }
+  .card p { font-size: 13px; }
+  .notes { padding: 20px; }
+  .viewer-prev { left: 8px; }
+  .viewer-next { right: 8px; }
+}

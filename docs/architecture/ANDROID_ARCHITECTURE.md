@@ -17,7 +17,7 @@ This specification defines the Android application's structure and contracts. It
 - Kotlin and Jetpack Compose only. No React Native, Flutter, Expo, Ionic, Capacitor, Cordova, Kotlin Multiplatform UI, PWA or WebView-hosted product surface (`EXC-03`, `EXC-04`, `PLT-00`).
 - The backend is the source of truth. No client-side authorisation, price, capacity or entitlement decision (`AGENTS.md` R2).
 - One contract: `contracts/openapi/swolo.v1.yaml` and `contracts/websocket/events.schema.json` (`AGENTS.md` R3–R4).
-- Functional Material 3 components with default theming only until the separate design phase (`EXC-08`).
+- Visual design comes from the shared `:core:ui` token and component layer (ADR-069): a forced dark scheme, the SWOLO type scale, 28 dp cards and the shared components. Feature modules do not invent colours, radii or type sizes.
 - Every interaction performs a real, authorised, persisted operation (`AGENTS.md` R1).
 - Accessibility, localisation and lifecycle correctness are structural (`PLT-01`, `PLT-05`, `PLT-06`).
 
@@ -28,7 +28,7 @@ This specification defines the Android application's structure and contracts. It
 | Concern | Decision | Rationale |
 |---|---|---|
 | Language | Kotlin 2.x, explicit API mode in library modules | Stable coroutines/Compose toolchain |
-| UI | Jetpack Compose + Material 3 defaults | Native, accessible, no XML layouts to maintain |
+| UI | Jetpack Compose + Material 3 with the SWOLO theme and shared components | Native, accessible, no XML layouts to maintain |
 | `minSdk` | 26 (Android 8.0) | Broad coverage; `java.time` available without desugaring (`ADR-028`) |
 | `compileSdk` / `targetSdk` | **36** (Android 16) | Play requires API 36 for new apps and updates since 2026-08-31 (verified 2026-12-06) |
 | Build | Gradle with Kotlin DSL, version catalog, convention plugins in `build-logic` | One place to change compile settings for 30 modules |
@@ -68,7 +68,7 @@ apps/android/
     crypto/                          # Keystore-backed token cipher
     platform/                        # location, camera, push, permission, connectivity
     navigation/                      # route contracts, Navigator interface, deep-link parsing
-    ui/                              # functional components: loading/empty/error, default theme
+    ui/                              # SWOLO theme tokens and shared components (ADR-069)
     analytics/                       # first-party event batching
     testing/                         # fakes, fixtures, test dispatchers, MockWebServer helpers
   feature/

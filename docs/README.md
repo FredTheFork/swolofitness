@@ -31,6 +31,8 @@ Start here, then follow the path that matches your role.
 | [`DEPLOYMENT.md`](DEPLOYMENT.md) | Environment classes, local/closed-test/production, free CI/CD, migrations, releases, rollback, DR, monitoring | Any environment, pipeline or release change | 2, 3, 14, 18A–C, 19 |
 | [`APPETIZE_TESTING.md`](APPETIZE_TESTING.md) | The Appetize test path: the two upload files, workflow inputs, tunnel-backed builds, account verification, limits | The Appetize workflow, file names or steps change | 2, 18A |
 | [`CODESPACE_BACKEND.md`](CODESPACE_BACKEND.md) | The GitHub Codespaces backend path: dev container, one start command, ports, public origins, Appetize, security, limits | The dev container, Codespaces helper or port rules change | 2, 18A |
+| [`ANDROID_EMULATOR_WINDOWS.md`](ANDROID_EMULATOR_WINDOWS.md) | The Android test path on a Windows PC: the free Google emulator, the helper script, deep links into the app, troubleshooting | The emulator script, the test path or its prerequisites change | 2, 18A |
+| [`ANDROID_STUDIO.md`](ANDROID_STUDIO.md) | The Android Studio run path: opening the Gradle project, the Java 17 setting, the temporary in-app test mode, using the real backend, removing test mode, limits | The Studio run path, the test-mode flag or the demo sandbox changes | 2, 18A |
 | [`COST_ZERO_DEVELOPMENT_PLAN.md`](COST_ZERO_DEVELOPMENT_PLAN.md) | Zero-upfront-cost strategy, three environment classes, spend rules, free/deferred register | Any cost, environment-class or activation-timing change | All |
 | [`LOCAL_DEV_INFRASTRUCTURE.md`](LOCAL_DEV_INFRASTRUCTURE.md) | Local services, ports, data, commands, device networking, tunnel runbook, local security | Any local stack or developer-workflow change | 2–17 |
 | [`PROVIDER_ADAPTERS.md`](PROVIDER_ADAPTERS.md) | Provider ports, local/production adapters, configuration matrix, contract tests, startup guards | Any external service or adapter change | 2–14, 18C |
@@ -43,6 +45,7 @@ Start here, then follow the path that matches your role.
 | [`ASSUMPTIONS.md`](ASSUMPTIONS.md) | Assumptions made where the specification was silent | A new assumption, or one is confirmed/refuted | All |
 | [`OPEN_QUESTIONS.md`](OPEN_QUESTIONS.md) | Decisions only the product owner can make | Question raised or answered | All |
 | [`KNOWN_ISSUES.md`](KNOWN_ISSUES.md) | Current defects, gaps, blockers, accepted limitations | Discovery or resolution | All |
+| [`PRELAUNCH_AUDIT.md`](PRELAUNCH_AUDIT.md) | The 2026-12-10 pre-launch audit: blockers, missing plan features, verification gaps, fix order | A finding is fixed, added or disproved | 18A–18C |
 | [`PHASE_PROGRESS.md`](PHASE_PROGRESS.md) | **Authoritative** phase status and acceptance evidence | Every working session | All |
 | [`DEV_LOG.md`](DEV_LOG.md) | Append-only narrative journal of the build | Every working session | All |
 | [`CONVENTIONS.md`](CONVENTIONS.md) | Code style, naming, structure, commits, reviews | Any convention change | 2 onward |
@@ -91,5 +94,5 @@ The platform's own specification in [`architecture/`](architecture/) (iOS or And
 ## 4. What is deliberately not here
 
 - Legal documents served to users (privacy policy, terms, community guidelines) are product content, drafted in Phase 15 and reviewed by counsel at 18B, published via the supporting web pages before submission. `PRIVACY.md` and `STORE_COMPLIANCE.md` define what they must cover; they are not the policies themselves.
-- Store listing copy, screenshots and marketing material — Phase 18B, after 18A functional validation and the separate design phase.
+- Store listing copy, screenshots and marketing material — Phase 18B, after 18A functional validation and the design phase approved on 2026-12-10 (ADR-069).
 - Per-provider integration guides — those live next to the code they configure, and are indexed by `EXTERNAL_SERVICES.md`.

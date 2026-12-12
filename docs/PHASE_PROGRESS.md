@@ -8,6 +8,8 @@
 
 If this file disagrees with any other file, **this file is right about status** and the other file is a defect to fix.
 
+> **2026-12-10 production-readiness pass**: the scoreboard below was last re-baselined on 2026-12-09. A later pass added S3/SQS/SES/secrets adapters, Apple and Google store verification, booking expiry, staff TOTP MFA, a moderation console, licensed media screening, an outbox relay, saved/invites/typing/paid events/password-free deletion/legal/receipts, contract parity at 361/361 routes, Docker/Terraform/CI/backup scripts, and the Android and iOS changes listed in [`PRELAUNCH_AUDIT.md`](PRELAUNCH_AUDIT.md) §17. None of the new paths has run on a device, against a real database or against a live provider, so no phase status below is upgraded to Accepted by this pass.
+
 ---
 
 ## 1. Scoreboard
@@ -30,7 +32,7 @@ If this file disagrees with any other file, **this file is right about status** 
 | 12 | Trainers and professional community | **Implemented — backend verified; Android compiled; iOS simulator build/launch verified in CI; device unrun** | Applications, staff verification, profiles, services, availability/slots, bookings, classes/waitlists, reviews and moderation pass integration | §13 below |
 | 13 | Payments, subscriptions, monetisation | **Implemented — backend verified; Android compiled; iOS simulator build/launch verified in CI; device unrun** | Server-authoritative orders, rails, webhooks/signatures, retries/idempotency, refunds, subscriptions/entitlements, payouts and ledger pass integration; external providers not configured | §13 below |
 | 14 | Notifications, search, personalisation | **Implemented — backend verified; clients compiled; iOS simulator launch verified; device unrun** | APNs/FCM adapters, preferences/quiet hours, delivery logs, deep links, PostgreSQL FTS/PostGIS search, personal discovery; no provider credentials or device delivery yet | §14 below |
-| 15 | Trust, safety, moderation, administration | **Implemented — backend verified; admin API tested; clients unrun** | Reporting, blocking, screening, cases/decisions/enforcement/appeals, audited staff API, privacy requests, trusted contacts and safety share; no staff web console by design | §15 below |
+| 15 | Trust, safety, moderation, administration | **Implemented — backend verified; admin API tested; clients unrun** | Reporting, blocking, screening, cases/decisions/enforcement/appeals, audited staff API, privacy requests, trusted contacts and safety share; a server-rendered staff console now exists on the staff listener (added 2026-12-10, unit-tested but never rendered here) | §15 below |
 | 16 | Internationalisation, accessibility, platform completeness | **Implemented in source — iOS simulator build/launch verified in CI; device unrun; no device accessibility pass** | Locale formatting, IANA timezones/DST, RTL-ready native components, dynamic type, labels, lifecycle and permission handling; device verification outstanding | §16 below |
 | 17 | QA, security, performance, load | **Evidence produced — scope-limited** | 68/68 integration, 29 unit, lint/typecheck/contracts/architecture/docs pass; local load to 100 concurrent; iOS simulator build/launch pass, but no iOS XCTest, devices, penetration test or production-scale load | §17 below |
 | 18A | Free pre-release validation | **Prepared — blocked externally** | Release checklists, privacy manifest, store-policy audit, reviewer plan and support site exist; iOS archive, signed AAB and live support/privacy URLs require external accounts/values | §18 below |
@@ -634,7 +636,7 @@ Payments are server-authoritative: products resolve a server-side purchase-rail 
 
 **Status: implemented in source; Android compiles; iOS simulator build/launch verified in CI; device unrun; no device accessibility or lifecycle pass.**
 
-- **i18n/time**: wire timestamps are UTC RFC 3339; event payloads carry IANA timezone and local wall clock; availability and recurrence are DST-aware. Android `SwoloFormatting` and iOS `SwoloFormatting` use locale-aware date/time/number formatting; iOS session locale is bounded and country/timezone fields exist. English is the only shipped translation; strings are migrated through native resource mechanisms where used.
+- **i18n/time**: wire timestamps are UTC RFC 3339; event payloads carry IANA timezone and local wall clock; availability and recurrence are DST-aware. Android `SwoloFormatting` and iOS `SwoloFormatting` use locale-aware date/time/number formatting; iOS session locale is bounded and country/timezone fields exist. English is the only shipped translation. Only the screens touched by the 2026-12-10 pass use native string resources; the existing screens still hold literal strings (F-14).
 - **Accessibility**: native semantic controls, content descriptions/accessibility labels on key actions, dynamic-type-friendly layouts, functional contrast tokens, non-colour-only state labels and standard platform navigation are present. **No VoiceOver/TalkBack, keyboard, Switch Access or large-text device pass was possible**; this is a release gate, not a passed check.
 - **Lifecycle/platform**: Android lifecycle/Compose state restoration, permission launchers, notification permission, camera concurrency/fallback, network error states and session restoration exist. iOS uses SwiftUI scene lifecycle, Keychain session storage, async URLSession, camera availability checks and background/foreground state handling. Device rotation, memory pressure, low storage and process-death observations remain unrun.
 - **Performance**: pagination is cursor-based; feed/message/search lists are bounded; media uses derivatives and signed URLs; no full-history download path is used. Measured backend latency is in `QA_REPORT.md`; native startup/memory/battery were not measured.
@@ -650,8 +652,8 @@ Payments are server-authoritative: products resolve a server-side purchase-rail 
 | Check | Result |
 |---|---|
 | Backend integration | **68/68 pass** across auth/account, phases 5/6, 7/8, 9/10/11, 12/13, 14/15, schema and readiness |
-| Unit/default suite | **29/29 pass** (integration suites skipped without `RUN_INTEGRATION=1`) |
-| Static gates | typecheck, lint (0 warnings), contracts (163/207/103), architecture, documentation links all **pass** |
+| Unit/default suite | **29/29 pass** at the time of this run; a later 2026-12-10 run has **77/77 pass** (integration suites skipped without `RUN_INTEGRATION=1`) |
+| Static gates | typecheck, lint (0 warnings), contracts (163/207/103 at the time), architecture, documentation links all **pass**; the contract was later extended to **293 paths / 361 operations / 103 schemas** with route parity enforced |
 | Android | `:app:assembleDebug` passed; fresh `:app:bundleRelease` **passed**, AAB is **unsigned** without the owner's upload key |
 | iOS | Compiles, packages and launches in hosted CI; no XCTest or feature-flow result is claimed |
 | Load | 10/50/100 concurrent clients, zero errors; final p95 reads 13–221 ms except discovery 74/240/699 ms (feature-flag evaluation included). Discovery passes the 300 ms objective through 50 concurrent and exceeds it at 100, recorded as the local saturation point |
@@ -690,7 +692,79 @@ Payments are server-authoritative: products resolve a server-side purchase-rail 
 
 ---
 
-## 20. Rules for updating this file
+## 20. Visual design pass — owner-approved, cross-phase
+
+### 20.1 Status
+
+**Implemented on both platforms. Android compiles and its unit tests pass. No device or simulator render has been observed, and the iOS half is syntax-checked only (KI-51).**
+
+The owner approved the deferred design phase on 2026-12-10 and supplied seven reference images, then asked for a second full pass against four of them. ADR-069 records the resulting visual system; `EXC-08` is amended, not removed.
+
+### 20.1a Second reference pass
+
+The owner reviewed the result and asked for the references to be re-examined for "empty app" and "fully loaded" states. A browser-rendered preview harness (`apps/android/build/design-preview/`, build output, not committed) was used to see the intended composition on both platforms, since neither can be rendered here.
+
+| Fix | iOS | Android |
+|---|---|---|
+| Welcome re-composed: wordmark, headline and body in the upper half, photograph visible through the middle, actions anchored to the bottom, stronger top scrim | `AuthFlowView` (`GeometryReader`, weighted spacers, two-tone headline, new five-stop scrim) | `AuthScreen` split into `WelcomeLayout` (non-scrolling, weighted) and `FormLayout` (scrolling), same scrim in `SwoloHeroBackdrop` |
+| Profile reads like reference 2: photographic glass header, card overlapping it, large name, tags, six counts in equal columns, dedicated empty-account prompt, no repeated "Your profile" | `ProfileView` (blurred avatar backdrop, 32 pt display name, 3-line bio, equal stat frames) | `ProfileScreen` (140 dp gradient backdrop — no image loader exists in that module — overlapping card, 32 sp name, weighted stats, 3-line bio, `BottomBarInset`) |
+| Discover: reasons as chips, gradient primary Follow, explicit "Unfollow" once followed, designed empty state | `DiscoverView` | `DiscoverScreen` |
+| Every list has a designed empty state instead of blank space | `CommunitiesView`, `CrewDetailView` (13 states) | `CommunitiesScreen` (13 states) |
+| `SafetyCentreView` moved off the stock `Form` onto the tokens, guidance text kept word-for-word | `SettingsView` | already tokenised |
+
+### 20.2 Delivered
+
+| Area | iOS | Android |
+|---|---|---|
+| Tokens | `SwoloUI/SwoloDesignSystem.swift` — palette, compressed display type, radii, metrics, canvas, modifiers | `core/ui/theme/SwoloTheme.kt` — identical palette, type scale, shapes, forced dark scheme |
+| Components | `SwoloUI/SwoloComponents.swift` — header, card, paper card, section header, buttons, chips, pill picker, field style, stat, avatar, notice, empty, loading, tab bar | `core/ui/components/SwoloComponents.kt` + `SwoloSurfaces.kt` — the same set plus hero backdrop |
+| Welcome | Reference hero with scrimmed photograph, compressed headline and pill actions | Same hero via `SwoloHeroBackdrop` |
+| Navigation | Floating glass capsule replacing the system tab bar; all twelve destinations and deep links unchanged | Floating glass capsule replacing `ScrollableTabRow`; all thirteen destinations and deep links unchanged |
+| Screens | 17 views restyled (auth, verification, profile, onboarding, settings, alerts, discover, feed, venues, communities, crew, events, create event, trainers, messages, moments, check-ins) | 18 surfaces restyled (shell, auth, verification, splash, profile, discover, communities, trainers, messages, moments, check-ins, onboarding, settings, safety, notifications, feed, venues, events) |
+
+No endpoint, schema, permission, validation or user journey changed. Every accessibility identifier was retained.
+
+### 20.3 Evidence
+
+- `apps/android`: `./gradlew assembleDebug testDebugUnitTest --no-daemon` — `BUILD SUCCESSFUL` (884 tasks), debug APK assembles, and all 12 Android unit tests pass: 6 `SessionManagerTest`, 3 `CommunitySerializationTest`, 3 `EventSerializationTest`, 0 failures, 0 errors. Re-run after the second pass: `BUILD SUCCESSFUL`, APK 61,252,815 bytes, and 18 unit tests across the tree (the auth module adds 6).
+- Each Android feature module was compiled individually by its owning change (`:feature:auth`, `:core:ui`, `:app`, `:feature:feed`, `:feature:venues`, `:feature:events`, `:feature:profile`, `:feature:discover`, `:feature:communities`, `:feature:trainers`, `:feature:messages`, `:feature:moments`, `:feature:checkins`, `:feature:onboarding`, `:feature:settings`, `:feature:safety`) — `BUILD SUCCESSFUL`.
+- `apps/ios`: `swiftc -parse` over every Swift source (app, UI tests, all 23 packages) — exit 0, Swift 6.0.3.
+
+### 20.4 Not verified / gaps
+
+- No Android emulator, iOS simulator, Xcode type check, build, launch or screenshot. SwiftUI type errors, layout defects, contrast failures and floating-bar overlap are possible.
+- The Android profile header reuses the bitmap `ProfileScreen.kt` already decodes for the avatar, blurred on API 31+ and scrimmed, so no dependency was added.
+- The preview harness is an approximation written in HTML from the native layout values; it is not a render of either app.
+- Visual acceptance against the references needs the owner or a device run (KI-51).
+
+---
+
+## 22. Redesign pass — 2026-12-12
+
+Reference-driven redesign of the native presentation and navigation (ADR-070); no functional change.
+
+**Implemented**
+
+- Shared token layer re-based on the second reference set: flat ink `#09090B`, elevated `#121316`, radius 26, display tracking −1.8, tabular numerals. The canvas accent bloom and the pastel gradient button were removed; the profile no longer blurs the avatar.
+- Five primary destinations on both platforms: Feed, Explore, Moments, Messages, Profile. The bar is one floating capsule with five icon-only targets, a raised active tile, and a label plus selected state on the clickable node for screen readers. Venues, people, clubs and crews, activities and coaching sit under Explore; check-ins, safety and account sit under the profile account card; alerts sit in the Feed header on Android and in the profile card on iOS. Purchases highlight Profile, which is where their only entry lives.
+- Android: `tabRoutes`, `tabForRoute` and `selectTab` in `SwoloApp.kt`; an Explore directory; a profile account card; a full-bleed post photograph and a compact profile hero when the member has no photo.
+- iOS: five-tab shell with a custom floating bar, an Explore directory presented as sheets, a profile account card, and the same flat canvas and components.
+- `docs/DESIGN_SYSTEM.md` records tokens, components, states, accessibility and usage rules.
+
+**Evidence**
+
+- `apps/android`: `./gradlew :app:assembleDebug :app:testDebugUnitTest -Pswolo.demoMode=true` — `BUILD SUCCESSFUL`; the route/tab mapping test passes with the new five-destination list.
+- Android demo build installed and rendered in the emulator at 720×1600: feed, explore hub, people, places, clubs and crews, activities, coaching, moments, messages, profile, check-ins, account. The screenshots are the source of the preview page.
+- `https://swolo-ui-preview-zq7m3b-preview.freebuff.site` redeployed with the new screens; root, `app.js` and screen images answer 200. The same page and its 12 screenshots live in the repo at `docs/preview/`, so the evidence does not depend on the deployed copy.
+
+**Not verified**
+
+- iOS was not compiled, launched or rendered: this host has no Xcode or Swift toolchain. The Swift changes are source-reviewed only (`SignedInView.swift`, `ProfileView.swift`, `SwoloComponents.swift`, `SwoloDesignSystem.swift`, `DiscoverView.swift`).
+- The iOS Explore sections open as sheets and the account card presents sheets; neither was exercised.
+- The map stays empty in test mode; there is no style server.
+- Rendering was checked on one emulator size (720×1600 at density 300), not on tablets, large font scales or other devices.
+
+## 21. Rules for updating this file
 
 - Phase-level status values: `Not started`, `In progress`, `Blocked`, `Complete — awaiting approval`, `Accepted`, `Deferred`.
 - Deliverable-level status must use the seven statuses in [`RELEASE_GATES.md`](RELEASE_GATES.md) §1. "Complete" without the matching evidence status is not allowed.

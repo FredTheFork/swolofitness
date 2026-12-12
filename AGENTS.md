@@ -29,7 +29,7 @@ Not "later", not "small for now": **never** without an approved change to the sp
 | Background/continuous location tracking to infer schedules | Privacy and safety posture — `ADR-027`, `PRIVACY.md` §4 |
 | A claim of end-to-end encryption for messaging | Not implemented; a false security claim — `MSG-15`, `ADR-019` |
 | Minors / under-18 support | 18+ launch gate — `EXC-07`, assumption `A-01` |
-| Custom visual design, typography systems, brand work, decorative animation | Styling is a separate later phase — `EXC-08` |
+| Visual values outside the shared design tokens, decorative animation, brand redesign | The owner approved the design phase on 2026-12-10; screens must use `SwoloUI` / `:core:ui` tokens (ADR-069, amended `EXC-08`) |
 | Micropayments or monetisation products without an approved rail | Billing must be classified explicitly — `PAY-02`, `STORE_COMPLIANCE.md` §5 |
 
 If a request seems to need one of these, stop and raise it via [`docs/OPEN_QUESTIONS.md`](docs/OPEN_QUESTIONS.md). Do not "just add it quietly".

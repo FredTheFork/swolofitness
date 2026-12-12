@@ -68,7 +68,7 @@ Every feature must fit this loop. A feature that does not is out of scope, regar
 | EXC-05 | **Not a media empire.** | No algorithmic engagement maximisation, no infinite novelty feeds, no advertising product in v1. |
 | EXC-06 | **Not a marketplace first.** | Commercial features exist, but community and participation take precedence in every trade-off. |
 | EXC-07 | **Not for under-18s at launch.** | 18+ gate enforced at registration and carried through all access checks (see IDN-09). |
-| EXC-08 | **Not a design project yet.** | Functional native components only. No custom visual design, brand system, typography work, decorative animation or marketing polish until the functional platform is complete and a separate design phase is approved. |
+| EXC-08 | **Not a design project yet** — now amended. | The deferred design phase was approved by the owner on 2026-12-10 and implemented as a shared token and component layer on both platforms (ADR-069). Visual design must use those tokens; decorative animation, marketing polish and any screen that does not serve a real operation remain excluded. |
 
 ### 1.4 Platform mandate
 

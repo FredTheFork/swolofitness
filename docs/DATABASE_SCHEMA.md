@@ -765,3 +765,9 @@ Tracked in [`OPEN_QUESTIONS.md`](OPEN_QUESTIONS.md):
 - Whether Moment retention is bounded (24 hours) or persistent — currently persistent (`A-19`, `Q-07`), with schema consequences if changed.
 - Jurisdiction-specific financial retention affecting anonymisation depth (`A-12`, `Q-06`).
 - Whether paid club memberships are enabled (mixed digital/physical rail) — currently not in v1 (`Q-18`).
+
+---
+
+## Revision 0030 additions (2026-12-10)
+
+Migration `0027_staff_mfa.sql` adds `staff_recovery_code` and MFA columns on `staff_user` (pending secret, last counter, enrolled time). `0028_store_billing_receipts_holds.sql` adds `payment_due_at` on `booking`, the `expired` booking state, `store_notification` and `order_receipt`. `0029_member_invites_paid_events_outbox.sql` adds `member_invite`, `member_invite_acceptance`, paid-event columns on `event_rsvp` and `payment_order`, and `available_at`/`dead_lettered_at` on `outbox_event`. `0030_enable_marketplace.sql` turns the `payments.marketplace` feature flag on. The application table count after these migrations is **156**.

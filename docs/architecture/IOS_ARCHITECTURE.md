@@ -8,7 +8,7 @@
 | Companions | [`ANDROID_ARCHITECTURE.md`](ANDROID_ARCHITECTURE.md), [`BACKEND_ARCHITECTURE.md`](BACKEND_ARCHITECTURE.md), [`../API_SPECIFICATION.md`](../API_SPECIFICATION.md), [`../CONVENTIONS.md`](../CONVENTIONS.md) |
 | Builds | Phase 2 (project skeleton), then every feature phase |
 
-This is the specification Phase 2 turns into an Xcode project. It defines **structure and contracts**, not screens: the functional UI is built in the feature phases, and visual design is a later, separate phase (`EXC-08`).
+This is the specification Phase 2 turns into an Xcode project. It defines **structure and contracts**, not screens: the functional UI is built in the feature phases, and appearance comes from the shared `SwoloUI` token layer approved in ADR-069 (amended `EXC-08`).
 
 ---
 
@@ -17,7 +17,7 @@ This is the specification Phase 2 turns into an Xcode project. It defines **stru
 - Native Swift and SwiftUI only. No React Native, Flutter, Expo, Ionic, Capacitor, Cordova, Kotlin Multiplatform UI, PWA or WebView-hosted product surface (`EXC-03`, `EXC-04`, `PLT-00`).
 - The backend is the source of truth. The app never decides permissions, ownership, prices, capacity, membership or payment success (`AGENTS.md` R2).
 - One contract serves both platforms: `contracts/openapi/swolo.v1.yaml` and `contracts/websocket/events.schema.json` (`AGENTS.md` R3–R4).
-- Functional system components only until the separate design phase (`EXC-08`).
+- Visual design comes from the shared `SwoloUI` token and component layer (ADR-069). Screens do not invent colours, radii or type sizes; the functional exclusions in `EXC-01`/`EXC-05` still apply.
 - Every network call, permission and mutation is real. No mock data or decorative controls in a shipping path (`AGENTS.md` R1).
 - Accessibility and localisation are structural, not a later pass (`PLT-01`, `PLT-05`).
 

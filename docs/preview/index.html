@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SWOLO — the app, screen by screen</title>
+<meta name="description" content="Real screenshots of the SWOLO Android app in test mode. Look at every screen and judge the design.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <p class="wordmark">SWOLO</p>
+    <h1>The app,<br>screen by screen.</h1>
+    <p class="lede">
+      These are real screenshots of the redesigned Android app. I took them on a
+      phone emulator with test mode on. You can look at every screen and judge the
+      design. No server, no login, no setup.
+    </p>
+    <p class="badge-note"><span class="pill">TEST MODE</span> means the app uses sample data inside the phone. It does not contact a server.</p>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="grid" id="grid" aria-label="App screens"></section>
+
+  <section class="notes">
+    <h2>What you are looking at</h2>
+    <ul>
+      <li><strong>Real app, real pixels.</strong> Each picture is a screenshot of the Android build running on a phone. The layout, type and colours are the app, not a drawing of it.</li>
+      <li><strong>Five destinations.</strong> The floating bar holds Feed, Explore, Moments, Messages and Profile. Places, people, clubs, activities and coaching live inside Explore, so the bar stays short and every screen still has a way in.</li>
+      <li><strong>Sample data.</strong> The people, clubs and events are made up for test mode. Your name shows as “Demo Member” because there is no sign-up in test mode.</li>
+      <li><strong>Blank map on Places.</strong> The map needs a map server. Test mode has none, so the map card is empty. The venue list under it is real.</li>
+      <li><strong>Monogram on Profile.</strong> The profile opens on your photo. Test mode has no photo, so it shows your initial.</li>
+      <li><strong>The badge.</strong> The small “TEST MODE” label is on every screen in a test build. The release build does not have it.</li>
+    </ul>
+  </section>
+
+  <section class="notes">
+    <h2>If you like it and want to use it</h2>
+    <p>The app is Android only for now. It runs on a phone with no server: the test build answers every request inside the phone.</p>
+    <p>You need the Android Studio program to put it on a phone, or an Android phone with the app file (APK) copied over. Ask me and I will write the shortest steps for the way you want to do it.</p>
+  </section>
+
+  <footer class="foot">
+    <p>SWOLO · Android build 0.1.0-debug · test mode · 12 screens · redesigned</p>
+  </footer>
+</main>
+
+<div class="viewer" id="viewer" hidden>
+  <button class="viewer-close" id="close" aria-label="Close">×</button>
+  <button class="viewer-prev" id="prev" aria-label="Previous screen">‹</button>
+  <img id="viewer-img" alt="">
+  <button class="viewer-next" id="next" aria-label="Next screen">›</button>
+  <p class="viewer-label" id="viewer-label"></p>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

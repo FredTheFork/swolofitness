@@ -17,6 +17,21 @@ need a Mac, a phone or an Apple account.
 
 Appetize is a test tool. It is not a store, not TestFlight, and not a device.
 
+### 1.1 What the free plan allows
+
+Checked on 2026-12-11 on the Appetize pricing page:
+
+- **3 minutes** for each session.
+- **30 minutes** a month, refilled monthly.
+- **Throttled capacity**, so a session can start in a queue.
+- Two active devices.
+
+A full test pass does not fit in 3-minute sessions, and a queued start can
+fail while it loads a large APK. Use the free Google emulator on your own
+computer for the long runs; see
+[`ANDROID_EMULATOR_WINDOWS.md`](ANDROID_EMULATOR_WINDOWS.md). Keep Appetize for
+short looks at a build, or ask the owner for a paid plan.
+
 ## 2. The two files
 
 | Platform | File | What it is |
@@ -178,7 +193,11 @@ Do this instead:
    open port 8025 from the **Ports** panel; it is private to your account.
    Open **Verify your SWOLO email** and copy the whole
    `swolo://auth/verify-email?token=...` link.
-3. Take the token from the link and call the same API origin the app uses:
+3. Verify the account. The Android **Verify your email** screen has a
+   **Verification link or token** field and a **Verify this link** button.
+   Paste the whole link (or only its token) there and press the button. The
+   app calls `POST /v1/auth/verify-email` itself, so no terminal is needed.
+   The iOS Simulator build has no such field; use the `curl` call below.
 
    ```bash
    API_URL="https://<codespace-name>-3000.app.github.dev"   # or the tunnel origin
@@ -188,8 +207,15 @@ Do this instead:
      -d "{\"token\":\"$TOKEN\"}"
    ```
 
-   A `200` response with `{"verified":true}` confirms it.
-4. Return to the app and press **I've verified — check again**.
+   A `200` response with `{"verified":true}` confirms it. Windows 10 and
+   later have `curl.exe`; use PowerShell or Git Bash for the command above.
+4. Return to the app and press **I've verified — check again** if the screen is
+   still shown.
+
+Password reset uses the same idea. Send the reset email, open it in Mailpit, and
+copy the `swolo://auth/reset-password?token=...` link. In the app choose
+**Forgot password?** → **I already have a reset link**, paste the link or the
+token into *Reset link or token*, and set a new password.
 
 The app unlocks. Sign out and sign in again to test the real login path.
 

@@ -23,6 +23,111 @@ This is the "what actually happened" record — intent, decisions, surprises, lo
 
 ## 1. Entries
 
+### 2026-12-11 — Android Studio test mode with no server
+
+**Intended**: the owner asked to open and use the app in Android Studio whenever they wish, with the simplest possible setup and temporary test functionality built into the code.
+
+**Done**: debug builds now compile a `DEMO_MODE` flag that is `true` by default. `NetworkModule` installs `DemoInterceptor` on the one shared OkHttp client, so every request is answered inside the app by `DemoRouter`; no socket opens. The sandbox returns the real client DTOs for auth, `/v1/me`, taxonomy, profiles, venues, discovery, clubs, crews, events, messages, feed, check-ins, moments, trainers, products, safety, settings and legal. Login accepts any credentials and auto-signs-in once at launch, so the shell opens straight away. A **TEST MODE** badge is drawn on every screen. `closedTest` and `release` compile `DEMO_MODE=false`, so the sandbox is unreachable there. `docs/ANDROID_STUDIO.md` is the run guide, including the Java 17 Gradle JDK step, switching test mode off to use the real backend, how to remove the facility, and the list of things a test-mode pass does not prove. `AuthBindings` now takes the shared `OkHttpClient` instead of building its own, which is the only production-shaped change.
+
+**Verification**: `:app:assembleDebug` BUILD SUCCESSFUL with `-Pswolo.demoMode=true`. `DemoBackendTest` (8 tests) passes: login, `/v1/me`, feed, venues plus detail, discover, clubs and crews, conversations, and the tab route list, all through `ApiTransport` and the real repositories with the interceptor installed. The app was installed on an Android 16 x86_64 emulator and opened into the **Profile** tab with the **TEST MODE** badge and no `AndroidRuntime` failure; a system-process ANR dialog from the software-rendered emulator covered part of that run.
+
+**Surprises**: the emulator's System UI is slow under software rendering and raised "System UI isn't responding" dialogs while the app itself rendered. Gradle once lost its daemon during an emulator build, so a later build and test run was repeated with the emulator stopped; it passed.
+
+**Left undone**: not every tab was opened on a device. The sample route list in the test covers the load-time calls of each tab, but deep actions (RSVP, upload, purchase) were not exercised on a device. The Windows PC path in `docs/ANDROID_STUDIO.md` was not run on Windows.
+
+---
+
+### 2026-12-11 — local Android emulator path for Windows testers
+
+**Intended**: make the first Android test run work. The owner uploaded the APK to Appetize, waited in a queue, and got an error while Appetize downloaded the app.
+
+**Found**: the Appetize **Free** plan allows 3-minute sessions, 30 minutes a month, a throttled queue and two active devices (pricing page, 2026-12-11). A full test pass cannot run there, and a queued start can fail while it loads the 58 MB APK. The APK itself is sound: every ABI (`arm64-v8a`, `armeabi-v7a`, `x86`, `x86_64`), `minSdk` 26, `targetSdk` 36, v2 signed, zip tested, `com.swolo.app.debug` with `MainActivity` as the launcher. Registration to `POST /v1/auth/verify-email` and the reset token path were already in the build.
+
+**Done**: `scripts/android-emulator-windows.ps1` installs the Android command-line tools (and a private JDK 17 when Java is missing), the emulator and a system image, creates the `swolo-test` AVD, starts it, installs the APK and opens the app; it also sends a `swolo://` link to the app with `-VerifyLink`. `docs/ANDROID_EMULATOR_WINDOWS.md` documents the path, the Codespace origins the APK needs, the adb deep-link commands for verification and reset, and troubleshooting. `docs/APPETIZE_TESTING.md` §1.1 records the free-plan limits.
+
+**Surprises**: the Appetize free plan, not the APK, is the blocker. A hosted emulator also cannot take a `swolo://` link from a browser, but `adb shell am start -a android.intent.action.VIEW -d …` on a local emulator can, so no paste path is needed there.
+
+**Left undone**: no Windows computer ran the script. Registration, the verification mail, the paste path and the password reset were not run, because Mailpit is private to the Codespace owner and the Codespace stopped answering at 10:38.
+
+**Verification**: an Android 16 `x86_64` emulator was started in the build environment (`/dev/kvm` was available) and `adb install -r -g` answered **Success** for the 58 MB APK; the launcher activity opened in 1.1 s with no `AndroidRuntime` failure; the welcome screen, **Create your account** and **Welcome back** drew; a sign-in attempt answered *That email and password do not match.*, a real `401` from the Codespace API, which proves the network path. One defect was found and fixed: **Resend verification** broke mid-word on a 320 dp screen, so the two sign-in links now stack; the rebuilt APK was reinstalled and the fix seen. `scripts/android-emulator-windows.ps1` parses under PowerShell 7.4; `commandlinetools-win-11076708_latest.zip` answers 200; the Temurin 17 Windows JDK link answers 200; `sdkmanager --list` offers `emulator`, `platform-tools` and both system images; `:app:assembleDebug` BUILD SUCCESSFUL with the Codespace origins in `BuildConfig`.
+
+---
+
+### 2026-12-11 — hosted-emulator testing path for verification mail
+
+**Intended**: make the first Android test run possible on Appetize from a Windows PC, where the verification and reset links (`swolo://…`) cannot reach the hosted emulator.
+
+**Done**: the Android **Verify your email** screen now has a *Verification link or token* field and a *Verify this link* button that calls the real `POST /v1/auth/verify-email`; the reset form accepts either the whole `swolo://auth/reset-password?token=…` link or the bare token, and **Forgot password** now offers *I already have a reset link* so the reset form is reachable without a deep link. `docs/APPETIZE_TESTING.md` §6 documents the paste path.
+
+**Surprises**: the workspace toolchain (JDK, Android SDK) does not survive a restore, so the build needed a fresh JDK 17 and SDK 36 install before it could run.
+
+**Left undone**: no Appetize session, emulator or device ran this build. The APK still has to be built with the public origins of a running backend; the default build points at `http://10.0.2.2:3000`.
+
+**Verification**: `:app:assembleDebug` and `:app:testDebugUnitTest` — BUILD SUCCESSFUL (2026-12-11).
+
+---
+
+### 2026-12-10 — pre-publish implementation pass
+
+**Intended**: work through `PRELAUNCH_AUDIT.md` and close the code-shaped blockers: production adapters, store billing, moderation, missing product features, contracts, infrastructure, client defects.
+
+**Done**: S3/SQS/SES/Secrets adapters and `/metrics`; Apple and Google store verification with webhooks; booking-hold expiry; staff TOTP MFA and a server-rendered moderation console; licensed media screening with a fail-closed port; outbox relay; saved posts, invites, typing/presence, paid-event gating, password-free deletion, legal endpoint, receipts; OpenAPI parity at 361/361 routes; Dockerfile, Terraform, image/deploy workflows, migration/backup/restore scripts; Android navigation back stack, image decoding, theme, member profile, Play Billing catalogue and purchase screen, saved, legal, deletion, invites and typing; iOS Dynamic Type, ATS split, member profile, StoreKit 2, legal, deletion, invites and typing. Details and per-item status are in `PRELAUNCH_AUDIT.md` §17.
+
+**Left undone**: iOS was never compiled; no device or emulator ran either app; the integration suite and migrations 0027–0030 never ran against PostgreSQL; no Docker build, restore drill, live store purchase, push delivery or AWS call happened. Attestation, offline cache, adaptive layouts, full localisation, Android qualification upload, crash reporting, venue editing and recurrence gaps remain. The Jest open handle remains.
+
+**Verification**: `pnpm typecheck` pass; 77 API unit tests pass with 68 integration skipped; contract check pass (293 paths, 361 operations, parity 361/361); Android `assembleDebug` and unit tests BUILD SUCCESSFUL; `terraform validate` and `fmt -check` pass.
+
+---
+
+### 2026-12-10 — Visual design phase, second reference pass
+
+**Intended**: re-check the whole app against the owner's four reference images, including what each surface looks like with no content and with content, and fix what did not reach the reference quality.
+
+**Found** (by inspecting an HTML preview harness built from the native layout values, because neither app can be rendered here): the welcome screen put the headline directly under the wordmark with the photograph lost in a dark scrim; the profile header was a flat card with the page title repeated above it and six counts in cramped rows; Discover showed recommendations as grey bullet paragraphs and its primary Follow action was a grey chip; the Communities, Discover and crew lists showed blank space when empty; the iOS `SafetyCentreView` still used the stock `Form`; and the gradient call-to-action from reference 2 existed on neither platform.
+
+**Done**:
+- **Welcome** re-composed on both platforms to the reference order: wordmark, two-tone headline and body in the upper half, the photograph visible through the middle, actions anchored at the bottom. A five-stop scrim keeps the copy at full contrast at any image brightness. iOS uses a `GeometryReader` with weighted spacers; Android splits into a non-scrolling `WelcomeLayout` and a scrolling `FormLayout`.
+- **Profile** now reads like the reference: a photographic header (blurred avatar on iOS; a gradient band on Android, whose module has no image loader), the identity card overlapping it by 46 pt, a 32 pt display name with `@username` beneath, a 3-line bio, activity tag chips and the six counts in equal columns. The empty account gets one explicit prompt instead of a repeated title. Android gained its missing `BottomBarInset`.
+- **Discover**: reasons are chips (falling back to lines if any is longer than 40 characters), the primary Follow action is the reference's pastel gradient pill, and a followed member gets an explicit "Unfollow" chip so the label still states what a tap does. Empty state names the three profile fields that unlock matching.
+- **Empty states**: 13 on Android communities, 13 across the two iOS community views, and one on each Discover. Copy says what to do next; privacy-limited lists keep a privacy message rather than an empty-list one.
+- **Safety centre** moved onto the tokens with its guidance text word-for-word and every control preserved.
+
+**Decisions**: the gradient is used once per screen, for the primary social action only (ADR-069 still holds: no other new colour). A followed member is shown as "Unfollow", not "Following", because a button must state its action.
+
+**Verification**: Android `./gradlew :app:assembleDebug testDebugUnitTest --no-daemon` — `BUILD SUCCESSFUL`, APK 61,252,815 bytes; the full tree runs 18 unit tests, 0 failures. `swiftc -parse` over 117 Swift sources — no diagnostics. The HTML preview was screenshotted and inspected; it showed and then confirmed the welcome, profile (empty and loaded) and Discover compositions. **No iOS build and no device render exist**, so KI-51 remains open.
+
+---
+
+### 2026-12-10 — Visual design phase: the reference-derived SWOLO design system
+
+**Intended**: apply the owner's seven supplied design references to the existing native applications — the appearance only, with every screen, workflow, endpoint and permission unchanged.
+
+**Done**:
+
+- **Design system, both platforms.** `SwoloUI/SwoloDesignSystem.swift` adds the palette (ink `0A0B0D`, elevated `141619`, raised `1B1E22`, paper `F3F4F1`, ice-mint accent `7BEEE0`), a compressed display type scale, 28 pt card / 18 pt control radii, screen and tab-bar insets, a canvas with one mint bloom, and the `swoloDisplay`/`swoloEyebrow`/`swoloCanvas`/`swoloPlainSurface` modifiers. `core/ui/theme/SwoloTheme.kt` mirrors the tokens and replaces the default Material scheme with a forced dark scheme, the same type scale and the same shapes. `SwoloUI/SwoloComponents.swift` and `core/ui/components/` add the shared surfaces: screen scaffold, header, card, paper card, section header, primary/secondary/icon buttons, chips, pill picker, field style, stat, avatar, notice, empty state, loading, hero backdrop and the floating tab bar.
+- **Welcome hero.** The reference welcome screen is reproduced with one generated monochrome gym photograph per platform (`SwoloHero.imageset`, `drawable-nodpi/swolo_hero.jpg`), a gradient scrim, the compressed headline and two pill actions. All welcome, sign-in, registration, recovery and reset fields, validation and API calls are unchanged.
+- **Navigation chrome.** The stock iOS tab bar and Android `ScrollableTabRow` are replaced by the reference floating glass capsule with icon targets. All destinations, tag indices, deep-link mappings, accessibility labels and the notification-token observer are unchanged; the bar scrolls because SWOLO has twelve to thirteen destinations.
+- **Screens restyled**: seventeen iOS views (auth, verification, profile, onboarding, settings and notification inbox, discover, feed, venues, communities and crew detail, events and create event, trainers, messages, moments, check-ins) and eighteen Android surfaces (shell, auth, verification, splash, profile, discover, communities, trainers, messages, moments, check-ins, onboarding, settings, safety, notifications, feed, venues, events). Presentation only: every ViewModel/store call, form field, validation, permission gate, dialog, sheet and accessibility identifier was preserved; the Android changes compile against the same models and the two serialization tests still pass.
+- **Documentation**: ADR-069, the `EXC-08` amendment, KI-51 and KI-52, the phase record, and the architecture notes on both platforms.
+
+**Decisions**: **ADR-069** — adopt the reference direction as a shared token and component layer, amend `EXC-08` rather than delete it, forbid values outside the tokens, use photography only where the references do, and keep the functional exclusions (`EXC-01`, `EXC-05`) intact.
+
+**Surprises**:
+
+- The request contradicted `AGENTS.md` §2 / `EXC-08`, which deferred all visual design. Handled as an owner approval, not a silent exception: the exclusion is amended and the conflict is logged as KI-52.
+- This environment has no Java, Android SDK or Xcode. A JDK 17 and Android SDK 36 were installed from tarballs under `/tmp` to obtain a real Android compile; Swift 6.0.3 for Linux was installed to obtain a syntax check. Xcode and SwiftUI cannot exist on Linux, so iOS type checking needs the hosted macOS workflow.
+- A reviewer caught a genuine type error in the new `SwoloScreen`: an `AnyView?` was passed where a `View` was required. Fixed with a conditional inside the header builder. This is exactly the class of defect the missing iOS type check cannot catch, and the reason KI-51 is High.
+- Each restyled Android screen paints its own `SwoloBackground`; the shell initially painted a second one, so the mint bloom doubled. The shell now supplies only the base ink and the floating bar.
+- `SafetyCentreView` in the iOS settings file was deliberately left on stock `Form` styling because it is safety-critical and outside the screen briefs; it is the one remaining visually inconsistent surface.
+
+**Audit pass**: an independent review found defects that this pass then fixed — the floating bar's inset was reserved twice (iOS `safeAreaInset` plus 96 pt of content padding in 15 screens; the padding is removed and the safe-area inset is the single owner), `AGENTS.md` and three architecture/index documents still forbade visual design, the phase record miscounted its own delivery, seven iOS buttons still used the system prominent style, four design-system symbols were dead, and the Android shell painted a duplicate canvas. The Android bar also now scrolls its active destination into view.
+
+**Left undone**: the redesign has not been seen on a screen. The `ios` workflow must type-check and launch it; the debug APK must be installed on an emulator; the six reference-analogue surfaces need a recorded screenshot. `SafetyCentreView` still needs the tokens.
+
+**Verification**: Android `./gradlew assembleDebug testDebugUnitTest` — result recorded in `PHASE_PROGRESS.md` §20.3. Swift 6.0.3 `swiftc -parse` over every Swift source under `apps/ios` — exit 0. No iOS build, no Android run, no screenshot: the visual result is **unverified** (KI-51).
+
+---
+
 ### 2026-12-10 — iOS sign-in could not save the session
 
 **Intended**: make iOS sign-in work in Appetize and make the signed-in flow testable end to end.
@@ -685,5 +790,17 @@ A third audit pass found two defects that Phase 3 would have inherited, both now
 3. Phase 1: formalise the architecture, produce the preliminary ERD and the OpenAPI skeleton, and record the remaining ADRs.
 
 **Verification**: repository listing and Git state inspected directly; internal documentation links machine-checked; requirement and priority counts machine-counted and reconciled with the stated totals. (A full audit pass followed — see the entry above.)
+
+---
+
+## 2026-12-12 — second reference set: five destinations, flat canvas
+
+**Attempted**: implement the new reference set across both native apps: layout, presentation, navigation, not just colour.
+
+**Shipped**: the shared token layer re-based and the last decorative gradient and canvas bloom removed; five primary destinations on iOS and Android; an Explore directory that holds people, places, clubs and crews, activities and coaching; a profile account card for check-ins, alerts, safety and account; a full-bleed post photograph; a compact profile hero with a monogram when there is no photo. `docs/DESIGN_SYSTEM.md` and ADR-070 record the system and the decision.
+
+**Left**: iOS compilation and rendering, which need Xcode; verification at other screen sizes and accessibility text sizes; the empty map in test mode.
+
+**Next session**: build and run the iOS app on a simulator, check the Explore sheets and the five-tab bar, then take a tablet and large-text pass on both platforms.
 
 ---
