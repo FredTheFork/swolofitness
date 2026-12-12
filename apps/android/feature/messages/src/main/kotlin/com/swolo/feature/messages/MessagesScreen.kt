@@ -7,31 +7,33 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -42,14 +44,29 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.swolo.core.ui.components.SwoloAvatar
+import com.swolo.core.ui.components.SwoloBackground
+import com.swolo.core.ui.components.SwoloCard
+import com.swolo.core.ui.components.SwoloChip
+import com.swolo.core.ui.components.SwoloEmpty
+import com.swolo.core.ui.components.SwoloField
+import com.swolo.core.ui.components.SwoloHeader
+import com.swolo.core.ui.components.SwoloIconButton
+import com.swolo.core.ui.components.SwoloLoading
+import com.swolo.core.ui.components.SwoloNotice
+import com.swolo.core.ui.components.SwoloPrimaryButton
+import com.swolo.core.ui.components.SwoloSectionHeader
+import com.swolo.core.ui.theme.SwoloColors
+import com.swolo.core.ui.theme.SwoloRadius
+import com.swolo.core.ui.theme.SwoloSpacing
 import java.util.UUID
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MessagesScreen(
     realtimeUrl: String,
@@ -80,83 +97,18 @@ fun MessagesScreen(
 
     val selected = state.selected
     if (selected == null) {
-        Scaffold(
-            topBar = {
-                TopAppBar(
-                    title = { Text("Messages") },
-                    actions = {
-                        TextButton(onClick = { viewModel.showRequests(true) }) {
-                            Text("Requests (${state.requests.size})")
-                        }
-                        TextButton(onClick = { showDirect = true }) { Text("New message") }
-                        TextButton(onClick = { showGroup = true }) { Text("New group") }
-                    },
-                )
-            },
-        ) { padding ->
-            LazyColumn(Modifier.fillMaxSize().padding(padding)) {
-                state.error?.let { message ->
-                    item {
-                        Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text(message, color = MaterialTheme.colorScheme.error, modifier = Modifier.weight(1f))
-                            TextButton(onClick = viewModel::clearNotice) { Text("Dismiss") }
-                        }
-                    }
-                }
-                state.notice?.let { message ->
-                    item {
-                        Row(Modifier.fillMaxWidth().padding(16.dp)) {
-                            Text(message, modifier = Modifier.weight(1f))
-                            TextButton(onClick = viewModel::clearNotice) { Text("Dismiss") }
-                        }
-                    }
-                }
-                if (state.invites.isNotEmpty()) {
-                    item { SectionLabel("Invitations") }
-                    items(state.invites, key = { "invite-${it.id}" }) { invite ->
-                        InviteRow(
-                            invite = invite,
-                            onAccept = { viewModel.acceptInvite(invite) },
-                            onDecline = { viewModel.declineInvite(invite) },
-                        )
-                    }
-                }
-                if (state.loading && state.conversations.isEmpty()) {
-                    item {
-                        Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
-                            CircularProgressIndicator()
-                        }
-                    }
-                }
-                if (!state.loading && state.conversations.isEmpty()) {
-                    item {
-                        Text(
-                            "No conversations yet. Start a private conversation from a member profile or create a group.",
-                            modifier = Modifier.padding(16.dp),
-                        )
-                    }
-                }
-                items(state.conversations, key = { it.id }) { conversation ->
-                    ConversationRow(
-                        conversation = conversation,
-                        onOpen = { viewModel.open(conversation) },
-                        onArchive = { viewModel.archive(conversation) },
-                        onMute = { viewModel.mute(conversation) },
-                    )
-                }
-                if (state.archived.isNotEmpty()) {
-                    item { SectionLabel("Archived") }
-                    items(state.archived, key = { "archived-${it.id}" }) { conversation ->
-                        ConversationRow(
-                            conversation = conversation,
-                            onOpen = { viewModel.open(conversation) },
-                            onArchive = { viewModel.archive(conversation) },
-                            onMute = { viewModel.mute(conversation) },
-                        )
-                    }
-                }
-            }
-        }
+        ConversationInbox(
+            state = state,
+            onOpen = { viewModel.open(it) },
+            onArchive = { viewModel.archive(it) },
+            onMute = { viewModel.mute(it) },
+            onAcceptInvite = { viewModel.acceptInvite(it) },
+            onDeclineInvite = { viewModel.declineInvite(it) },
+            onShowRequests = { viewModel.showRequests(true) },
+            onShowDirect = { showDirect = true },
+            onShowGroup = { showGroup = true },
+            onDismissNotice = viewModel::clearNotice,
+        )
     } else {
         val listState = rememberLazyListState()
         LaunchedEffect(state.messages.size) {
@@ -164,132 +116,82 @@ fun MessagesScreen(
                 listState.animateScrollToItem(state.messages.lastIndex)
             }
         }
-        Scaffold(
-            topBar = {
-                TopAppBar(
-                    title = {
-                        Column {
-                            Text(selected.displayTitle)
-                            Text(
-                                "${selected.memberCount} members · ${selected.kind.replace('_', ' ')}",
-                                style = MaterialTheme.typography.labelSmall,
-                            )
-                        }
-                    },
-                    navigationIcon = {
-                        TextButton(onClick = viewModel::closeConversation) { Text("Back") }
-                    },
-                    actions = {
-                        TextButton(onClick = { viewModel.mute(selected) }) {
-                            Text(if (selected.mutedUntil == null) "Mute" else "Unmute")
-                        }
-                        if (selected.isGroup) {
-                            TextButton(onClick = { showMembers = true }) { Text("Members") }
-                            TextButton(onClick = { viewModel.leave(selected) }) { Text("Leave") }
-                        }
-                    },
-                )
+        MessageThread(
+            conversation = selected,
+            state = state,
+            listState = listState,
+            draft = draft,
+            replyTo = replyTo,
+            onDraftChange = { draft = it },
+            onTypingChange = viewModel::onTypingChanged,
+            onClearReply = { replyTo = null },
+            onSend = {
+                val text = draft
+                val reply = replyTo?.id
+                draft = ""
+                replyTo = null
+                viewModel.send(text, reply)
             },
-            bottomBar = {
-                Column {
-                    replyTo?.let { reply ->
-                        Row(
-                            Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant).padding(8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                "Replying to ${reply.sender?.displayName ?: "message"}",
-                                style = MaterialTheme.typography.bodySmall,
-                                modifier = Modifier.weight(1f),
-                            )
-                            TextButton(onClick = { replyTo = null }) { Text("Cancel") }
-                        }
-                    }
-                    Row(
-                        Modifier.fillMaxWidth().padding(8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        OutlinedButton(onClick = { picker.launch("*/*") }) { Text("Media +") }
-                        OutlinedTextField(
-                            value = draft,
-                            onValueChange = { draft = it },
-                            label = { Text("Message") },
-                            modifier = Modifier.weight(1f),
-                            maxLines = 4,
-                        )
-                        Button(
-                            onClick = {
-                                val text = draft
-                                val reply = replyTo?.id
-                                draft = ""
-                                replyTo = null
-                                viewModel.send(text, reply)
-                            },
-                            enabled = !state.sending && draft.isNotBlank(),
-                        ) { Text(if (state.sending) "…" else "Send") }
-                    }
-                }
-            },
-        ) { padding ->
-            Column(Modifier.fillMaxSize().padding(padding)) {
-                state.error?.let { message ->
-                    Text(
-                        message,
-                        color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.fillMaxWidth().padding(12.dp),
-                    )
-                }
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    if (state.hasMore) {
-                        item {
-                            TextButton(
-                                onClick = viewModel::loadOlder,
-                                modifier = Modifier.fillMaxWidth(),
-                            ) { Text("Load earlier messages") }
-                        }
-                    }
-                    items(state.messages, key = { it.id }) { message ->
-                        MessageBubble(
-                            message = message,
-                            mine = message.sender?.userId == selected.viewer,
-                            onReply = { replyTo = message },
-                            onMenu = { menuMessage = message },
-                        )
-                    }
-                }
-            }
-        }
+            onPickMedia = { picker.launch("*/*") },
+            onBack = viewModel::closeConversation,
+            onMute = { viewModel.mute(selected) },
+            onLeave = { viewModel.leave(selected) },
+            onShowMembers = { showMembers = true },
+            onLoadOlder = viewModel::loadOlder,
+            onReply = { replyTo = it },
+            onMenu = { menuMessage = it },
+            onDismissNotice = viewModel::clearNotice,
+        )
     }
 
     if (state.showRequests) {
         AlertDialog(
             onDismissRequest = { viewModel.showRequests(false) },
-            title = { Text("Message requests") },
+            title = { DialogTitle("Message requests") },
             text = {
                 if (state.requests.isEmpty()) {
-                    Text("No pending requests.")
+                    Text(
+                        "No pending requests.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = SwoloColors.TextSecondary,
+                    )
                 } else {
                     LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         items(state.requests, key = { it.id }) { request ->
                             Column {
-                                Text(request.requester?.displayName ?: "Member", fontWeight = FontWeight.SemiBold)
-                                Text(request.preview ?: "Wants to message you", style = MaterialTheme.typography.bodySmall)
+                                Text(
+                                    request.requester?.displayName ?: "Member",
+                                    style = MaterialTheme.typography.headlineSmall,
+                                    color = SwoloColors.TextPrimary,
+                                )
+                                Text(
+                                    request.preview ?: "Wants to message you",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = SwoloColors.TextSecondary,
+                                )
+                                Spacer(Modifier.height(6.dp))
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Button(onClick = { viewModel.acceptRequest(request) }) { Text("Accept") }
-                                    OutlinedButton(onClick = { viewModel.declineRequest(request) }) { Text("Decline") }
+                                    SwoloChip(
+                                        text = "Accept",
+                                        selected = true,
+                                        onClick = { viewModel.acceptRequest(request) },
+                                    )
+                                    SwoloChip(
+                                        text = "Decline",
+                                        selected = false,
+                                        onClick = { viewModel.declineRequest(request) },
+                                    )
                                 }
-                                HorizontalDivider()
                             }
                         }
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = { viewModel.showRequests(false) }) { Text("Close") } },
+            confirmButton = {
+                TextButton(onClick = { viewModel.showRequests(false) }) {
+                    Text("Close", color = SwoloColors.TextPrimary)
+                }
+            },
         )
     }
 
@@ -325,27 +227,38 @@ fun MessagesScreen(
     reportTarget?.let { target ->
         AlertDialog(
             onDismissRequest = { reportTarget = null },
-            title = { Text("Report message") },
-            text = { Text("Reports go to the safety team. The other member is not told who reported them.") },
+            title = { DialogTitle("Report message") },
+            text = {
+                Text(
+                    "Reports go to the safety team. The other member is not told who reported them.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = SwoloColors.TextSecondary,
+                )
+            },
             confirmButton = {
                 TextButton(onClick = {
                     viewModel.report(target)
                     reportTarget = null
-                }) { Text("Report") }
+                }) { Text("Report", color = SwoloColors.Danger) }
             },
-            dismissButton = { TextButton(onClick = { reportTarget = null }) { Text("Cancel") } },
+            dismissButton = {
+                TextButton(onClick = { reportTarget = null }) {
+                    Text("Cancel", color = SwoloColors.TextSecondary)
+                }
+            },
         )
     }
 
     editingMessage?.let { message ->
         AlertDialog(
             onDismissRequest = { editingMessage = null },
-            title = { Text("Edit message") },
+            title = { DialogTitle("Edit message") },
             text = {
-                OutlinedTextField(
+                SwoloField(
                     value = editDraft,
                     onValueChange = { editDraft = it },
-                    label = { Text("Message") },
+                    label = "Message",
+                    singleLine = false,
                     minLines = 2,
                 )
             },
@@ -356,9 +269,13 @@ fun MessagesScreen(
                         editingMessage = null
                     },
                     enabled = editDraft.isNotBlank(),
-                ) { Text("Save") }
+                ) { Text("Save", color = SwoloColors.TextPrimary) }
             },
-            dismissButton = { TextButton(onClick = { editingMessage = null }) { Text("Cancel") } },
+            dismissButton = {
+                TextButton(onClick = { editingMessage = null }) {
+                    Text("Cancel", color = SwoloColors.TextSecondary)
+                }
+            },
         )
     }
 
@@ -366,99 +283,465 @@ fun MessagesScreen(
         val conversation = state.selected
         AlertDialog(
             onDismissRequest = { menuMessage = null },
-            title = { Text("Message") },
+            title = { DialogTitle("Message") },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    TextButton(onClick = { replyTo = message; menuMessage = null }) { Text("Reply") }
-                    TextButton(onClick = { viewModel.react(message); menuMessage = null }) { Text("React") }
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    DialogAction("Reply") {
+                        replyTo = message
+                        menuMessage = null
+                    }
+                    DialogAction("React") {
+                        viewModel.react(message)
+                        menuMessage = null
+                    }
                     if (message.sender?.userId == conversation?.viewer) {
-                        TextButton(
-                            onClick = {
-                                editingMessage = message
-                                editDraft = message.body.orEmpty()
-                                menuMessage = null
-                            },
-                        ) { Text("Edit") }
-                        TextButton(onClick = { viewModel.delete(message); menuMessage = null }) {
-                            Text("Delete")
+                        DialogAction("Edit") {
+                            editingMessage = message
+                            editDraft = message.body.orEmpty()
+                            menuMessage = null
+                        }
+                        DialogAction("Delete") {
+                            viewModel.delete(message)
+                            menuMessage = null
                         }
                     } else {
-                        TextButton(onClick = { reportTarget = message; menuMessage = null }) { Text("Report") }
+                        DialogAction("Report") {
+                            reportTarget = message
+                            menuMessage = null
+                        }
                         message.sender?.let { sender ->
-                            TextButton(onClick = { viewModel.block(sender); menuMessage = null }) {
-                                Text("Block ${sender.displayName}")
+                            DialogAction("Block ${sender.displayName}") {
+                                viewModel.block(sender)
+                                menuMessage = null
                             }
                         }
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = { menuMessage = null }) { Text("Close") } },
+            confirmButton = {
+                TextButton(onClick = { menuMessage = null }) {
+                    Text("Close", color = SwoloColors.TextPrimary)
+                }
+            },
         )
     }
 }
 
-@Composable
-private fun SectionLabel(text: String) {
-    Text(
-        text,
-        style = MaterialTheme.typography.labelLarge,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
-    )
-}
+// MARK: - Inbox
 
 @Composable
-private fun InviteRow(invite: InviteDto, onAccept: () -> Unit, onDecline: () -> Unit) {
-    Column(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Text(invite.title ?: "Group invitation", fontWeight = FontWeight.SemiBold)
-        Text(invite.inviter?.displayName ?: "A member invited you", style = MaterialTheme.typography.bodySmall)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = onAccept) { Text("Accept") }
-            OutlinedButton(onClick = onDecline) { Text("Decline") }
+private fun ConversationInbox(
+    state: MessagesUiState,
+    onOpen: (ConversationDto) -> Unit,
+    onArchive: (ConversationDto) -> Unit,
+    onMute: (ConversationDto) -> Unit,
+    onAcceptInvite: (InviteDto) -> Unit,
+    onDeclineInvite: (InviteDto) -> Unit,
+    onShowRequests: () -> Unit,
+    onShowDirect: () -> Unit,
+    onShowGroup: () -> Unit,
+    onDismissNotice: () -> Unit,
+) {
+    SwoloBackground {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(
+                start = SwoloSpacing.Screen,
+                end = SwoloSpacing.Screen,
+                top = 8.dp,
+                bottom = SwoloSpacing.BottomBarInset,
+            ),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            item {
+                SwoloHeader(title = "Messages", eyebrow = "Inbox") {
+                    SwoloIconButton(
+                        icon = Icons.Filled.Add,
+                        contentDescription = "New message",
+                        onClick = onShowDirect,
+                    )
+                }
+            }
+            item {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SwoloChip(
+                        text = "Requests (${state.requests.size})",
+                        selected = state.requests.isNotEmpty(),
+                        onClick = onShowRequests,
+                    )
+                    SwoloChip(
+                        text = "New group",
+                        selected = false,
+                        onClick = onShowGroup,
+                    )
+                }
+            }
+            state.error?.let { message ->
+                item {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(Modifier.weight(1f)) {
+                            SwoloNotice(text = message, isError = true)
+                        }
+                        TextButton(onClick = onDismissNotice) {
+                            Text("Dismiss", color = SwoloColors.TextSecondary)
+                        }
+                    }
+                }
+            }
+            state.notice?.let { message ->
+                item {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(Modifier.weight(1f)) {
+                            SwoloNotice(text = message)
+                        }
+                        TextButton(onClick = onDismissNotice) {
+                            Text("Dismiss", color = SwoloColors.TextSecondary)
+                        }
+                    }
+                }
+            }
+            if (state.invites.isNotEmpty()) {
+                item { SwoloSectionHeader("Invitations") }
+                items(state.invites, key = { "invite-${it.id}" }) { invite ->
+                    InviteCard(
+                        invite = invite,
+                        onAccept = { onAcceptInvite(invite) },
+                        onDecline = { onDeclineInvite(invite) },
+                    )
+                }
+            }
+            if (state.loading && state.conversations.isEmpty()) {
+                item { SwoloLoading() }
+            }
+            if (!state.loading && state.conversations.isEmpty() && state.archived.isEmpty()) {
+                item {
+                    SwoloEmpty(
+                        title = "No conversations yet",
+                        message = "Start a private conversation from a member profile or create a group.",
+                    )
+                }
+            }
+            if (state.conversations.isNotEmpty()) {
+                item { SwoloSectionHeader("Recent") }
+            }
+            items(state.conversations, key = { it.id }) { conversation ->
+                ConversationCard(
+                    conversation = conversation,
+                    onOpen = { onOpen(conversation) },
+                    onArchive = { onArchive(conversation) },
+                    onMute = { onMute(conversation) },
+                )
+            }
+            if (state.archived.isNotEmpty()) {
+                item { SwoloSectionHeader("Archived") }
+                items(state.archived, key = { "archived-${it.id}" }) { conversation ->
+                    ConversationCard(
+                        conversation = conversation,
+                        onOpen = { onOpen(conversation) },
+                        onArchive = { onArchive(conversation) },
+                        onMute = { onMute(conversation) },
+                    )
+                }
+            }
         }
     }
 }
 
 @Composable
-private fun ConversationRow(
+private fun ConversationCard(
     conversation: ConversationDto,
     onOpen: () -> Unit,
     onArchive: () -> Unit,
     onMute: () -> Unit,
 ) {
-    Column(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+    SwoloCard(
+        modifier = Modifier.clickable(onClick = onOpen),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
+            SwoloAvatar(
+                initials = conversation.displayTitle,
+                size = 46.dp,
+            )
+            Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(conversation.displayTitle, fontWeight = FontWeight.SemiBold)
-                    if (conversation.mutedUntil != null) Text("  muted", style = MaterialTheme.typography.labelSmall)
+                    Text(
+                        text = conversation.displayTitle,
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = SwoloColors.TextPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    if (conversation.mutedUntil != null) {
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = "MUTED",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = SwoloColors.TextTertiary,
+                        )
+                    }
                 }
                 Text(
-                    conversation.lastMessagePreview ?: "No messages yet",
+                    text = conversation.lastMessagePreview ?: "No messages yet",
                     style = MaterialTheme.typography.bodySmall,
+                    color = SwoloColors.TextSecondary,
                     maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
             if (conversation.unreadCount > 0) {
-                Text(
-                    conversation.unreadCount.toString(),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                )
+                Spacer(Modifier.width(8.dp))
+                Box(
+                    modifier = Modifier
+                        .size(26.dp)
+                        .clip(CircleShape)
+                        .background(SwoloColors.Paper),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = conversation.unreadCount.toString(),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = SwoloColors.TextInverse,
+                    )
+                }
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TextButton(onClick = onOpen) { Text("Open") }
-            TextButton(onClick = onArchive) {
-                Text(if (conversation.archived) "Unarchive" else "Archive")
-            }
-            TextButton(onClick = onMute) { Text(if (conversation.mutedUntil == null) "Mute" else "Unmute") }
+            SwoloChip(text = "Open", selected = true, onClick = onOpen)
+            SwoloChip(
+                text = if (conversation.archived) "Unarchive" else "Archive",
+                selected = false,
+                onClick = onArchive,
+            )
+            SwoloChip(
+                text = if (conversation.mutedUntil == null) "Mute" else "Unmute",
+                selected = false,
+                onClick = onMute,
+            )
         }
-        HorizontalDivider()
+    }
+}
+
+@Composable
+private fun InviteCard(
+    invite: InviteDto,
+    onAccept: () -> Unit,
+    onDecline: () -> Unit,
+) {
+    SwoloCard {
+        Text(
+            text = invite.title ?: "Group invitation",
+            style = MaterialTheme.typography.headlineSmall,
+            color = SwoloColors.TextPrimary,
+        )
+        Text(
+            text = invite.inviter?.displayName ?: "A member invited you",
+            style = MaterialTheme.typography.bodySmall,
+            color = SwoloColors.TextSecondary,
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            SwoloChip(text = "Accept", selected = true, onClick = onAccept)
+            SwoloChip(text = "Decline", selected = false, onClick = onDecline)
+        }
+    }
+}
+
+// MARK: - Thread
+
+@Composable
+private fun MessageThread(
+    conversation: ConversationDto,
+    state: MessagesUiState,
+    listState: androidx.compose.foundation.lazy.LazyListState,
+    draft: String,
+    replyTo: MessageDto?,
+    onDraftChange: (String) -> Unit,
+    onTypingChange: (String) -> Unit,
+    onClearReply: () -> Unit,
+    onSend: () -> Unit,
+    onPickMedia: () -> Unit,
+    onBack: () -> Unit,
+    onMute: () -> Unit,
+    onLeave: () -> Unit,
+    onShowMembers: () -> Unit,
+    onLoadOlder: () -> Unit,
+    onReply: (MessageDto) -> Unit,
+    onMenu: (MessageDto) -> Unit,
+    onDismissNotice: () -> Unit,
+) {
+    SwoloBackground {
+        Column(Modifier.fillMaxSize().imePadding()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = SwoloSpacing.Screen)
+                    .padding(top = 8.dp, bottom = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    SwoloIconButton(
+                        icon = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Back to conversations",
+                        onClick = onBack,
+                    )
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            text = conversation.displayTitle,
+                            style = MaterialTheme.typography.displaySmall,
+                            color = SwoloColors.TextPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = "${conversation.memberCount} members · " +
+                                conversation.kind.replace('_', ' '),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = SwoloColors.TextSecondary,
+                        )
+                    }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    SwoloChip(
+                        text = if (conversation.mutedUntil == null) "Mute" else "Unmute",
+                        selected = conversation.mutedUntil != null,
+                        onClick = onMute,
+                    )
+                    if (conversation.isGroup) {
+                        SwoloChip(
+                            text = "Members",
+                            selected = false,
+                            onClick = onShowMembers,
+                        )
+                        SwoloChip(
+                            text = "Leave",
+                            selected = false,
+                            onClick = onLeave,
+                        )
+                    }
+                }
+            }
+
+            state.error?.let { message ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = SwoloSpacing.Screen),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(Modifier.weight(1f)) {
+                        SwoloNotice(text = message, isError = true)
+                    }
+                    TextButton(onClick = onDismissNotice) {
+                        Text("Dismiss", color = SwoloColors.TextSecondary)
+                    }
+                }
+            }
+
+            LazyColumn(
+                state = listState,
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .padding(horizontal = SwoloSpacing.Screen),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                if (state.hasMore) {
+                    item {
+                        TextButton(
+                            onClick = onLoadOlder,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text("Load earlier messages", color = SwoloColors.TextSecondary)
+                        }
+                    }
+                }
+                items(state.messages, key = { it.id }) { message ->
+                    MessageBubble(
+                        message = message,
+                        mine = message.sender?.userId == conversation.viewer,
+                        onReply = { onReply(message) },
+                        onMenu = { onMenu(message) },
+                    )
+                }
+            }
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(topStart = SwoloRadius.Card, topEnd = SwoloRadius.Card))
+                    .background(SwoloColors.InkElevated)
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                replyTo?.let { reply ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(SwoloRadius.Control))
+                            .background(SwoloColors.InkRaised)
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = "Replying to ${reply.sender?.displayName ?: "message"}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = SwoloColors.TextSecondary,
+                            modifier = Modifier.weight(1f),
+                        )
+                        TextButton(onClick = onClearReply) {
+                            Text("Cancel", color = SwoloColors.TextSecondary)
+                        }
+                    }
+                }
+                state.typingConversationId?.let {
+                    Text(
+                        text = "Someone is typing…",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = SwoloColors.TextSecondary,
+                    )
+                }
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    SwoloIconButton(
+                        icon = Icons.Filled.Add,
+                        contentDescription = "Attach media",
+                        onClick = onPickMedia,
+                    )
+                    Box(Modifier.weight(1f)) {
+                        SwoloField(
+                            value = draft,
+                            onValueChange = {
+                                onDraftChange(it)
+                                onTypingChange(it)
+                            },
+                            label = "Message",
+                            singleLine = false,
+                            minLines = 1,
+                        )
+                    }
+                    SwoloPrimaryButton(
+                        text = if (state.sending) "…" else "Send",
+                        onClick = onSend,
+                        enabled = !state.sending && draft.isNotBlank(),
+                        loading = state.sending,
+                        modifier = Modifier.width(104.dp),
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -474,45 +757,119 @@ private fun MessageBubble(
         horizontalAlignment = if (mine) Alignment.End else Alignment.Start,
     ) {
         if (message.kind == "system") {
-            Text(message.body.orEmpty(), style = MaterialTheme.typography.labelSmall)
+            Text(
+                text = message.body.orEmpty(),
+                style = MaterialTheme.typography.labelSmall,
+                color = SwoloColors.TextTertiary,
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .background(SwoloColors.Glass)
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+            )
             return@Column
+        }
+        if (!mine) {
+            message.sender?.displayName?.takeIf { it.isNotBlank() }?.let { name ->
+                Text(
+                    text = name,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = SwoloColors.TextTertiary,
+                    modifier = Modifier.padding(start = 6.dp, bottom = 3.dp),
+                )
+            }
         }
         message.body?.takeIf { it.isNotBlank() }?.let { body ->
             Text(
-                body,
+                text = body,
+                style = MaterialTheme.typography.bodyLarge,
+                color = if (mine) SwoloColors.TextInverse else SwoloColors.TextPrimary,
                 modifier = Modifier
-                    .background(
-                        if (mine) MaterialTheme.colorScheme.primaryContainer
-                        else MaterialTheme.colorScheme.surfaceVariant,
-                        MaterialTheme.shapes.medium,
+                    .clip(RoundedCornerShape(SwoloRadius.Control))
+                    .background(if (mine) SwoloColors.Paper else SwoloColors.InkRaised)
+                    .then(
+                        if (mine) Modifier else Modifier.border(
+                            1.dp,
+                            SwoloColors.Hairline,
+                            RoundedCornerShape(SwoloRadius.Control),
+                        ),
                     )
-                    .padding(10.dp),
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
             )
         }
         if (message.reactions.isNotEmpty()) {
-            Text(
-                message.reactions.joinToString("  ") { "${it.reaction} ${it.count}" },
-                style = MaterialTheme.typography.labelMedium,
-            )
+            Row(
+                modifier = Modifier.padding(top = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Text(
+                    text = message.reactions.joinToString("  ") { "${it.reaction} ${it.count}" },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = SwoloColors.Accent,
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(SwoloColors.Glass)
+                        .padding(horizontal = 10.dp, vertical = 4.dp),
+                )
+            }
         }
         message.attachments.forEach { attachment ->
             val url = attachment.url
             if (url != null) {
                 val uriHandler = LocalUriHandler.current
-                TextButton(onClick = { uriHandler.openUri(url) }) {
-                    Text(if (attachment.isVideo) "Play video" else "View image")
-                }
+                SwoloChip(
+                    text = if (attachment.isVideo) "Play video" else "View image",
+                    selected = false,
+                    onClick = { uriHandler.openUri(url) },
+                    modifier = Modifier.padding(top = 4.dp),
+                )
             }
         }
         message.replyToId?.let {
-            Text("Reply · ${it.take(8)}", style = MaterialTheme.typography.labelSmall)
+            Text(
+                text = "Reply · ${it.take(8)}",
+                style = MaterialTheme.typography.labelSmall,
+                color = SwoloColors.TextTertiary,
+                modifier = Modifier.padding(top = 4.dp),
+            )
         }
-        Row {
-            Text(message.createdAt.take(19).replace('T', ' '), style = MaterialTheme.typography.labelSmall)
-            if (message.editedAt != null) Text(" · edited", style = MaterialTheme.typography.labelSmall)
-            TextButton(onClick = onReply) { Text("Reply", style = MaterialTheme.typography.labelSmall) }
-            TextButton(onClick = onMenu) { Text("More", style = MaterialTheme.typography.labelSmall) }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = message.createdAt.take(19).replace('T', ' '),
+                style = MaterialTheme.typography.labelSmall,
+                color = SwoloColors.TextTertiary,
+            )
+            if (message.editedAt != null) {
+                Text(
+                    text = " · edited",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = SwoloColors.TextTertiary,
+                )
+            }
+            TextButton(onClick = onReply) {
+                Text("Reply", style = MaterialTheme.typography.labelSmall, color = SwoloColors.TextSecondary)
+            }
+            TextButton(onClick = onMenu) {
+                Text("More", style = MaterialTheme.typography.labelSmall, color = SwoloColors.TextSecondary)
+            }
         }
+    }
+}
+
+// MARK: - Dialogs
+
+@Composable
+private fun DialogTitle(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.headlineMedium,
+        color = SwoloColors.TextPrimary,
+    )
+}
+
+@Composable
+private fun DialogAction(text: String, onClick: () -> Unit) {
+    TextButton(onClick = onClick) {
+        Text(text, color = SwoloColors.TextPrimary)
     }
 }
 
@@ -521,18 +878,18 @@ private fun DirectDialog(onDismiss: () -> Unit, onStart: (String) -> Unit) {
     var memberId by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("New message") },
+        title = { DialogTitle("New message") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
+                SwoloField(
                     value = memberId,
                     onValueChange = { memberId = it.trim() },
-                    label = { Text("Member ID") },
-                    singleLine = true,
+                    label = "Member ID",
                 )
                 Text(
                     "Your messaging permissions decide whether this opens a conversation or sends a message request first.",
                     style = MaterialTheme.typography.bodySmall,
+                    color = SwoloColors.TextSecondary,
                 )
             }
         },
@@ -540,9 +897,13 @@ private fun DirectDialog(onDismiss: () -> Unit, onStart: (String) -> Unit) {
             TextButton(
                 onClick = { onStart(memberId) },
                 enabled = runCatching { UUID.fromString(memberId) }.isSuccess,
-            ) { Text("Start") }
+            ) { Text("Start", color = SwoloColors.TextPrimary) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancel", color = SwoloColors.TextSecondary)
+            }
+        },
     )
 }
 
@@ -561,26 +922,40 @@ private fun GroupMembersDialog(
     val canManage = conversation.viewerRole in setOf("owner", "admin", "administrator")
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Group members") },
+        title = { DialogTitle("Group members") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (canManage) {
-                    OutlinedTextField(
+                    SwoloField(
                         value = subject,
                         onValueChange = { subject = it },
-                        label = { Text("Group name") },
-                        singleLine = true,
+                        label = "Group name",
                     )
-                    TextButton(onClick = { onRename(subject) }, enabled = subject.isNotBlank()) {
-                        Text("Save group information")
-                    }
+                    SwoloChip(
+                        text = "Save group information",
+                        selected = subject.isNotBlank(),
+                        onClick = { onRename(subject) },
+                    )
                 }
                 LazyColumn(Modifier.height(260.dp)) {
                     items(conversation.members, key = { it.userId }) { member ->
                         Row(verticalAlignment = Alignment.CenterVertically) {
+                            SwoloAvatar(
+                                initials = member.displayName.ifBlank { member.username },
+                                size = 32.dp,
+                            )
+                            Spacer(Modifier.width(10.dp))
                             Column(Modifier.weight(1f)) {
-                                Text(member.displayName.ifBlank { member.username }, fontWeight = FontWeight.SemiBold)
-                                Text(member.role ?: "member", style = MaterialTheme.typography.labelSmall)
+                                Text(
+                                    text = member.displayName.ifBlank { member.username },
+                                    style = MaterialTheme.typography.headlineSmall,
+                                    color = SwoloColors.TextPrimary,
+                                )
+                                Text(
+                                    text = member.role ?: "member",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = SwoloColors.TextTertiary,
+                                )
                             }
                             if (canManage && member.userId != conversation.viewer) {
                                 TextButton(
@@ -588,34 +963,49 @@ private fun GroupMembersDialog(
                                         onRole(member, if (member.role == "admin") "member" else "admin")
                                     },
                                 ) {
-                                    Text(if (member.role == "admin") "Demote" else "Promote")
+                                    Text(
+                                        text = if (member.role == "admin") "Demote" else "Promote",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = SwoloColors.TextSecondary,
+                                    )
                                 }
-                                TextButton(onClick = { onRemove(member) }) { Text("Remove") }
+                                TextButton(onClick = { onRemove(member) }) {
+                                    Text(
+                                        text = "Remove",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = SwoloColors.Danger,
+                                    )
+                                }
                             }
                         }
                     }
                 }
                 if (canManage) {
-                    OutlinedTextField(
+                    SwoloField(
                         value = memberId,
                         onValueChange = { memberId = it.trim() },
-                        label = { Text("Add member by ID") },
-                        singleLine = true,
+                        label = "Add member by ID",
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TextButton(
+                        SwoloChip(
+                            text = "Add member",
+                            selected = runCatching { UUID.fromString(memberId) }.isSuccess,
                             onClick = { onAdd(memberId) },
-                            enabled = runCatching { UUID.fromString(memberId) }.isSuccess,
-                        ) { Text("Add member") }
-                        TextButton(
+                        )
+                        SwoloChip(
+                            text = "Send invite",
+                            selected = false,
                             onClick = { onInvite(memberId) },
-                            enabled = runCatching { UUID.fromString(memberId) }.isSuccess,
-                        ) { Text("Send invite") }
+                        )
                     }
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Close", color = SwoloColors.TextPrimary)
+            }
+        },
     )
 }
 
@@ -625,24 +1015,25 @@ private fun GroupDialog(onDismiss: () -> Unit, onCreate: (String, List<String>) 
     var members by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("New group") },
+        title = { DialogTitle("New group") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
+                SwoloField(
                     value = subject,
                     onValueChange = { subject = it },
-                    label = { Text("Group name") },
-                    singleLine = true,
+                    label = "Group name",
                 )
-                OutlinedTextField(
+                SwoloField(
                     value = members,
                     onValueChange = { members = it },
-                    label = { Text("Member IDs, comma separated") },
+                    label = "Member IDs, comma separated",
+                    singleLine = false,
                     minLines = 2,
                 )
                 Text(
                     "Invited members are pending until they accept and see no history from before they joined.",
                     style = MaterialTheme.typography.bodySmall,
+                    color = SwoloColors.TextSecondary,
                 )
             }
         },
@@ -655,9 +1046,13 @@ private fun GroupDialog(onDismiss: () -> Unit, onCreate: (String, List<String>) 
                     onCreate(subject, ids)
                 },
                 enabled = subject.isNotBlank() && members.isNotBlank(),
-            ) { Text("Create") }
+            ) { Text("Create", color = SwoloColors.TextPrimary) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancel", color = SwoloColors.TextSecondary)
+            }
+        },
     )
 }
 

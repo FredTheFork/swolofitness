@@ -10,6 +10,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
+import okhttp3.OkHttpClient
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -21,11 +22,12 @@ object AuthBindings {
 
     @Provides
     @Singleton
-    fun sessionApi(environment: AuthEnvironment): SessionApi =
+    fun sessionApi(environment: AuthEnvironment, client: OkHttpClient): SessionApi =
         HttpAuthApi(
             baseUrl = environment.apiBaseUrl,
             clientVersion = environment.appVersion,
             language = environment.locale,
+            client = client,
         )
 
     @Provides
@@ -56,5 +58,6 @@ object AuthBindings {
     fun apiTransport(
         environment: ApiEnvironment,
         tokens: AccessTokenProvider,
-    ): ApiTransport = ApiTransport(environment, tokens)
+        client: OkHttpClient,
+    ): ApiTransport = ApiTransport(environment, tokens, client)
 }

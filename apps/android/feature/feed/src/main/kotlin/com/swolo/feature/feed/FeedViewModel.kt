@@ -44,7 +44,9 @@ class FeedViewModel @Inject constructor(
                     posts = if (reset) emptyList() else it.posts,
                 )
             }
-            runCatching { repository.feed(scope, cursor) }
+            runCatching {
+                if (scope == "saved") repository.saved(cursor) else repository.feed(scope, cursor)
+            }
                 .onSuccess { page ->
                     _state.update {
                         it.copy(
@@ -65,6 +67,27 @@ class FeedViewModel @Inject constructor(
         if (_state.value.scope == scope) return
         _state.update { it.copy(scope = scope) }
         load()
+    }
+
+    fun unsave(post: PostDto) {
+        viewModelScope.launch {
+            runCatching { repository.save(post) }
+                .onSuccess {
+                    _state.update { state ->
+                        state.copy(
+                            posts = if (state.scope == "saved") {
+                                state.posts.filterNot { it.id == post.id }
+                            } else {
+                                state.posts.map {
+                                    if (it.id == post.id) it.copy(viewerSaved = false) else it
+                                }
+                            },
+                            notice = "Removed from saved posts.",
+                        )
+                    }
+                }
+                .onFailure { error -> _state.update { it.copy(error = repository.message(error)) } }
+        }
     }
 
     fun loadMore() {

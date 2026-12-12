@@ -11,34 +11,42 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Create
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -47,93 +55,143 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.swolo.core.ui.components.SwoloAvatar
+import com.swolo.core.ui.components.SwoloBackground
+import com.swolo.core.ui.components.SwoloCard
+import com.swolo.core.ui.components.SwoloChip
+import com.swolo.core.ui.components.SwoloEmpty
+import com.swolo.core.ui.components.SwoloHeader
+import com.swolo.core.ui.components.SwoloIconButton
+import com.swolo.core.ui.components.SwoloLoading
+import com.swolo.core.ui.components.SwoloNotice
+import com.swolo.core.ui.components.SwoloPillTabs
+import com.swolo.core.ui.components.SwoloSecondaryButton
+import com.swolo.core.ui.theme.SwoloColors
+import com.swolo.core.ui.theme.SwoloRadius
+import com.swolo.core.ui.theme.SwoloSpacing
 import java.net.URL
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun FeedScreen(viewModel: FeedViewModel = hiltViewModel()) {
+fun FeedScreen(
+    onOpenAlerts: () -> Unit = {},
+    viewModel: FeedViewModel = hiltViewModel(),
+) {
     val state by viewModel.state.collectAsState()
     var composerOpen by remember { mutableStateOf(false) }
     var topicOpen by remember { mutableStateOf(false) }
     var sharePost by remember { mutableStateOf<PostDto?>(null) }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Feed") },
-                actions = {
-                    TextButton(onClick = { composerOpen = true }) { Text("New post") }
-                },
-            )
-        },
-    ) { padding ->
+    SwoloBackground {
         LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(padding),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(top = 8.dp, bottom = SwoloSpacing.BottomBarInset),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             item {
-                Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = SwoloSpacing.Screen),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    FilterChip(
-                        selected = state.scope == "home",
-                        onClick = { viewModel.setScope("home") },
-                        label = { Text("Home") },
+                    SwoloHeader(title = "Feed", eyebrow = "Today") {
+                        SwoloIconButton(
+                            icon = Icons.Filled.Notifications,
+                            contentDescription = "Alerts",
+                            onClick = onOpenAlerts,
+                        )
+                        SwoloIconButton(
+                            icon = Icons.Filled.Create,
+                            contentDescription = "New post",
+                            onClick = { composerOpen = true },
+                        )
+                    }
+                    SwoloPillTabs(
+                        items = listOf("For you", "Following", "Saved"),
+                        selectedIndex = when (state.scope) {
+                            "home" -> 0
+                            "following" -> 1
+                            "saved" -> 2
+                            else -> -1
+                        },
+                        onSelect = { index ->
+                            viewModel.setScope(
+                                when (index) {
+                                    0 -> "home"
+                                    1 -> "following"
+                                    else -> "saved"
+                                },
+                            )
+                        },
                     )
-                    FilterChip(
-                        selected = state.scope == "following",
-                        onClick = { viewModel.setScope("following") },
-                        label = { Text("Following") },
-                    )
-                    OutlinedButton(onClick = { topicOpen = true }) { Text("Feeds") }
-                    OutlinedButton(onClick = { viewModel.load() }) { Text("Refresh") }
+                    Row(
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        SwoloChip(text = "Open a feed", selected = false, onClick = { topicOpen = true })
+                        SwoloChip(text = "Refresh", selected = false, onClick = { viewModel.load() })
+                    }
                 }
             }
             state.error?.let { message ->
                 item {
-                    Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(message, color = MaterialTheme.colorScheme.error, modifier = Modifier.weight(1f))
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = SwoloSpacing.Screen),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(Modifier.weight(1f)) {
+                            SwoloNotice(text = message, isError = true)
+                        }
                         TextButton(onClick = viewModel::clearNotice) { Text("Dismiss") }
                     }
                 }
             }
             state.notice?.let { message ->
                 item {
-                    Row(Modifier.fillMaxWidth().padding(16.dp)) {
-                        Text(message, modifier = Modifier.weight(1f))
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = SwoloSpacing.Screen),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(Modifier.weight(1f)) {
+                            SwoloNotice(text = message)
+                        }
                         TextButton(onClick = viewModel::clearNotice) { Text("Dismiss") }
                     }
                 }
             }
             if (state.loading && state.posts.isEmpty()) {
-                item {
-                    Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator()
-                    }
-                }
+                item { SwoloLoading() }
             }
             if (!state.loading && state.posts.isEmpty()) {
                 item {
-                    Text(
-                        "No posts yet. Share a training update or follow members to fill this feed.",
-                        modifier = Modifier.padding(16.dp),
+                    SwoloEmpty(
+                        title = "Nothing here yet",
+                        message = "Share a training update or follow members to fill this feed.",
+                        modifier = Modifier.padding(horizontal = SwoloSpacing.Screen),
                     )
                 }
             }
             items(state.posts, key = { it.id }) { post ->
                 PostCard(
                     post = post,
+                    modifier = Modifier.padding(horizontal = SwoloSpacing.Screen),
                     onReact = { viewModel.react(post) },
                     onComment = { viewModel.openComments(post) },
-                    onSave = { viewModel.save(post) },
+                    onSave = {
+                        if (post.viewerSaved || state.scope == "saved") {
+                            viewModel.unsave(post)
+                        } else {
+                            viewModel.save(post)
+                        }
+                    },
                     onShare = { sharePost = post },
                     onHide = { viewModel.hide(post) },
                     onDelete = { viewModel.delete(post) },
@@ -144,10 +202,11 @@ fun FeedScreen(viewModel: FeedViewModel = hiltViewModel()) {
             }
             if (state.hasMore) {
                 item {
-                    TextButton(
+                    SwoloSecondaryButton(
+                        text = "Load more",
                         onClick = viewModel::loadMore,
-                        modifier = Modifier.fillMaxWidth(),
-                    ) { Text("Load more") }
+                        modifier = Modifier.padding(horizontal = SwoloSpacing.Screen),
+                    )
                 }
             }
         }
@@ -197,6 +256,7 @@ fun FeedScreen(viewModel: FeedViewModel = hiltViewModel()) {
 @Composable
 private fun PostCard(
     post: PostDto,
+    modifier: Modifier = Modifier,
     onReact: () -> Unit,
     onComment: () -> Unit,
     onSave: () -> Unit,
@@ -208,24 +268,44 @@ private fun PostCard(
     onReport: () -> Unit,
 ) {
     var menu by remember { mutableStateOf(false) }
+    // A post is one surface with a full-bleed photograph, so it composes the
+    // card shape directly instead of using the padded SwoloCard.
     Column(
-        Modifier
+        modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp)
-            .background(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.shapes.medium)
-            .padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+            .clip(RoundedCornerShape(SwoloRadius.Card))
+            .background(SwoloColors.InkElevated)
+            .border(1.dp, SwoloColors.Hairline, RoundedCornerShape(SwoloRadius.Card)),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            SwoloAvatar(initialsOf(post.author?.displayName ?: "SWOLO member"))
+            Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
-                Text(post.author?.displayName ?: "SWOLO member", fontWeight = FontWeight.SemiBold)
                 Text(
-                    "@${post.author?.username ?: "member"} · ${post.createdAt.take(19).replace('T', ' ')}",
-                    style = MaterialTheme.typography.labelSmall,
+                    text = post.author?.displayName ?: "SWOLO member",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = SwoloColors.TextPrimary,
+                )
+                Text(
+                    text = "@${post.author?.username ?: "member"} · " +
+                        post.createdAt.take(10),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = SwoloColors.TextTertiary,
                 )
             }
             Box {
-                TextButton(onClick = { menu = true }) { Text("•••") }
+                Text(
+                    text = "•••",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = SwoloColors.TextSecondary,
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .clickable { menu = true }
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                )
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                     DropdownMenuItem(text = { Text("Hide post") }, onClick = { menu = false; onHide() })
                     DropdownMenuItem(text = { Text("Report") }, onClick = { menu = false; onReport() })
@@ -246,33 +326,97 @@ private fun PostCard(
                 }
             }
         }
-        if (post.body.isNotBlank()) Text(post.body)
+        if (post.body.isNotBlank()) {
+            Text(
+                text = post.body,
+                style = MaterialTheme.typography.bodyLarge,
+                color = SwoloColors.TextPrimary,
+                modifier = Modifier.padding(start = 18.dp, end = 18.dp),
+            )
+        }
         if (post.hashtags.isNotEmpty()) {
-            Text(post.hashtags.joinToString(" ") { "#$it" }, style = MaterialTheme.typography.labelMedium)
+            Text(
+                text = post.hashtags.joinToString(" ") { "#$it" },
+                style = MaterialTheme.typography.labelMedium,
+                color = SwoloColors.Accent,
+                modifier = Modifier.padding(start = 18.dp, end = 18.dp),
+            )
         }
         if (post.media.isNotEmpty()) {
+            // The reference feed runs photography to the card edge, so the single
+            // item is a portrait crop with no gutter.
+            Spacer(Modifier.height(12.dp))
             if (post.media.size == 1) {
-                RemoteMedia(post.media.first(), modifier = Modifier.fillMaxWidth().height(280.dp))
+                RemoteMedia(
+                    media = post.media.first(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(4f / 5f)
+                        .padding(top = 2.dp),
+                )
             } else {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     items(post.media, key = { it.id }) { media ->
-                        RemoteMedia(media, modifier = Modifier.height(220.dp).fillMaxWidth(0.8f))
+                        RemoteMedia(
+                            media = media,
+                            modifier = Modifier
+                                .height(260.dp)
+                                .fillMaxWidth(0.82f),
+                        )
                     }
                 }
             }
         }
-        HorizontalDivider()
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = onReact) {
-                Text(if (post.viewerReacted) "♥ ${post.reactionTotal}" else "♡ ${post.reactionTotal}")
-            }
-            TextButton(onClick = onComment) { Text("Comments ${post.commentCount}") }
-            TextButton(onClick = onSave) { Text(if (post.viewerSaved) "Saved" else "Save") }
-            TextButton(onClick = onShare) { Text("Share") }
-            Text("${post.visibility} · ${post.sharedCount} shares", style = MaterialTheme.typography.labelSmall)
+        Spacer(Modifier.height(12.dp))
+        HorizontalDivider(color = SwoloColors.Hairline)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            FeedAction(
+                label = if (post.viewerReacted) "♥ ${post.reactionTotal}" else "♡ ${post.reactionTotal}",
+                active = post.viewerReacted,
+                onClick = onReact,
+            )
+            FeedAction(label = "Comments ${post.commentCount}", onClick = onComment)
+            FeedAction(
+                label = if (post.viewerSaved) "Saved" else "Save",
+                active = post.viewerSaved,
+                onClick = onSave,
+            )
+            FeedAction(label = "Share", onClick = onShare)
         }
     }
 }
+
+/** Pill action on a post: keeps the original handler, restyled to the reference. */
+@Composable
+private fun FeedAction(
+    label: String,
+    onClick: () -> Unit,
+    active: Boolean = false,
+) {
+    Text(
+        text = label,
+        style = MaterialTheme.typography.labelLarge,
+        color = if (active) SwoloColors.Accent else SwoloColors.TextSecondary,
+        modifier = Modifier
+            .clip(CircleShape)
+            .background(SwoloColors.Glass)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+    )
+}
+
+private fun initialsOf(name: String): String =
+    name.split(' ')
+        .mapNotNull { part -> part.firstOrNull() }
+        .take(2)
+        .joinToString("")
 
 @Composable
 private fun RemoteMedia(media: PostMediaDto, modifier: Modifier = Modifier) {
@@ -303,9 +447,14 @@ private fun RemoteMedia(media: PostMediaDto, modifier: Modifier = Modifier) {
     }
     val url = media.url ?: return
     val bitmap by produceState<Bitmap?>(initialValue = null, url) {
-        value = runCatching {
-            URL(url).openConnection().getInputStream().use { BitmapFactory.decodeStream(it) }
-        }.getOrNull()
+        // Network and bitmap decode must never run on the main dispatcher; doing
+        // so threw NetworkOnMainThreadException, which runCatching hid, so every
+        // remote photo stayed blank.
+        value = withContext(Dispatchers.IO) {
+            runCatching {
+                URL(url).openConnection().getInputStream().use { BitmapFactory.decodeStream(it) }
+            }.getOrNull()
+        }
     }
     bitmap?.let {
         Image(

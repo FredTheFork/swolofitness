@@ -12,33 +12,30 @@ import android.os.Looper
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -48,12 +45,24 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.swolo.core.ui.components.SwoloBackground
+import com.swolo.core.ui.components.SwoloCard
+import com.swolo.core.ui.components.SwoloChip
+import com.swolo.core.ui.components.SwoloEmpty
+import com.swolo.core.ui.components.SwoloField
+import com.swolo.core.ui.components.SwoloHeader
+import com.swolo.core.ui.components.SwoloIconButton
+import com.swolo.core.ui.components.SwoloLoading
+import com.swolo.core.ui.components.SwoloNotice
+import com.swolo.core.ui.components.SwoloPrimaryButton
+import com.swolo.core.ui.components.SwoloSecondaryButton
+import com.swolo.core.ui.components.SwoloSectionHeader
+import com.swolo.core.ui.theme.SwoloColors
+import com.swolo.core.ui.theme.SwoloSpacing
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CheckInScreen(viewModel: CheckInViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsState()
@@ -74,171 +83,278 @@ fun CheckInScreen(viewModel: CheckInViewModel = hiltViewModel()) {
         }
     }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Check-ins") },
+    SwoloBackground {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = SwoloSpacing.Screen)
+                .padding(top = 8.dp, bottom = SwoloSpacing.BottomBarInset),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            SwoloHeader(
+                title = "Check-ins",
+                eyebrow = "Where you train",
                 actions = {
-                    TextButton(onClick = { statusOpen = true }) { Text("Status") }
-                    TextButton(onClick = viewModel::load) { Text("Refresh") }
+                    SwoloChip(
+                        text = "Status",
+                        selected = false,
+                        onClick = { statusOpen = true },
+                    )
+                    Box(Modifier.width(8.dp))
+                    SwoloIconButton(
+                        icon = Icons.Filled.Refresh,
+                        contentDescription = "Refresh",
+                        onClick = viewModel::load,
+                    )
                 },
             )
-        },
-    ) { padding ->
-        Column(
-            Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
+
             state.error?.let {
-                Text(it, color = MaterialTheme.colorScheme.error)
+                SwoloNotice(text = it, isError = true)
             }
             state.notice?.let {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(it, modifier = Modifier.weight(1f))
-                    TextButton(onClick = viewModel::clearNotice) { Text("Dismiss") }
+                    Box(Modifier.weight(1f)) { SwoloNotice(text = it) }
+                    TextButton(onClick = viewModel::clearNotice) {
+                        Text("Dismiss", color = SwoloColors.TextSecondary)
+                    }
                 }
             }
+
             val active = state.history.firstOrNull { it.active }
             if (active != null) {
-                Column(
-                    Modifier.fillMaxWidth()
-                        .background(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.shapes.medium)
-                        .padding(12.dp),
-                ) {
-                    Text("Training now at ${active.venue.name}", fontWeight = FontWeight.SemiBold)
+                SwoloCard {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            Modifier
+                                .width(8.dp)
+                                .then(Modifier)
+                                .background(SwoloColors.Accent, CircleShape)
+                                .padding(4.dp),
+                        )
+                        Text(
+                            text = "Training now",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = SwoloColors.Accent,
+                            modifier = Modifier.padding(start = 10.dp),
+                        )
+                    }
                     Text(
-                        "${if (active.verification == "proximity_verified") "Location verified" else "Self-reported"} · " +
-                            "visible to ${active.visibility} · ends ${active.expiresAt.take(19).replace('T', ' ')}",
-                        style = MaterialTheme.typography.bodySmall,
+                        text = active.venue.name,
+                        style = MaterialTheme.typography.displaySmall,
+                        color = SwoloColors.TextPrimary,
                     )
-                    OutlinedButton(onClick = { viewModel.cancel(active) }) { Text("End check-in") }
+                    Text(
+                        text = (if (active.verification == "proximity_verified") {
+                            "Location verified"
+                        } else {
+                            "Self-reported"
+                        }) + " · visible to ${active.visibility} · ends " +
+                            active.expiresAt.take(19).replace('T', ' '),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = SwoloColors.TextSecondary,
+                    )
+                    SwoloSecondaryButton(
+                        text = "End check-in",
+                        onClick = { viewModel.cancel(active) },
+                    )
                 }
             } else {
-                Text("Check in at a venue", style = MaterialTheme.typography.titleMedium)
-                Box {
-                    OutlinedButton(onClick = { venueMenu = true }, modifier = Modifier.fillMaxWidth()) {
-                        Text(state.selectedVenue?.let { "${it.name}, ${it.city}" } ?: "Choose a venue")
+                SwoloCard {
+                    Text(
+                        text = "Check in at a venue",
+                        style = MaterialTheme.typography.headlineLarge,
+                        color = SwoloColors.TextPrimary,
+                    )
+                    Box {
+                        SwoloSecondaryButton(
+                            text = state.selectedVenue?.let { "${it.name}, ${it.city}" }
+                                ?: "Choose a venue",
+                            onClick = { venueMenu = true },
+                        )
+                        DropdownMenu(
+                            expanded = venueMenu,
+                            onDismissRequest = { venueMenu = false },
+                        ) {
+                            state.venues.forEach { venue ->
+                                DropdownMenuItem(
+                                    text = { Text("${venue.name} · ${venue.city}") },
+                                    onClick = {
+                                        viewModel.selectVenue(venue)
+                                        venueMenu = false
+                                    },
+                                )
+                            }
+                        }
                     }
-                    DropdownMenu(expanded = venueMenu, onDismissRequest = { venueMenu = false }) {
-                        state.venues.forEach { venue ->
-                            DropdownMenuItem(
-                                text = { Text("${venue.name} · ${venue.city}") },
-                                onClick = {
-                                    viewModel.selectVenue(venue)
-                                    venueMenu = false
-                                },
+                    Text(
+                        text = "Audience",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = SwoloColors.TextTertiary,
+                    )
+                    Row(
+                        Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        listOf(
+                            "private" to "Only me",
+                            "connections" to "Connections",
+                            "followers" to "Followers",
+                            "public" to "Everyone",
+                        ).forEach { (value, label) ->
+                            SwoloChip(
+                                text = label,
+                                selected = state.visibility == value,
+                                onClick = { viewModel.setVisibility(value) },
                             )
                         }
                     }
-                }
-                Text("Audience", style = MaterialTheme.typography.labelLarge)
-                Row(
-                    Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    listOf(
-                        "private" to "Only me",
-                        "connections" to "Connections",
-                        "followers" to "Followers",
-                        "public" to "Everyone",
-                    ).forEach { (value, label) ->
-                        FilterChip(
-                            selected = state.visibility == value,
-                            onClick = { viewModel.setVisibility(value) },
-                            label = { Text(label) },
-                        )
-                    }
-                }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("Verify with my location", fontWeight = FontWeight.SemiBold)
-                        Text(
-                            "One foreground fix confirms you are near the venue. SWOLO does not record continuous movement.",
-                            style = MaterialTheme.typography.bodySmall,
-                        )
-                    }
-                    Switch(
-                        checked = state.useLocation,
-                        onCheckedChange = viewModel::setUseLocation,
-                    )
-                }
-                if (state.useLocation && locationDenied) {
-                    Text(
-                        "Location is unavailable. This check-in will be self-reported instead.",
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                }
-                Text("Duration: ${state.durationMinutes} minutes")
-                Slider(
-                    value = state.durationMinutes.toFloat(),
-                    onValueChange = { viewModel.setDuration(it.toInt()) },
-                    valueRange = 15f..720f,
-                )
-                OutlinedTextField(
-                    value = state.note,
-                    onValueChange = viewModel::setNote,
-                    label = { Text("Optional note") },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Button(
-                    onClick = {
-                        if (state.useLocation && ContextCompat.checkSelfPermission(
-                                context,
-                                Manifest.permission.ACCESS_COARSE_LOCATION,
-                            ) == PackageManager.PERMISSION_GRANTED
-                        ) {
-                            currentLocation(context) { lat, lng -> viewModel.checkIn(lat to lng) }
-                        } else if (state.useLocation) {
-                            permissionLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
-                        } else {
-                            viewModel.checkIn(null)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                text = "Verify with my location",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = SwoloColors.TextPrimary,
+                            )
+                            Text(
+                                text = "One foreground fix confirms you are near the venue. " +
+                                    "SWOLO does not record continuous movement.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = SwoloColors.TextSecondary,
+                            )
                         }
-                    },
-                    enabled = !state.busy && state.selectedVenue != null,
-                    modifier = Modifier.fillMaxWidth(),
-                ) { Text(if (state.busy) "Checking in…" else "Check in") }
+                        Switch(
+                            checked = state.useLocation,
+                            onCheckedChange = viewModel::setUseLocation,
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = SwoloColors.TextInverse,
+                                checkedTrackColor = SwoloColors.Accent,
+                                uncheckedThumbColor = SwoloColors.TextSecondary,
+                                uncheckedTrackColor = SwoloColors.InkRaised,
+                                uncheckedBorderColor = SwoloColors.Hairline,
+                            ),
+                        )
+                    }
+                    if (state.useLocation && locationDenied) {
+                        SwoloNotice(
+                            text = "Location is unavailable. This check-in will be " +
+                                "self-reported instead.",
+                        )
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = "Duration",
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = SwoloColors.TextSecondary,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Text(
+                            text = "${state.durationMinutes} min",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = SwoloColors.TextPrimary,
+                        )
+                    }
+                    Slider(
+                        value = state.durationMinutes.toFloat(),
+                        onValueChange = { viewModel.setDuration(it.toInt()) },
+                        valueRange = 15f..720f,
+                        colors = SliderDefaults.colors(
+                            thumbColor = SwoloColors.Paper,
+                            activeTrackColor = SwoloColors.Paper,
+                            inactiveTrackColor = SwoloColors.Hairline,
+                        ),
+                    )
+                    SwoloField(
+                        value = state.note,
+                        onValueChange = viewModel::setNote,
+                        label = "Optional note",
+                    )
+                    SwoloPrimaryButton(
+                        text = if (state.busy) "Checking in…" else "Check in",
+                        onClick = {
+                            if (state.useLocation && ContextCompat.checkSelfPermission(
+                                    context,
+                                    Manifest.permission.ACCESS_COARSE_LOCATION,
+                                ) == PackageManager.PERMISSION_GRANTED
+                            ) {
+                                currentLocation(context) { lat, lng -> viewModel.checkIn(lat to lng) }
+                            } else if (state.useLocation) {
+                                permissionLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
+                            } else {
+                                viewModel.checkIn(null)
+                            }
+                        },
+                        enabled = !state.busy && state.selectedVenue != null,
+                        loading = state.busy,
+                    )
+                }
             }
 
             state.status?.let { status ->
-                HorizontalDivider()
-                Text("Active status", style = MaterialTheme.typography.titleMedium)
-                Text(
-                    "${status.kind.replace('_', ' ')} · visible to ${status.audience} · ends ${status.expiresAt.take(19).replace('T', ' ')}",
-                )
-                OutlinedButton(onClick = viewModel::clearStatus) { Text("Clear status") }
-            }
-
-            HorizontalDivider()
-            Text("History", style = MaterialTheme.typography.titleMedium)
-            if (state.loading && state.history.isEmpty()) {
-                Box(Modifier.fillMaxWidth().padding(20.dp), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
+                SwoloCard {
+                    SwoloSectionHeader("Active status")
+                    Text(
+                        text = "${status.kind.replace('_', ' ')} · visible to " +
+                            "${status.audience} · ends " +
+                            status.expiresAt.take(19).replace('T', ' '),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = SwoloColors.TextSecondary,
+                    )
+                    SwoloSecondaryButton(
+                        text = "Clear status",
+                        onClick = viewModel::clearStatus,
+                    )
                 }
             }
+
+            SwoloSectionHeader("History")
+            if (state.loading && state.history.isEmpty()) {
+                SwoloLoading()
+            }
             if (!state.loading && state.history.isEmpty()) {
-                Text("No check-ins yet.")
+                SwoloEmpty(
+                    title = "No check-ins yet",
+                    message = "Check in at a venue you actually train at to build your history.",
+                )
             }
             state.history.forEach { item ->
-                Column(Modifier.fillMaxWidth()) {
-                    Text(item.venue.name, fontWeight = FontWeight.SemiBold)
+                SwoloCard {
                     Text(
-                        "${item.createdAt.take(19).replace('T', ' ')} · ${item.endedReason ?: if (item.active) "active" else "ended"} · " +
-                            (item.proximityDistanceM?.let { "$it m proximity" } ?: "self-reported"),
+                        text = item.venue.name,
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = SwoloColors.TextPrimary,
+                    )
+                    Text(
+                        text = "${item.createdAt.take(19).replace('T', ' ')} · " +
+                            (item.endedReason ?: if (item.active) "active" else "ended") +
+                            " · " + (item.proximityDistanceM?.let { "$it m proximity" }
+                                ?: "self-reported"),
                         style = MaterialTheme.typography.bodySmall,
+                        color = SwoloColors.TextTertiary,
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (item.active) {
-                            TextButton(onClick = { viewModel.cancel(item) }) { Text("End") }
+                            SwoloChip(
+                                text = "End",
+                                selected = true,
+                                onClick = { viewModel.cancel(item) },
+                            )
                         }
-                        TextButton(onClick = { viewModel.deleteHistory(item) }) { Text("Delete history") }
+                        SwoloChip(
+                            text = "Delete history",
+                            selected = false,
+                            onClick = { viewModel.deleteHistory(item) },
+                        )
                     }
-                    HorizontalDivider()
                 }
             }
             Text(
-                "Routine learning is optional and uses only authorised check-ins and attended events. " +
-                    "It can be reset in Account → Privacy. Detailed routines are never public.",
+                text = "Routine learning is optional and uses only authorised check-ins and " +
+                    "attended events. It can be reset in Account → Privacy. Detailed routines " +
+                    "are never public.",
                 style = MaterialTheme.typography.bodySmall,
+                color = SwoloColors.TextTertiary,
             )
         }
     }
@@ -271,7 +387,8 @@ private fun StatusDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Active status") },
+        containerColor = SwoloColors.InkElevated,
+        title = { Text("Active status", color = SwoloColors.TextPrimary) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(
@@ -280,45 +397,80 @@ private fun StatusDialog(
                     "open_to_session" to "Available for a session",
                     "finished" to "Finished training",
                 ).forEach { (value, label) ->
-                    FilterChip(
+                    SwoloChip(
+                        text = label,
                         selected = state.statusKind == value,
                         onClick = { onKind(value) },
-                        label = { Text(label) },
                     )
                 }
-                Text("Audience", style = MaterialTheme.typography.labelLarge)
+                Text(
+                    text = "Audience",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = SwoloColors.TextTertiary,
+                )
                 listOf(
                     "private" to "Only me",
                     "connections" to "Connections",
                     "followers" to "Followers",
                     "public" to "Everyone",
                 ).forEach { (value, label) ->
-                    FilterChip(
+                    SwoloChip(
+                        text = label,
                         selected = state.statusAudience == value,
                         onClick = { onAudience(value) },
-                        label = { Text(label) },
                     )
                 }
-                Text("Expires in ${state.statusTtl} minutes")
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = "Expires in",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = SwoloColors.TextSecondary,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        text = "${state.statusTtl} min",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = SwoloColors.TextPrimary,
+                    )
+                }
                 Slider(
                     value = state.statusTtl.toFloat(),
                     onValueChange = { onTtl(it.toInt()) },
                     valueRange = 15f..240f,
+                    colors = SliderDefaults.colors(
+                        thumbColor = SwoloColors.Paper,
+                        activeTrackColor = SwoloColors.Paper,
+                        inactiveTrackColor = SwoloColors.Hairline,
+                    ),
                 )
-                OutlinedTextField(
+                SwoloField(
                     value = state.statusNote,
                     onValueChange = onNote,
-                    label = { Text("Optional note") },
-                    modifier = Modifier.fillMaxWidth(),
+                    label = "Optional note",
                 )
                 Text(
-                    "Precise coordinates are never exposed. A status is always temporary.",
+                    text = "Precise coordinates are never exposed. A status is always temporary.",
                     style = MaterialTheme.typography.bodySmall,
+                    color = SwoloColors.TextTertiary,
+                )
+                HorizontalDivider(color = SwoloColors.Hairline)
+            }
+        },
+        confirmButton = {
+            Box(Modifier.width(140.dp)) {
+                SwoloPrimaryButton(
+                    text = "Publish",
+                    onClick = onPublish,
+                    enabled = !state.busy,
+                    loading = state.busy,
                 )
             }
         },
-        confirmButton = { Button(onClick = onPublish, enabled = !state.busy) { Text("Publish") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancel", color = SwoloColors.TextSecondary)
+            }
+        },
     )
 }
 

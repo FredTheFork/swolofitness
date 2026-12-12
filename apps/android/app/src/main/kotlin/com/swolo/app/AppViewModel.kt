@@ -26,6 +26,9 @@ private data class Me(
 private data class ResendVerificationBody(val email: String)
 
 @Serializable
+private data class VerifyEmailBody(val token: String)
+
+@Serializable
 private data class MeProfile(val username: String)
 
 data class AppUiState(
@@ -71,6 +74,55 @@ class AppViewModel @Inject constructor(
                         )
                     }
                 }
+        }
+    }
+
+    /**
+     * Accepts either the full `swolo://auth/verify-email?token=...` link from the
+     * email or the bare token. The link is the normal path; the field exists so a
+     * tester on a hosted emulator, where the mail client is not on the device, can
+     * finish verification without an adb deep link. The token is still checked by
+     * the server.
+     */
+    fun verifyEmail(linkOrToken: String) {
+        val token = linkOrToken.trim()
+            .substringAfter("token=", linkOrToken.trim())
+            .substringBefore('&')
+            .trim()
+        if (token.isBlank()) {
+            _ui.update { it.copy(verificationNotice = "Paste the verification link or its token.") }
+            return
+        }
+        viewModelScope.launch {
+            _ui.update {
+                it.copy(verificationBusy = true, verificationNotice = null, error = null)
+            }
+            runCatching {
+                api.post(
+                    "v1/auth/verify-email",
+                    api.json.encodeToString(VerifyEmailBody(token)),
+                    expected = 200,
+                )
+            }.onSuccess {
+                _ui.update {
+                    it.copy(
+                        verificationBusy = false,
+                        verificationNotice = "Email verified.",
+                    )
+                }
+                load()
+            }.onFailure { error ->
+                _ui.update {
+                    it.copy(
+                        verificationBusy = false,
+                        verificationNotice = if (error is ApiException && error.status == 0) {
+                            "No connection. Check your network and try again."
+                        } else {
+                            "That link is not valid any more. Send a new one and try again."
+                        },
+                    )
+                }
+            }
         }
     }
 

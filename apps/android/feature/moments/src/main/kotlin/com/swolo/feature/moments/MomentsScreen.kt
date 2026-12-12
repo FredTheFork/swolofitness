@@ -12,6 +12,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,19 +22,19 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -45,22 +46,40 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.swolo.core.ui.components.SwoloAvatar
+import com.swolo.core.ui.components.SwoloBackground
+import com.swolo.core.ui.components.SwoloCard
+import com.swolo.core.ui.components.SwoloCardShape
+import com.swolo.core.ui.components.SwoloChip
+import com.swolo.core.ui.components.SwoloEmpty
+import com.swolo.core.ui.components.SwoloField
+import com.swolo.core.ui.components.SwoloHeader
+import com.swolo.core.ui.components.SwoloIconButton
+import com.swolo.core.ui.components.SwoloLoading
+import com.swolo.core.ui.components.SwoloNotice
+import com.swolo.core.ui.components.SwoloPaperCard
+import com.swolo.core.ui.components.SwoloPrimaryButton
+import com.swolo.core.ui.components.SwoloSecondaryButton
+import com.swolo.core.ui.theme.SwoloColors
+import com.swolo.core.ui.theme.SwoloSpacing
 import java.net.URL
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MomentsScreen(
     clubId: String? = null,
+    viewerId: String? = null,
     viewModel: MomentViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
@@ -68,68 +87,93 @@ fun MomentsScreen(
 
     LaunchedEffect(clubId) { viewModel.load(clubId) }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(if (clubId == null) "Moments" else "Club Moments") },
-                actions = {
-                    TextButton(onClick = { cameraOpen = true }) { Text("Capture") }
-                    TextButton(onClick = { viewModel.load(clubId) }) { Text("Refresh") }
-                },
-            )
-        },
-    ) { padding ->
+    SwoloBackground {
         LazyColumn(
-            Modifier.fillMaxSize().padding(padding),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(
+                start = SwoloSpacing.Screen,
+                end = SwoloSpacing.Screen,
+                top = 8.dp,
+                bottom = SwoloSpacing.BottomBarInset,
+            ),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
+            item {
+                SwoloHeader(
+                    title = if (clubId == null) "Moments" else "Club moments",
+                    eyebrow = "Capture",
+                    actions = {
+                        SwoloIconButton(
+                            icon = Icons.Filled.Refresh,
+                            contentDescription = "Refresh",
+                            onClick = { viewModel.load(clubId) },
+                        )
+                        Box(Modifier.width(8.dp))
+                        SwoloIconButton(
+                            icon = Icons.Filled.Add,
+                            contentDescription = "Capture a Moment",
+                            onClick = { cameraOpen = true },
+                        )
+                    },
+                )
+            }
             state.prompt?.let { prompt ->
                 item {
-                    Column(
-                        Modifier.fillMaxWidth().padding(horizontal = 16.dp)
-                            .background(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.shapes.medium)
-                            .padding(12.dp),
-                    ) {
-                        Text("TODAY'S PROMPT", style = MaterialTheme.typography.labelSmall)
-                        Text(prompt.text, style = MaterialTheme.typography.titleMedium)
-                        Text("Optional. Share only if you want to.", style = MaterialTheme.typography.bodySmall)
+                    SwoloPaperCard {
+                        Text(
+                            text = "TODAY'S PROMPT",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = SwoloColors.TextInverse.copy(alpha = 0.55f),
+                        )
+                        Text(
+                            text = prompt.text,
+                            style = MaterialTheme.typography.headlineMedium,
+                            color = SwoloColors.TextInverse,
+                        )
+                        Text(
+                            text = "Optional. Share only if you want to.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = SwoloColors.TextInverse.copy(alpha = 0.6f),
+                        )
                     }
                 }
             }
             state.error?.let { message ->
                 item {
-                    Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(message, color = MaterialTheme.colorScheme.error, modifier = Modifier.weight(1f))
-                        TextButton(onClick = viewModel::clearNotice) { Text("Dismiss") }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.weight(1f)) { SwoloNotice(text = message, isError = true) }
+                        TextButton(onClick = viewModel::clearNotice) {
+                            Text("Dismiss", color = SwoloColors.TextSecondary)
+                        }
                     }
                 }
             }
             state.notice?.let { message ->
                 item {
-                    Row(Modifier.fillMaxWidth().padding(16.dp)) {
-                        Text(message, modifier = Modifier.weight(1f))
-                        TextButton(onClick = viewModel::clearNotice) { Text("Dismiss") }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.weight(1f)) { SwoloNotice(text = message) }
+                        TextButton(onClick = viewModel::clearNotice) {
+                            Text("Dismiss", color = SwoloColors.TextSecondary)
+                        }
                     }
                 }
             }
             if (state.loading && state.moments.isEmpty()) {
-                item {
-                    Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator()
-                    }
-                }
+                item { SwoloLoading() }
             }
             if (!state.loading && state.moments.isEmpty()) {
                 item {
-                    Text(
-                        "No Moments yet. Capture a genuine moment from your training — dual camera where supported, rapid sequential front-and-back where not.",
-                        modifier = Modifier.padding(16.dp),
+                    SwoloEmpty(
+                        title = "No Moments yet",
+                        message = "Capture a genuine moment from your training — dual camera " +
+                            "where supported, rapid sequential front-and-back where not.",
                     )
                 }
             }
             items(state.moments, key = { it.id }) { moment ->
                 MomentCard(
                     moment = moment,
+                    canDelete = viewerId != null && moment.author?.userId == viewerId,
                     onReact = { viewModel.react(moment) },
                     onComments = { viewModel.openComments(moment) },
                     onDelete = { viewModel.delete(moment) },
@@ -138,9 +182,10 @@ fun MomentsScreen(
             }
             if (state.hasMore) {
                 item {
-                    TextButton(onClick = viewModel::loadMore, modifier = Modifier.fillMaxWidth()) {
-                        Text("Load more")
-                    }
+                    SwoloSecondaryButton(
+                        text = "Load more",
+                        onClick = viewModel::loadMore,
+                    )
                 }
             }
         }
@@ -174,55 +219,102 @@ private fun MomentCard(
     moment: MomentDto,
     onReact: () -> Unit,
     onComments: () -> Unit,
+    canDelete: Boolean,
     onDelete: () -> Unit,
     onReport: () -> Unit,
 ) {
-    Column(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
+    val rear = moment.media.firstOrNull { it.lens == "rear" } ?: moment.media.firstOrNull()
+    val front = moment.media.firstOrNull { it.lens == "front" }
+    SwoloCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
+            SwoloAvatar(initials = moment.author?.displayName ?: "SW", size = 40.dp)
+            Box(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
-                Text(moment.author?.displayName ?: "SWOLO member", fontWeight = FontWeight.SemiBold)
                 Text(
-                    "${moment.capturedAt.take(19).replace('T', ' ')} · ${moment.captureMode.replace('_', ' ')}",
+                    text = moment.author?.displayName ?: "SWOLO member",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = SwoloColors.TextPrimary,
+                )
+                Text(
+                    text = moment.capturedAt.take(10) + " · " +
+                        moment.captureMode.replace('_', ' '),
                     style = MaterialTheme.typography.labelSmall,
+                    color = SwoloColors.TextTertiary,
                 )
             }
-            TextButton(onClick = onReport) { Text("Report") }
-            TextButton(onClick = onDelete) { Text("Delete") }
+            SwoloChip(text = "Report", selected = false, onClick = onReport)
         }
-        val rear = moment.media.firstOrNull { it.lens == "rear" } ?: moment.media.firstOrNull()
-        val front = moment.media.firstOrNull { it.lens == "front" }
-        Box {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(SwoloCardShape),
+        ) {
             rear?.url?.let {
-                RemoteMomentImage(it, Modifier.fillMaxWidth().height(340.dp))
+                RemoteMomentImage(it, Modifier.fillMaxWidth().height(320.dp))
             }
             front?.url?.let {
                 RemoteMomentImage(
                     it,
-                    Modifier.width(110.dp).height(150.dp).padding(8.dp),
+                    Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(10.dp)
+                        .width(104.dp)
+                        .height(140.dp)
+                        .clip(RoundedCornerShape(14.dp)),
                 )
             }
         }
-        moment.caption?.takeIf { it.isNotBlank() }?.let { Text(it) }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = onReact) {
-                Text(if (moment.viewerReacted) "♥ ${moment.reactionCount}" else "♡ ${moment.reactionCount}")
-            }
-            TextButton(onClick = onComments) { Text("Comments ${moment.commentCount}") }
-            Text(moment.visibility, style = MaterialTheme.typography.labelSmall)
+        moment.caption?.takeIf { it.isNotBlank() }?.let {
+            Text(
+                text = it,
+                style = MaterialTheme.typography.bodyLarge,
+                color = SwoloColors.TextPrimary,
+            )
         }
-        HorizontalDivider()
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            SwoloChip(
+                text = "${moment.reactionCount}",
+                selected = moment.viewerReacted,
+                onClick = onReact,
+                icon = if (moment.viewerReacted) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+            )
+            SwoloChip(
+                text = "Comments ${moment.commentCount}",
+                selected = false,
+                onClick = onComments,
+            )
+            Box(Modifier.weight(1f))
+            Text(
+                text = moment.visibility.replace('_', ' '),
+                style = MaterialTheme.typography.labelSmall,
+                color = SwoloColors.TextTertiary,
+            )
+        }
+        if (canDelete) {
+            HorizontalDivider(color = SwoloColors.Hairline)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = onDelete) {
+                    Text("Delete", color = SwoloColors.Danger)
+                }
+                Box(Modifier.weight(1f))
+            }
+        }
     }
 }
 
 @Composable
 private fun RemoteMomentImage(url: String, modifier: Modifier = Modifier) {
     val bitmap by produceState<Bitmap?>(null, url) {
-        value = runCatching {
-            URL(url).openConnection().getInputStream().use { BitmapFactory.decodeStream(it) }
-        }.getOrNull()
+        // Decode off the main dispatcher; the previous version threw
+        // NetworkOnMainThreadException and showed an empty frame.
+        value = withContext(Dispatchers.IO) {
+            runCatching {
+                URL(url).openConnection().getInputStream().use { BitmapFactory.decodeStream(it) }
+            }.getOrNull()
+        }
     }
     bitmap?.let {
         Image(
@@ -231,7 +323,7 @@ private fun RemoteMomentImage(url: String, modifier: Modifier = Modifier) {
             modifier = modifier,
             contentScale = ContentScale.Crop,
         )
-    } ?: Box(modifier.background(MaterialTheme.colorScheme.surfaceVariant))
+    } ?: Box(modifier.background(SwoloColors.InkRaised))
 }
 
 @Composable
@@ -280,19 +372,33 @@ private fun MomentCameraScreen(
     }
 
     if (!permitted) {
-        Column(
-            Modifier.fillMaxSize().background(Color.Black).padding(24.dp),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(
-                "SWOLO needs camera access to capture a Moment. You can keep using the feed without it.",
-                color = Color.White,
-            )
-            Button(onClick = { permissionLauncher.launch(Manifest.permission.CAMERA) }) {
-                Text("Allow camera")
+        SwoloBackground {
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .padding(24.dp),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                SwoloHeader(title = "Camera access", eyebrow = "Moments")
+                Box(Modifier.height(16.dp))
+                SwoloCard {
+                    Text(
+                        text = "SWOLO needs camera access to capture a Moment. You can keep " +
+                            "using the feed without it.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = SwoloColors.TextSecondary,
+                    )
+                }
+                Box(Modifier.height(16.dp))
+                SwoloPrimaryButton(
+                    text = "Allow camera",
+                    onClick = { permissionLauncher.launch(Manifest.permission.CAMERA) },
+                )
+                TextButton(onClick = onDismiss) {
+                    Text("Back", color = SwoloColors.TextTertiary)
+                }
             }
-            TextButton(onClick = onDismiss) { Text("Back", color = Color.White) }
         }
         return
     }
@@ -307,7 +413,8 @@ private fun MomentCameraScreen(
                         .align(Alignment.TopEnd)
                         .padding(16.dp)
                         .width(110.dp)
-                        .height(150.dp),
+                        .height(150.dp)
+                        .clip(RoundedCornerShape(14.dp)),
                 )
             }
             Column(
@@ -315,64 +422,96 @@ private fun MomentCameraScreen(
                 verticalArrangement = Arrangement.SpaceBetween,
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = onDismiss) { Text("Close", color = Color.White) }
+                    SwoloIconButton(
+                        icon = Icons.Filled.Close,
+                        contentDescription = "Close",
+                        onClick = onDismiss,
+                    )
+                    Box(Modifier.width(12.dp))
                     Text(
-                        if (supportsDual) "Dual camera available" else "Sequential camera mode",
-                        color = Color.White,
+                        text = if (supportsDual) "Dual camera available" else "Sequential camera mode",
+                        color = SwoloColors.TextPrimary,
                         style = MaterialTheme.typography.labelMedium,
                         modifier = Modifier.weight(1f),
                     )
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     prompt?.let {
-                        Text(it.text, color = Color.White, style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            text = it.text,
+                            color = SwoloColors.TextPrimary,
+                            style = MaterialTheme.typography.headlineSmall,
+                        )
+                        Box(Modifier.height(6.dp))
                     }
                     Text(
-                        if (supportsDual) {
+                        text = if (supportsDual) {
                             "Front and rear capture together."
                         } else {
-                            "This device captures front and rear one after the other. Hold still between shots."
+                            "This device captures front and rear one after the other. " +
+                                "Hold still between shots."
                         },
-                        color = Color.White.copy(alpha = 0.8f),
+                        color = SwoloColors.TextSecondary,
                         style = MaterialTheme.typography.bodySmall,
                     )
-                    captureError?.let { Text(it, color = Color(0xFFFF8A80)) }
-                    if (!ready) {
-                        CircularProgressIndicator(color = Color.White)
+                    captureError?.let {
+                        Box(Modifier.height(6.dp))
+                        Text(it, color = SwoloColors.Danger)
                     }
-                    Button(
-                        onClick = {
-                            captureError = null
-                            controller.capture(
-                                onCaptured = { result -> captured = result },
-                                onError = { captureError = it },
-                            )
-                        },
-                        enabled = ready,
-                    ) { Text("Capture Moment") }
+                    if (!ready) {
+                        CircularProgressIndicator(color = SwoloColors.Accent, strokeWidth = 2.dp)
+                    }
+                    Box(Modifier.height(12.dp))
+                    Box(Modifier.width(220.dp)) {
+                        SwoloPrimaryButton(
+                            text = "Capture Moment",
+                            enabled = ready,
+                            onClick = {
+                                captureError = null
+                                controller.capture(
+                                    onCaptured = { result -> captured = result },
+                                    onError = { captureError = it },
+                                )
+                            },
+                        )
+                    }
                 }
             }
         } else {
-            val result = captured!!
+            val result = captured ?: return@Box
             Column(
                 Modifier.fillMaxSize().padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = {
-                        captured = null
-                        controller.start { ready = it }
-                    }) { Text("Retake", color = Color.White) }
-                    Text(
-                        when (result.mode) {
-                            "dual" -> "Dual capture"
-                            "sequential" -> "Sequential capture"
-                            else -> "Single capture"
-                        },
-                        color = Color.White,
-                        modifier = Modifier.weight(1f),
+                    Row(
+                        Modifier.weight(1f),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        SwoloChip(
+                            text = "Retake",
+                            selected = false,
+                            onClick = {
+                                captured = null
+                                controller.start { ready = it }
+                            },
+                        )
+                        Text(
+                            text = when (result.mode) {
+                                "dual" -> "Dual capture"
+                                "sequential" -> "Sequential capture"
+                                else -> "Single capture"
+                            },
+                            color = SwoloColors.TextSecondary,
+                            style = MaterialTheme.typography.labelMedium,
+                        )
+                    }
+                    SwoloChip(
+                        text = "Publish",
+                        selected = true,
+                        onClick = { publishOpen = true },
                     )
-                    TextButton(onClick = { publishOpen = true }) { Text("Publish", color = Color.White) }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     result.rear?.let { bytes ->
@@ -380,7 +519,10 @@ private fun MomentCameraScreen(
                             Image(
                                 bitmap = bitmap.asImageBitmap(),
                                 contentDescription = "Rear capture preview",
-                                modifier = Modifier.weight(1f).fillMaxHeight(0.7f),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight(0.7f)
+                                    .clip(RoundedCornerShape(18.dp)),
                                 contentScale = ContentScale.Crop,
                             )
                         }
@@ -390,23 +532,28 @@ private fun MomentCameraScreen(
                             Image(
                                 bitmap = bitmap.asImageBitmap(),
                                 contentDescription = "Front capture preview",
-                                modifier = Modifier.width(120.dp).height(180.dp),
+                                modifier = Modifier
+                                    .width(120.dp)
+                                    .height(180.dp)
+                                    .clip(RoundedCornerShape(18.dp)),
                                 contentScale = ContentScale.Crop,
                             )
                         }
                     }
                 }
                 Text(
-                    "Captured ${result.capturedAt.take(19).replace('T', ' ')}. The timestamp is stored with the Moment.",
-                    color = Color.White.copy(alpha = 0.7f),
+                    text = "Captured ${result.capturedAt.take(19).replace('T', ' ')}. " +
+                        "The timestamp is stored with the Moment.",
+                    color = SwoloColors.TextTertiary,
                     style = MaterialTheme.typography.labelSmall,
                 )
-                error?.let { Text(it, color = Color(0xFFFF8A80)) }
+                error?.let { Text(it, color = SwoloColors.Danger) }
             }
         }
     }
 
-    if (publishOpen && captured != null) {
+    val pendingCapture = captured
+    if (publishOpen && pendingCapture != null) {
         PublishDialog(
             prompt = prompt,
             clubId = clubId,
@@ -414,7 +561,7 @@ private fun MomentCameraScreen(
             error = error,
             onDismiss = { publishOpen = false },
             onPublish = { visibility, caption, club ->
-                onPublish(captured!!, visibility, caption, club)
+                onPublish(pendingCapture, visibility, caption, club)
             },
         )
     }
@@ -434,18 +581,29 @@ private fun PublishDialog(
     var clubText by remember { mutableStateOf(clubId.orEmpty()) }
     AlertDialog(
         onDismissRequest = { if (!publishing) onDismiss() },
-        title = { Text("Publish Moment") },
+        title = { Text("Publish Moment", color = SwoloColors.TextPrimary) },
+        containerColor = SwoloColors.InkElevated,
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                prompt?.let { Text(it.text, style = MaterialTheme.typography.bodySmall) }
-                OutlinedTextField(
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                prompt?.let {
+                    Text(
+                        text = it.text,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = SwoloColors.TextSecondary,
+                    )
+                }
+                SwoloField(
                     value = caption,
                     onValueChange = { caption = it },
-                    label = { Text("Caption") },
+                    label = "Caption",
+                    singleLine = false,
                     minLines = 2,
-                    modifier = Modifier.fillMaxWidth(),
                 )
-                Text("Audience", style = MaterialTheme.typography.labelLarge)
+                Text(
+                    text = "Audience",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = SwoloColors.TextTertiary,
+                )
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf(
                         "followers" to "Followers",
@@ -453,39 +611,49 @@ private fun PublishDialog(
                         "public" to "Everyone",
                         "club" to "Club",
                     ).forEach { (value, label) ->
-                        FilterChip(
+                        SwoloChip(
+                            text = label,
                             selected = visibility == value,
                             onClick = { visibility = value },
-                            label = { Text(label) },
                         )
                     }
                 }
                 if (visibility == "club" || clubId != null) {
-                    OutlinedTextField(
+                    SwoloField(
                         value = clubText,
                         onValueChange = { clubText = it },
-                        label = { Text("Club ID") },
+                        label = "Club ID",
                         enabled = clubId == null,
-                        modifier = Modifier.fillMaxWidth(),
                     )
                 }
                 Text(
-                    "Club Moments are visible only to members. The server checks membership before publishing and reading.",
+                    text = "Club Moments are visible only to members. The server checks " +
+                        "membership before publishing and reading.",
                     style = MaterialTheme.typography.bodySmall,
+                    color = SwoloColors.TextTertiary,
                 )
-                error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                error?.let { Text(it, color = SwoloColors.Danger) }
             }
         },
         confirmButton = {
-            Button(
-                onClick = {
-                    val club = clubId ?: clubText.trim().ifBlank { null }
-                    onPublish(visibility, caption, club)
-                },
-                enabled = !publishing && (visibility != "club" || clubId != null || clubText.isNotBlank()),
-            ) { Text(if (publishing) "Publishing…" else "Publish") }
+            Box(Modifier.width(150.dp)) {
+                SwoloPrimaryButton(
+                    text = if (publishing) "Publishing…" else "Publish",
+                    enabled = !publishing &&
+                        (visibility != "club" || clubId != null || clubText.isNotBlank()),
+                    loading = publishing,
+                    onClick = {
+                        val club = clubId ?: clubText.trim().ifBlank { null }
+                        onPublish(visibility, caption, club)
+                    },
+                )
+            }
         },
-        dismissButton = { TextButton(onClick = onDismiss, enabled = !publishing) { Text("Back") } },
+        dismissButton = {
+            TextButton(onClick = onDismiss, enabled = !publishing) {
+                Text("Back", color = SwoloColors.TextSecondary)
+            }
+        },
     )
 }
 
@@ -499,42 +667,69 @@ private fun CommentDialog(
     var draft by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Comments") },
+        title = { Text("Comments", color = SwoloColors.TextPrimary) },
+        containerColor = SwoloColors.InkElevated,
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (comments.isEmpty()) {
-                    Text("No comments yet.")
+                    Text(
+                        text = "No comments yet.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = SwoloColors.TextSecondary,
+                    )
                 } else {
                     LazyColumn(Modifier.height(300.dp)) {
                         items(comments, key = { it.id }) { comment ->
                             Column {
-                                Text(comment.author?.displayName ?: "Member", fontWeight = FontWeight.SemiBold)
-                                Text(comment.body)
-                                TextButton(onClick = { onDelete(comment) }) { Text("Delete") }
-                                HorizontalDivider()
+                                Text(
+                                    text = comment.author?.displayName ?: "Member",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = SwoloColors.TextPrimary,
+                                )
+                                Text(
+                                    text = comment.body,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = SwoloColors.TextSecondary,
+                                )
+                                TextButton(onClick = { onDelete(comment) }) {
+                                    Text("Delete", color = SwoloColors.Danger)
+                                }
+                                HorizontalDivider(color = SwoloColors.Hairline)
                             }
                         }
                     }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    OutlinedTextField(
-                        value = draft,
-                        onValueChange = { draft = it },
-                        label = { Text("Add a comment") },
-                        modifier = Modifier.weight(1f),
-                        maxLines = 3,
-                    )
-                    Button(
-                        onClick = {
-                            val text = draft
-                            draft = ""
-                            onComment(text)
-                        },
-                        enabled = draft.isNotBlank(),
-                    ) { Text("Send") }
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(Modifier.weight(1f)) {
+                        SwoloField(
+                            value = draft,
+                            onValueChange = { draft = it },
+                            label = "Add a comment",
+                            singleLine = false,
+                            minLines = 1,
+                        )
+                    }
+                    Box(Modifier.width(96.dp)) {
+                        SwoloPrimaryButton(
+                            text = "Send",
+                            enabled = draft.isNotBlank(),
+                            onClick = {
+                                val text = draft
+                                draft = ""
+                                onComment(text)
+                            },
+                        )
+                    }
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Close", color = SwoloColors.TextSecondary)
+            }
+        },
     )
 }

@@ -63,7 +63,21 @@ class SafetyViewModel @Inject constructor(
     fun clearNotice() = _state.update { it.copy(error = null, notice = null) }
 
     fun setTargetType(value: String) = _state.update { it.copy(targetType = value) }
-    fun setTargetId(value: String) = _state.update { it.copy(targetId = value) }
+
+    /** Opens the report form with a target supplied by the content surface. */
+    fun prepareReport(targetType: String, targetId: String) {
+        _state.update {
+            it.copy(
+                tab = 1,
+                targetType = targetType,
+                targetId = targetId,
+                error = null,
+                notice = null,
+            )
+        }
+    }
+
+    fun clearReportTarget() = _state.update { it.copy(targetId = "", detail = "") }
     fun setReason(value: String) = _state.update { it.copy(reason = value) }
     fun setDetail(value: String) = _state.update { it.copy(detail = value) }
     fun setContactName(value: String) = _state.update { it.copy(contactName = value) }
@@ -112,7 +126,7 @@ class SafetyViewModel @Inject constructor(
 
     fun submitReport() = action("Report submitted for review.") {
         val current = _state.value
-        require(current.targetId.isNotBlank()) { "Enter the target ID." }
+        require(current.targetId.isNotBlank()) { "Open the content you want to report." }
         require(current.detail.length >= 3 || current.detail.isBlank()) {
             "Add at least three characters of detail, or leave it empty."
         }

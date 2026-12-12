@@ -8,6 +8,10 @@ plugins {
 fun quoted(value: String): String =
     "\"${value.replace("\\", "\\\\").replace("\"", "\\\"")}\""
 
+// TEMPORARY test facility: debug builds answer every API call inside the app,
+// so the project runs in Android Studio with no server. Set
+// -Pswolo.demoMode=false to talk to the real backend from a debug build.
+val demoMode = providers.gradleProperty("swolo.demoMode").getOrElse("true").toBoolean()
 val debugApiBaseUrl = providers.gradleProperty("swolo.debugApiBaseUrl")
     .getOrElse("http://10.0.2.2:3000")
 val debugRealtimeUrl = providers.gradleProperty("swolo.debugRealtimeUrl")
@@ -73,6 +77,7 @@ android {
             buildConfigField("String", "API_BASE_URL", quoted(debugApiBaseUrl))
             buildConfigField("String", "REALTIME_URL", quoted(debugRealtimeUrl))
             buildConfigField("String", "MAP_STYLE_URL", quoted(debugApiBaseUrl + mapStylePath))
+            buildConfigField("boolean", "DEMO_MODE", demoMode.toString())
         }
 
         create("closedTest") {
@@ -86,6 +91,8 @@ android {
             buildConfigField("String", "API_BASE_URL", quoted(closedTestApiBaseUrl))
             buildConfigField("String", "REALTIME_URL", quoted(closedTestRealtimeUrl))
             buildConfigField("String", "MAP_STYLE_URL", quoted(closedTestApiBaseUrl + mapStylePath))
+            // TEST MODE never exists outside debug.
+            buildConfigField("boolean", "DEMO_MODE", "false")
         }
 
         release {
@@ -102,6 +109,7 @@ android {
             buildConfigField("String", "API_BASE_URL", quoted(productionApiBaseUrl))
             buildConfigField("String", "REALTIME_URL", quoted(productionRealtimeUrl))
             buildConfigField("String", "MAP_STYLE_URL", quoted(productionApiBaseUrl + mapStylePath))
+            buildConfigField("boolean", "DEMO_MODE", "false")
         }
     }
 
@@ -141,6 +149,7 @@ dependencies {
     implementation(project(":feature:checkins"))
     implementation(project(":feature:moments"))
     implementation(project(":feature:trainers"))
+    implementation(project(":feature:billing"))
 
     implementation(libs.firebase.messaging)
     implementation(libs.androidx.core.ktx)
@@ -150,6 +159,7 @@ dependencies {
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.hilt.navigation.compose)
     implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.okhttp)
 
     testImplementation(libs.junit.jupiter)
     testImplementation(libs.kotlin.test.junit5)

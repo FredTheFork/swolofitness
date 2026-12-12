@@ -3,6 +3,8 @@ package com.swolo.feature.communities
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,28 +22,26 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -50,11 +50,30 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.swolo.core.ui.components.SwoloAvatar
+import com.swolo.core.ui.components.SwoloBackground
+import com.swolo.core.ui.components.SwoloCard
+import com.swolo.core.ui.components.SwoloChip
+import com.swolo.core.ui.components.SwoloEmpty
+import com.swolo.core.ui.components.SwoloField
+import com.swolo.core.ui.components.SwoloHeader
+import com.swolo.core.ui.components.SwoloLoading
+import com.swolo.core.ui.components.SwoloNotice
+import com.swolo.core.ui.components.SwoloPillTabs
+import com.swolo.core.ui.components.SwoloSecondaryButton
+import com.swolo.core.ui.components.SwoloStat
+import com.swolo.core.ui.theme.SwoloColors
+import com.swolo.core.ui.theme.SwoloRadius
+import com.swolo.core.ui.theme.SwoloSpacing
 import java.net.URL
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -73,21 +92,21 @@ fun CommunitiesScreen(viewModel: CommunitiesViewModel = hiltViewModel()) {
     var showPermissions by remember { mutableStateOf(false) }
     var buddyTarget by remember { mutableStateOf<ClubMemberDto?>(null) }
 
-    Scaffold(
-        topBar = { TopAppBar(title = { Text("Communities") }) },
-    ) { padding ->
+    SwoloBackground {
         LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             item {
-                Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+                Column(modifier = Modifier.padding(horizontal = SwoloSpacing.Screen)) {
+                    SwoloHeader(title = "Communities", eyebrow = "Clubs and crews")
+                    Spacer(Modifier.height(8.dp))
                     Text(
                         "Clubs, crews and the people who train together.",
                         style = MaterialTheme.typography.bodySmall,
+                        color = SwoloColors.TextSecondary,
                     )
+                    Spacer(Modifier.height(10.dp))
                     Row(
                         modifier = Modifier.horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -125,12 +144,12 @@ fun CommunitiesScreen(viewModel: CommunitiesViewModel = hiltViewModel()) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp),
+                            .padding(horizontal = SwoloSpacing.Screen),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(
-                            message,
-                            color = MaterialTheme.colorScheme.error,
+                        SwoloNotice(
+                            text = message,
+                            isError = true,
                             modifier = Modifier.weight(1f),
                         )
                         TextButton(onClick = viewModel::clearMessage) { Text("Dismiss") }
@@ -142,10 +161,10 @@ fun CommunitiesScreen(viewModel: CommunitiesViewModel = hiltViewModel()) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp),
+                            .padding(horizontal = SwoloSpacing.Screen),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(message, modifier = Modifier.weight(1f))
+                        SwoloNotice(text = message, modifier = Modifier.weight(1f))
                         TextButton(onClick = viewModel::clearMessage) { Text("Dismiss") }
                     }
                 }
@@ -157,15 +176,14 @@ fun CommunitiesScreen(viewModel: CommunitiesViewModel = hiltViewModel()) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 16.dp),
+                                .padding(horizontal = SwoloSpacing.Screen),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            OutlinedTextField(
+                            SwoloField(
                                 value = state.query,
                                 onValueChange = viewModel::setQuery,
-                                label = { Text("Search clubs") },
-                                singleLine = true,
+                                label = "Search clubs",
                                 modifier = Modifier.weight(1f),
                             )
                             Button(onClick = { viewModel.loadClubs() }) { Text("Search") }
@@ -173,7 +191,7 @@ fun CommunitiesScreen(viewModel: CommunitiesViewModel = hiltViewModel()) {
                     }
                     item {
                         Row(
-                            modifier = Modifier.padding(horizontal = 16.dp),
+                            modifier = Modifier.padding(horizontal = SwoloSpacing.Screen),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             FilterChip(
@@ -192,7 +210,13 @@ fun CommunitiesScreen(viewModel: CommunitiesViewModel = hiltViewModel()) {
                     if (state.loading && state.clubs.isEmpty()) {
                         item { CenteredProgress() }
                     } else if (state.clubs.isEmpty()) {
-                        item { EmptyText("No clubs match this search yet.") }
+                        item {
+                            SwoloEmpty(
+                                title = "No clubs found",
+                                message = "Try another search, or create a club.",
+                                modifier = Modifier.padding(horizontal = SwoloSpacing.Screen),
+                            )
+                        }
                     }
                     items(state.clubs, key = { it.id }) { club ->
                         ClubCard(club, onOpen = { viewModel.openClub(club.id) })
@@ -216,7 +240,7 @@ fun CommunitiesScreen(viewModel: CommunitiesViewModel = hiltViewModel()) {
                 CommunitySection.CREWS -> {
                     item {
                         Row(
-                            modifier = Modifier.padding(horizontal = 16.dp),
+                            modifier = Modifier.padding(horizontal = SwoloSpacing.Screen),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             FilterChip(
@@ -233,7 +257,13 @@ fun CommunitiesScreen(viewModel: CommunitiesViewModel = hiltViewModel()) {
                         }
                     }
                     if (state.crews.isEmpty()) {
-                        item { EmptyText("No crews yet. Start a small recurring group.") }
+                        item {
+                            SwoloEmpty(
+                                title = "No crews yet",
+                                message = "Crews are small groups from your clubs. Create one to train together.",
+                                modifier = Modifier.padding(horizontal = SwoloSpacing.Screen),
+                            )
+                        }
                     }
                     items(state.crews, key = { it.id }) { crew ->
                         CrewCard(crew, onOpen = { viewModel.openCrew(crew.id) })
@@ -241,9 +271,20 @@ fun CommunitiesScreen(viewModel: CommunitiesViewModel = hiltViewModel()) {
                 }
 
                 CommunitySection.INVITES -> {
-                    item { SectionTitle("Club invitations") }
+                    item {
+                        SectionTitle(
+                            "Club invitations",
+                            Modifier.padding(horizontal = SwoloSpacing.Screen),
+                        )
+                    }
                     if (state.invitations.isEmpty()) {
-                        item { EmptyText("No pending club invitations.") }
+                        item {
+                            SwoloEmpty(
+                                title = "No club invitations",
+                                message = "Invitations to clubs appear here.",
+                                modifier = Modifier.padding(horizontal = SwoloSpacing.Screen),
+                            )
+                        }
                     }
                     items(state.invitations, key = { it.id }) { invitation ->
                         InvitationRow(
@@ -255,9 +296,20 @@ fun CommunitiesScreen(viewModel: CommunitiesViewModel = hiltViewModel()) {
                             onDecline = { viewModel.respondInvitation(invitation.id, false) },
                         )
                     }
-                    item { SectionTitle("Crew invitations") }
+                    item {
+                        SectionTitle(
+                            "Crew invitations",
+                            Modifier.padding(horizontal = SwoloSpacing.Screen),
+                        )
+                    }
                     if (state.crewInvitations.isEmpty()) {
-                        item { EmptyText("No pending crew invitations.") }
+                        item {
+                            SwoloEmpty(
+                                title = "No crew invitations",
+                                message = "Invitations to crews appear here.",
+                                modifier = Modifier.padding(horizontal = SwoloSpacing.Screen),
+                            )
+                        }
                     }
                     items(state.crewInvitations, key = { it.id }) { invitation ->
                         InvitationRow(
@@ -271,7 +323,7 @@ fun CommunitiesScreen(viewModel: CommunitiesViewModel = hiltViewModel()) {
                     }
                 }
             }
-            item { Spacer(Modifier.height(24.dp)) }
+            item { Spacer(Modifier.height(SwoloSpacing.BottomBarInset)) }
         }
     }
 
@@ -355,63 +407,65 @@ fun CommunitiesScreen(viewModel: CommunitiesViewModel = hiltViewModel()) {
             },
         )
     }
-    if (showEditCrew && state.selectedCrew != null) {
+    val crew = state.selectedCrew
+    if (showEditCrew && crew != null) {
         CrewEditDialog(
-            crew = state.selectedCrew!!,
+            crew = crew,
             activities = state.taxonomy,
             onDismiss = { showEditCrew = false },
             onSave = { body ->
-                viewModel.updateCrew(state.selectedCrew!!.id, body)
+                viewModel.updateCrew(crew.id, body)
                 showEditCrew = false
             },
         )
     }
-    if (showCreatePost && state.selectedClub != null) {
+    val club = state.selectedClub
+    if (showCreatePost && club != null) {
         PostCreateDialog(
             onDismiss = { showCreatePost = false },
             onSubmit = { body, announcement, mediaId ->
-                viewModel.createPost(state.selectedClub!!.id, body, announcement, mediaId)
+                viewModel.createPost(club.id, body, announcement, mediaId)
                 showCreatePost = false
             },
         )
     }
-    if (showCreateChannel && state.selectedClub != null) {
+    if (showCreateChannel && club != null) {
         ChannelCreateDialog(
             activities = state.taxonomy,
             onDismiss = { showCreateChannel = false },
             onCreate = { body ->
-                viewModel.createChannel(state.selectedClub!!.id, body)
+                viewModel.createChannel(club.id, body)
                 showCreateChannel = false
             },
         )
     }
-    if (showInvite && state.selectedClub != null) {
+    if (showInvite && club != null) {
         InviteDialog(
             title = "Invite to club",
             onDismiss = { showInvite = false },
             onSubmit = { userId ->
-                viewModel.invite(state.selectedClub!!.id, userId, "member")
+                viewModel.invite(club.id, userId, "member")
                 showInvite = false
             },
         )
     }
-    if (showEditClub && state.selectedClub != null) {
+    if (showEditClub && club != null) {
         ClubEditDialog(
-            club = state.selectedClub!!,
+            club = club,
             activities = state.taxonomy,
             onDismiss = { showEditClub = false },
             onSave = { body ->
-                viewModel.updateClub(state.selectedClub!!.id, body)
+                viewModel.updateClub(club.id, body)
                 showEditClub = false
             },
         )
     }
-    if (showPermissions && state.selectedClub != null) {
+    if (showPermissions && club != null) {
         PermissionsDialog(
             rows = state.permissions,
             onDismiss = { showPermissions = false },
             onSave = { rows ->
-                viewModel.savePermissions(state.selectedClub!!.id, rows)
+                viewModel.savePermissions(club.id, rows)
                 showPermissions = false
             },
         )
@@ -437,17 +491,14 @@ fun CommunitiesScreen(viewModel: CommunitiesViewModel = hiltViewModel()) {
 
 @Composable
 private fun ClubCard(club: ClubDto, onOpen: () -> Unit) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp)
-            .background(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.shapes.medium)
-            .padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
+    SwoloCard(modifier = Modifier.padding(horizontal = SwoloSpacing.Screen)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(club.name, style = MaterialTheme.typography.titleMedium)
+                Text(
+                    club.name,
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = SwoloColors.TextPrimary,
+                )
                 Text(
                     buildString {
                         append(club.privacyMode.replace('_', ' '))
@@ -455,12 +506,19 @@ private fun ClubCard(club: ClubDto, onOpen: () -> Unit) {
                         club.operatingCity?.let { append(" · $it") }
                     },
                     style = MaterialTheme.typography.bodySmall,
+                    color = SwoloColors.TextSecondary,
                 )
             }
-            if (club.viewerMembership == "active") AssistChip(onClick = {}, label = { Text("Member") })
+            if (club.viewerMembership == "active") {
+                SwoloChip(text = "Member", selected = true, onClick = {})
+            }
         }
         club.description?.takeIf { it.isNotBlank() }?.let {
-            Text(it, style = MaterialTheme.typography.bodySmall)
+            Text(
+                it,
+                style = MaterialTheme.typography.bodySmall,
+                color = SwoloColors.TextSecondary,
+            )
         }
         if (club.beginnerFriendly || club.allAbilitiesWelcome) {
             Text(
@@ -469,37 +527,55 @@ private fun ClubCard(club: ClubDto, onOpen: () -> Unit) {
                     "All abilities welcome".takeIf { club.allAbilitiesWelcome },
                 ).joinToString(" · "),
                 style = MaterialTheme.typography.labelSmall,
+                color = SwoloColors.Accent,
             )
         }
         if (club.activities.isNotEmpty()) {
             Text(
                 club.activities.take(4).joinToString(", ") { it.name },
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.labelMedium,
+                color = SwoloColors.TextTertiary,
             )
         }
-        TextButton(onClick = onOpen) { Text("Open club") }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+        ) {
+            SwoloChip(text = "Open club", selected = false, onClick = onOpen)
+        }
     }
 }
 
 @Composable
 private fun CrewCard(crew: CrewDto, onOpen: () -> Unit) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp)
-            .background(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.shapes.medium)
-            .padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Text(crew.name, style = MaterialTheme.typography.titleMedium)
+    SwoloCard(modifier = Modifier.padding(horizontal = SwoloSpacing.Screen)) {
         Text(
-            "${crew.activityName.ifBlank { "Activity" }} · ${crew.memberCount} members · ${crew.joinPolicy.replace('_', ' ')}",
-            style = MaterialTheme.typography.bodySmall,
+            crew.name,
+            style = MaterialTheme.typography.headlineSmall,
+            color = SwoloColors.TextPrimary,
         )
-        crew.description?.takeIf { it.isNotBlank() }?.let {
-            Text(it, style = MaterialTheme.typography.bodySmall)
+        Text(
+            "${crew.activityName.ifBlank { "Activity" }} · ${crew.joinPolicy.replace('_', ' ')}",
+            style = MaterialTheme.typography.bodySmall,
+            color = SwoloColors.TextSecondary,
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+            SwoloStat(value = crew.memberCount.toString(), label = "Members")
+            SwoloStat(value = crew.eventCount.toString(), label = "Sessions")
         }
-        TextButton(onClick = onOpen) { Text("Open crew") }
+        crew.description?.takeIf { it.isNotBlank() }?.let {
+            Text(
+                it,
+                style = MaterialTheme.typography.bodySmall,
+                color = SwoloColors.TextSecondary,
+            )
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+        ) {
+            SwoloChip(text = "Open crew", selected = false, onClick = onOpen)
+        }
     }
 }
 
@@ -514,17 +590,29 @@ private fun InvitationRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp)
-            .background(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.shapes.medium)
-            .padding(12.dp),
+            .padding(horizontal = SwoloSpacing.Screen)
+            .clip(RoundedCornerShape(SwoloRadius.Card))
+            .background(SwoloColors.InkElevated)
+            .border(1.dp, SwoloColors.Hairline, RoundedCornerShape(SwoloRadius.Card))
+            .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(title, fontWeight = FontWeight.SemiBold)
-            Text(subtitle, style = MaterialTheme.typography.bodySmall)
+            Text(
+                title,
+                style = MaterialTheme.typography.headlineSmall,
+                color = SwoloColors.TextPrimary,
+            )
+            Text(
+                subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = SwoloColors.TextSecondary,
+            )
         }
-        TextButton(onClick = onAccept, enabled = !busy) { Text("Accept") }
-        TextButton(onClick = onDecline, enabled = !busy) { Text("Decline") }
+        Button(onClick = onAccept, enabled = !busy) { Text("Accept") }
+        TextButton(onClick = onDecline, enabled = !busy) {
+            Text("Decline", color = SwoloColors.TextTertiary)
+        }
     }
 }
 
@@ -575,16 +663,31 @@ private fun ClubDetailSheet(
             },
         )
     }
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = SwoloColors.Ink,
+        contentColor = SwoloColors.TextPrimary,
+    ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(horizontal = 20.dp)) {
-                Text(club.name, style = MaterialTheme.typography.headlineSmall)
+                Text(
+                    club.name,
+                    style = MaterialTheme.typography.displaySmall,
+                    color = SwoloColors.TextPrimary,
+                )
                 Text(
                     "${club.privacyMode.replace('_', ' ')} · ${club.memberCount} members" +
                         (club.viewerRole?.let { " · your role: ${it.replace('_', ' ')}" } ?: ""),
                     style = MaterialTheme.typography.bodySmall,
+                    color = SwoloColors.TextSecondary,
                 )
-                club.description?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                club.description?.let {
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = SwoloColors.TextSecondary,
+                    )
+                }
                 if (club.beginnerFriendly || club.allAbilitiesWelcome) {
                     Text(
                         listOfNotNull(
@@ -628,15 +731,12 @@ private fun ClubDetailSheet(
                     }
                 }
             }
-            TabRow(selectedTabIndex = state.clubTab) {
-                listOf("Feed", "Members", "Channels", "About", "Milestones").forEachIndexed { index, label ->
-                    Tab(
-                        selected = state.clubTab == index,
-                        onClick = { onTab(index) },
-                        text = { Text(label) },
-                    )
-                }
-            }
+            SwoloPillTabs(
+                items = listOf("Feed", "Members", "Channels", "About", "Milestones"),
+                selectedIndex = state.clubTab,
+                onSelect = onTab,
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+            )
             LazyColumn(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -651,7 +751,7 @@ private fun ClubDetailSheet(
                                 Button(onClick = onCreatePost, enabled = !busy) { Text("New post") }
                             }
                         }
-                        if (state.posts.isEmpty()) item { EmptyText("No posts yet.") }
+                        if (state.posts.isEmpty()) item { SwoloEmpty(title = "No posts yet", message = "Start the conversation with the first post.") }
                         items(state.posts, key = { it.id }) { post ->
                             PostCard(
                                 post = post,
@@ -677,7 +777,7 @@ private fun ClubDetailSheet(
                             }
                         }
                         item { SectionTitle("Members") }
-                        if (state.members.isEmpty()) item { EmptyText("Member list is private.") }
+                        if (state.members.isEmpty()) item { SwoloEmpty(title = "Members are private", message = "Only members of this club can see the list.") }
                         items(state.members, key = { it.user?.userId ?: it.hashCode().toString() }) { member ->
                             MemberRow(
                                 member = member,
@@ -692,14 +792,9 @@ private fun ClubDetailSheet(
                         }
                     }
                     2 -> {
-                        if (state.channels.isEmpty()) item { EmptyText("No channels available.") }
+                        if (state.channels.isEmpty()) item { SwoloEmpty(title = "No channels yet", message = "A channel appears when the club creates one.") }
                         items(state.channels, key = { it.id }) { channel ->
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .background(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.shapes.medium)
-                                    .padding(12.dp),
-                            ) {
+                            SwoloCard {
                                 Text("# ${channel.name}", fontWeight = FontWeight.SemiBold)
                                 Text(
                                     "${channel.kind.replace('_', ' ')} · ${channel.visibility.replace('_', ' ')}",
@@ -744,15 +839,10 @@ private fun ClubDetailSheet(
                     }
                     else -> {
                         if (state.milestones.isEmpty()) {
-                            item { EmptyText("No community milestones yet.") }
+                            item { SwoloEmpty(title = "No milestones yet", message = "Milestones appear as the club grows.") }
                         }
                         items(state.milestones, key = { it.id }) { milestone ->
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .background(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.shapes.medium)
-                                    .padding(12.dp),
-                            ) {
+                            SwoloCard {
                                 Text(
                                     milestone.title ?: milestone.kind.replace('_', ' '),
                                     fontWeight = FontWeight.SemiBold,
@@ -775,16 +865,24 @@ private fun ClubDetailSheet(
 
 @Composable
 private fun PostCard(post: ClubPostDto, onOpen: () -> Unit, onReact: () -> Unit) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.shapes.medium)
-            .padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Text(post.author?.displayName ?: "Member", fontWeight = FontWeight.SemiBold)
-        if (post.kind == "announcement") {
-            Text("Announcement", style = MaterialTheme.typography.labelSmall)
+    SwoloCard {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            SwoloAvatar(initials = post.author?.displayName ?: "Member", size = 36.dp)
+            Spacer(Modifier.width(10.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    post.author?.displayName ?: "Member",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = SwoloColors.TextPrimary,
+                )
+                if (post.kind == "announcement") {
+                    Text(
+                        "Announcement",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = SwoloColors.Accent,
+                    )
+                }
+            }
         }
         if (post.media.isNotEmpty()) {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -793,16 +891,23 @@ private fun PostCard(post: ClubPostDto, onOpen: () -> Unit, onReact: () -> Unit)
                 }
             }
         }
-        Text(post.body)
+        Text(
+            post.body,
+            style = MaterialTheme.typography.bodyLarge,
+            color = SwoloColors.TextPrimary,
+        )
         Text(
             "${post.commentCount} comments · ${post.reactionCount} reactions",
             style = MaterialTheme.typography.labelSmall,
+            color = SwoloColors.TextTertiary,
         )
-        Row {
-            TextButton(onClick = onReact) {
-                Text(if (post.viewerReacted) "♥ Reacted" else "♡ React")
-            }
-            TextButton(onClick = onOpen) { Text("Comments") }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            SwoloChip(
+                text = if (post.viewerReacted) "Reacted" else "React",
+                selected = post.viewerReacted,
+                onClick = onReact,
+            )
+            SwoloChip(text = "Comments", selected = false, onClick = onOpen)
         }
     }
 }
@@ -823,16 +928,25 @@ private fun MemberRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.shapes.medium)
-            .padding(12.dp),
+            .clip(RoundedCornerShape(SwoloRadius.Card))
+            .background(SwoloColors.InkElevated)
+            .border(1.dp, SwoloColors.Hairline, RoundedCornerShape(SwoloRadius.Card))
+            .padding(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        SwoloAvatar(initials = member.user?.displayName ?: "Member", size = 36.dp)
+        Spacer(Modifier.width(10.dp))
         Column(modifier = Modifier.weight(1f)) {
-            Text(member.user?.displayName ?: "Member", fontWeight = FontWeight.SemiBold)
+            Text(
+                member.user?.displayName ?: "Member",
+                style = MaterialTheme.typography.titleMedium,
+                color = SwoloColors.TextPrimary,
+            )
             Text(
                 "@${member.user?.username.orEmpty()} · ${member.role.replace('_', ' ')}" +
                     if (member.isNewcomer) " · newcomer" else "",
                 style = MaterialTheme.typography.bodySmall,
+                color = SwoloColors.TextSecondary,
             )
             member.newcomerBuddy?.let {
                 Text("Buddy: ${it.displayName}", style = MaterialTheme.typography.labelSmall)
@@ -924,7 +1038,11 @@ private fun CrewDetailSheet(
     var windows by remember(crew.id, state.crewAvailability) {
         mutableStateOf(state.crewAvailability)
     }
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = SwoloColors.Ink,
+        contentColor = SwoloColors.TextPrimary,
+    ) {
         LazyColumn(
             modifier = Modifier
                 .fillMaxWidth()
@@ -933,13 +1051,27 @@ private fun CrewDetailSheet(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             item {
-                Text(crew.name, style = MaterialTheme.typography.headlineSmall)
                 Text(
-                    "${crew.activityName} · ${crew.memberCount} members · " +
-                        "${crew.eventCount} shared sessions · ${crew.joinPolicy.replace('_', ' ')}",
-                    style = MaterialTheme.typography.bodySmall,
+                    crew.name,
+                    style = MaterialTheme.typography.displaySmall,
+                    color = SwoloColors.TextPrimary,
                 )
-                crew.description?.let { Text(it) }
+                Text(
+                    "${crew.activityName} · ${crew.joinPolicy.replace('_', ' ')}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = SwoloColors.TextSecondary,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                    SwoloStat(value = crew.memberCount.toString(), label = "Members")
+                    SwoloStat(value = crew.eventCount.toString(), label = "Sessions")
+                }
+                crew.description?.let {
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = SwoloColors.TextSecondary,
+                    )
+                }
                 if (crew.beginnerFriendly || crew.allAbilitiesWelcome) {
                     Text(
                         listOfNotNull(
@@ -949,7 +1081,11 @@ private fun CrewDetailSheet(
                         style = MaterialTheme.typography.labelSmall,
                     )
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     when (crew.viewerStatus) {
                         "active" -> OutlinedButton(onClick = onLeave, enabled = !busy) {
                             Text("Leave crew")
@@ -958,15 +1094,23 @@ private fun CrewDetailSheet(
                         else -> Button(onClick = onJoin, enabled = !busy) { Text("Join crew") }
                     }
                     if (crew.viewerRole == "leader") {
-                        OutlinedButton(onClick = { showInvite = true }, enabled = !busy) {
-                            Text("Invite")
-                        }
-                        OutlinedButton(onClick = onEdit, enabled = !busy) { Text("Edit") }
+                        SwoloSecondaryButton(
+                            text = "Invite",
+                            onClick = { showInvite = true },
+                            enabled = !busy,
+                            modifier = Modifier.weight(1f),
+                        )
+                        SwoloSecondaryButton(
+                            text = "Edit",
+                            onClick = onEdit,
+                            enabled = !busy,
+                            modifier = Modifier.weight(1f),
+                        )
                     }
                 }
             }
             item { SectionTitle("Members") }
-            if (state.crewMembers.isEmpty()) item { EmptyText("No members loaded.") }
+            if (state.crewMembers.isEmpty()) item { SwoloEmpty(title = "No members yet", message = "Invite people from your connections.") }
             items(state.crewMembers, key = { it.user?.userId ?: it.hashCode().toString() }) { member ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(modifier = Modifier.weight(1f)) {
@@ -992,7 +1136,7 @@ private fun CrewDetailSheet(
                 }
             }
             item { SectionTitle("Channels") }
-            if (state.crewChannels.isEmpty()) item { EmptyText("No crew channels.") }
+            if (state.crewChannels.isEmpty()) item { SwoloEmpty(title = "No channels yet", message = "Channels appear when the crew creates one.") }
             items(state.crewChannels, key = { it.id }) { channel ->
                 TextButton(onClick = { onOpenChannel(channel) }) {
                     Text("# ${channel.name}")
@@ -1008,15 +1152,9 @@ private fun CrewDetailSheet(
                     }
                 }
             }
-            if (windows.isEmpty()) item { EmptyText("No availability windows.") }
+            if (windows.isEmpty()) item { SwoloEmpty(title = "No availability yet", message = "Add a window so the crew knows when you usually train.") }
             itemsIndexed(windows) { index, window ->
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.shapes.medium)
-                        .padding(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
+                SwoloCard {
                     if (crew.viewerRole == "leader") {
                         DropdownPicker(
                             options = (0..6).map { it.toString() to weekdayName(it) },
@@ -1103,13 +1241,24 @@ private fun CommentsSheet(
     busy: Boolean,
 ) {
     var body by remember { mutableStateOf("") }
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = SwoloColors.Ink,
+        contentColor = SwoloColors.TextPrimary,
+    ) {
         Column(modifier = Modifier.padding(horizontal = 20.dp)) {
-            Text(post.author?.displayName ?: "Post", style = MaterialTheme.typography.titleMedium)
+            Text(
+                post.author?.displayName ?: "Post",
+                style = MaterialTheme.typography.headlineSmall,
+                color = SwoloColors.TextPrimary,
+            )
             Text(post.body)
-            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+            HorizontalDivider(
+                modifier = Modifier.padding(vertical = 8.dp),
+                color = SwoloColors.Hairline,
+            )
             LazyColumn(modifier = Modifier.height(320.dp)) {
-                if (comments.isEmpty()) item { EmptyText("No comments yet.") }
+                if (comments.isEmpty()) item { SwoloEmpty(title = "No comments yet", message = "Be the first to reply.") }
                 items(comments, key = { it.id }) { comment ->
                     Column(modifier = Modifier.padding(vertical = 4.dp)) {
                         Text(comment.author?.displayName ?: "Member", fontWeight = FontWeight.SemiBold)
@@ -1118,10 +1267,10 @@ private fun CommentsSheet(
                 }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                OutlinedTextField(
+                SwoloField(
                     value = body,
                     onValueChange = { body = it },
-                    label = { Text("Add a comment") },
+                    label = "Add a comment",
                     modifier = Modifier.weight(1f),
                 )
                 TextButton(
@@ -1149,12 +1298,20 @@ private fun ChannelSheet(
     busy: Boolean,
 ) {
     var body by remember { mutableStateOf("") }
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = SwoloColors.Ink,
+        contentColor = SwoloColors.TextPrimary,
+    ) {
         Column(modifier = Modifier.padding(horizontal = 20.dp)) {
-            Text("# ${channel.name}", style = MaterialTheme.typography.headlineSmall)
+            Text(
+                "# ${channel.name}",
+                style = MaterialTheme.typography.displaySmall,
+                color = SwoloColors.TextPrimary,
+            )
             channel.description?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
             LazyColumn(modifier = Modifier.height(420.dp)) {
-                if (messages.isEmpty()) item { EmptyText("No messages yet.") }
+                if (messages.isEmpty()) item { SwoloEmpty(title = "No messages yet", message = "Start the conversation.") }
                 items(messages, key = { it.id }) { message ->
                     Column(modifier = Modifier.padding(vertical = 4.dp)) {
                         Text(
@@ -1167,10 +1324,10 @@ private fun ChannelSheet(
             }
             if (canPost) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    OutlinedTextField(
+                    SwoloField(
                         value = body,
                         onValueChange = { body = it },
-                        label = { Text("Message") },
+                        label = "Message",
                         modifier = Modifier.weight(1f),
                     )
                     TextButton(
@@ -1905,33 +2062,102 @@ private fun NetworkPhoto(url: String?, modifier: Modifier = Modifier) {
         )
     } else {
         Box(
-            modifier = modifier.background(MaterialTheme.colorScheme.surfaceVariant),
+            modifier = modifier
+                .clip(RoundedCornerShape(SwoloRadius.Control))
+                .background(SwoloColors.InkRaised),
             contentAlignment = Alignment.Center,
         ) {
-            Text("Photo", style = MaterialTheme.typography.labelSmall)
+            Text(
+                "Photo",
+                style = MaterialTheme.typography.labelSmall,
+                color = SwoloColors.TextTertiary,
+            )
         }
     }
 }
 
 @Composable
 private fun SectionTitle(text: String, modifier: Modifier = Modifier) {
-    Text(text, style = MaterialTheme.typography.titleSmall, modifier = modifier)
+    Text(
+        text = text,
+        style = MaterialTheme.typography.headlineSmall,
+        color = SwoloColors.TextPrimary,
+        modifier = modifier,
+    )
 }
 
 @Composable
 private fun InfoLine(label: String, value: String) {
-    Text("$label: $value", style = MaterialTheme.typography.bodySmall)
-}
-
-@Composable
-private fun EmptyText(text: String) {
-    Text(text, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(8.dp))
+    Row(modifier = Modifier.fillMaxWidth()) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodySmall,
+            color = SwoloColors.TextTertiary,
+            modifier = Modifier.weight(1f),
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodySmall,
+            color = SwoloColors.TextPrimary,
+        )
+    }
 }
 
 @Composable
 private fun CenteredProgress() {
-    Box(modifier = Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
-        CircularProgressIndicator()
+    SwoloLoading()
+}
+
+/**
+ * SWOLO pill rendering of the Material filter chip. The call sites keep the
+ * Material signature, so every filter keeps its exact state and click handler;
+ * only the surface treatment belongs to the design system.
+ */
+@Composable
+private fun FilterChip(
+    selected: Boolean,
+    onClick: () -> Unit,
+    label: @Composable () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .clip(CircleShape)
+            .background(if (selected) SwoloColors.Paper else SwoloColors.Glass)
+            .border(1.dp, if (selected) Color.Transparent else SwoloColors.Hairline, CircleShape)
+            .clickable(onClick = onClick)
+            .semantics { this.selected = selected }
+            .padding(horizontal = 14.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        CompositionLocalProvider(
+            LocalContentColor provides if (selected) {
+                SwoloColors.TextInverse
+            } else {
+                SwoloColors.TextSecondary
+            },
+        ) {
+            label()
+        }
+    }
+}
+
+/** SWOLO pill rendering of the Material assist chip; status labels only. */
+@Composable
+private fun AssistChip(
+    onClick: () -> Unit,
+    label: @Composable () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .clip(CircleShape)
+            .background(SwoloColors.GlassStrong)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        CompositionLocalProvider(LocalContentColor provides SwoloColors.TextPrimary) {
+            label()
+        }
     }
 }
 

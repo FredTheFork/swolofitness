@@ -89,11 +89,36 @@ data class ExportStatus(
 )
 
 @Serializable
+data class InviteCode(
+    val id: String,
+    val code: String,
+    @SerialName("share_url") val shareUrl: String,
+    @SerialName("deep_link") val deepLink: String,
+    @SerialName("max_uses") val maxUses: Int = 1,
+    val uses: Int = 0,
+    @SerialName("remaining_uses") val remainingUses: Int = 0,
+    @SerialName("expires_at") val expiresAt: String? = null,
+)
+
+@Serializable
+private data class InviteCreateBody(
+    @SerialName("max_uses") val maxUses: Int = 5,
+    @SerialName("expires_in_days") val expiresInDays: Int = 30,
+)
+
+@Serializable
 data class DeletionScheduled(@SerialName("scheduled_for") val scheduledFor: String)
 
 @Serializable
-private data class DeleteBody(
+private data class DeleteWithPassword(
     @SerialName("password_or_provider_token") val password: String,
+    val immediate: Boolean,
+    @SerialName("reason_code") val reasonCode: String = "user_request",
+)
+
+@Serializable
+private data class DeleteWithUsername(
+    @SerialName("confirm_username") val username: String,
     val immediate: Boolean,
     @SerialName("reason_code") val reasonCode: String = "user_request",
 )
@@ -104,12 +129,14 @@ data class SettingsUiState(
     val error: String? = null,
     val notice: String? = null,
     val emailVerified: Boolean = true,
+    val username: String = "",
     val sessions: List<AccountSession> = emptyList(),
     val consents: List<Consent> = emptyList(),
     val notifications: NotificationPreferences = NotificationPreferences(),
     val notificationPreferencesLoaded: Boolean = false,
     val notificationPreferencesError: String? = null,
     val exportStatus: ExportStatus? = null,
+    val invite: InviteCode? = null,
 )
 
 @HiltViewModel
@@ -144,6 +171,7 @@ class SettingsViewModel @Inject constructor(
                     it.copy(
                         loading = false,
                         emailVerified = me.emailVerified,
+                        username = me.profile.username,
                         sessions = sessions.data,
                         consents = consents.data,
                         notifications = preferences.copy(categories = defaults),
@@ -296,6 +324,31 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    fun createInvite() {
+        viewModelScope.launch {
+            _ui.update { it.copy(busy = true, error = null, notice = null) }
+            runCatching {
+                api.json.decodeFromString<InviteCode>(
+                    api.post(
+                        "v1/invites",
+                        api.json.encodeToString(InviteCreateBody()),
+                        expected = 201,
+                    ),
+                )
+            }.onSuccess { invite ->
+                _ui.update {
+                    it.copy(
+                        busy = false,
+                        invite = invite,
+                        notice = "Invite code ${invite.code} created.",
+                    )
+                }
+            }.onFailure { error ->
+                _ui.update { it.copy(busy = false, error = error.userMessage()) }
+            }
+        }
+    }
+
     fun requestExport() {
         viewModelScope.launch {
             _ui.update { it.copy(busy = true, error = null, notice = null) }
@@ -336,12 +389,23 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    fun deleteAccount(password: String, immediate: Boolean, onSignedOut: () -> Unit) {
-        if (password.isBlank()) {
+    /**
+     * A password account confirms with its password. A social-only account has
+     * none, so the server accepts the exact username in this authenticated
+     * session. The caller does not need to know which kind the account is.
+     */
+    fun deleteAccount(credential: String, immediate: Boolean, onSignedOut: () -> Unit) {
+        val value = credential.trim()
+        if (value.isBlank()) {
             _ui.update {
-                it.copy(error = "Enter your password to confirm permanent deletion.")
+                it.copy(error = "Enter your password, or your username if you have no password.")
             }
             return
+        }
+        val body = if (value.equals(_ui.value.username, ignoreCase = true)) {
+            api.json.encodeToString(DeleteWithUsername(value, immediate))
+        } else {
+            api.json.encodeToString(DeleteWithPassword(value, immediate))
         }
         viewModelScope.launch {
             _ui.update { it.copy(busy = true, error = null, notice = null) }
@@ -349,7 +413,7 @@ class SettingsViewModel @Inject constructor(
                 api.json.decodeFromString<DeletionScheduled>(
                     api.postIdempotent(
                         "v1/me/delete",
-                        api.json.encodeToString(DeleteBody(password, immediate)),
+                        body,
                         expected = 202,
                     ),
                 )
@@ -375,7 +439,7 @@ class SettingsViewModel @Inject constructor(
     private fun Throwable.userMessage(): String = when (this) {
         is ApiException -> when (status) {
             0 -> "No connection. Check your network and try again."
-            401, 403 -> "Check your password and try again."
+            401, 403 -> "Check your password or username and try again."
             409 -> "This action conflicts with an existing request."
             429 -> "Too many requests. Wait a moment and try again."
             else -> "Request failed ($status). Try again."

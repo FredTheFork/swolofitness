@@ -185,8 +185,11 @@ class EventsViewModel @Inject constructor(
         val event = _state.value.selected ?: return@mutate ""
         val result = repository.rsvp(event.id, stateName)
         refreshSelected(event.id)
-        when {
-            result.state == "waitlisted" -> "waitlisted:${result.waitlistPosition ?: 0}"
+        when (result.state) {
+            "waitlisted" -> "waitlisted:${result.waitlistPosition ?: 0}"
+            // A paid event holds the place until the order is paid. Saying
+            // "going" here would promise a place the server has not confirmed.
+            "pending_payment" -> "Your place is held. Complete payment to confirm it."
             else -> result.state
         }
     }

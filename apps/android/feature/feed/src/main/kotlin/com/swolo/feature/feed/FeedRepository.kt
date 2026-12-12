@@ -15,6 +15,12 @@ class FeedRepository @Inject constructor(private val transport: ApiTransport) {
         return transport.getJson("v1/feed/${encode(scope)}$suffix")
     }
 
+    /** Posts this member saved. The API reuses the feed item shape. */
+    suspend fun saved(cursor: String? = null): FeedPage {
+        val suffix = cursor?.let { "?cursor=${encode(it)}" } ?: ""
+        return transport.getJson("v1/content/saved$suffix")
+    }
+
     suspend fun createPost(
         body: String,
         visibility: String,

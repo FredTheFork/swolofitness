@@ -13,10 +13,12 @@ import android.os.Looper
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -29,17 +31,15 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -53,6 +53,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
@@ -64,6 +65,18 @@ import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import com.swolo.core.ui.components.SwoloBackground
+import com.swolo.core.ui.components.SwoloCard
+import com.swolo.core.ui.components.SwoloChip
+import com.swolo.core.ui.components.SwoloEmpty
+import com.swolo.core.ui.components.SwoloHeader
+import com.swolo.core.ui.components.SwoloLoading
+import com.swolo.core.ui.components.SwoloNotice
+import com.swolo.core.ui.components.SwoloPrimaryButton
+import com.swolo.core.ui.components.SwoloSecondaryButton
+import com.swolo.core.ui.components.SwoloSectionHeader
+import com.swolo.core.ui.theme.SwoloColors
+import com.swolo.core.ui.theme.SwoloSpacing
 import org.maplibre.android.MapLibre
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.geometry.LatLng
@@ -115,36 +128,55 @@ fun VenuesScreen(
         }
     }
 
+    SwoloBackground {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        contentPadding = PaddingValues(bottom = SwoloSpacing.BottomBarInset),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
-            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                Text("Find a place to train", style = MaterialTheme.typography.headlineSmall)
+            Column(
+                modifier = Modifier
+                    .padding(horizontal = SwoloSpacing.Screen)
+                    .padding(top = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                SwoloHeader(title = "Find a place", eyebrow = "Venues")
                 Text(
                     "Search by name, town or venue type. Location is optional and requested only when you tap the button.",
                     style = MaterialTheme.typography.bodySmall,
+                    color = SwoloColors.TextSecondary,
                 )
             }
         }
         item {
-            Row(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                    .padding(horizontal = SwoloSpacing.Screen),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 OutlinedTextField(
                     value = state.query,
                     onValueChange = viewModel::setQuery,
                     label = { Text("Venue, town or postcode") },
                     singleLine = true,
-                    modifier = Modifier.weight(1f),
+                    shape = MaterialTheme.shapes.small,
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = SwoloColors.Accent.copy(alpha = 0.6f),
+                        unfocusedBorderColor = SwoloColors.Hairline,
+                        focusedContainerColor = SwoloColors.InkRaised,
+                        unfocusedContainerColor = SwoloColors.InkRaised,
+                        focusedTextColor = SwoloColors.TextPrimary,
+                        unfocusedTextColor = SwoloColors.TextPrimary,
+                        focusedLabelColor = SwoloColors.TextSecondary,
+                        unfocusedLabelColor = SwoloColors.TextTertiary,
+                        cursorColor = SwoloColors.Accent,
+                    ),
+                    modifier = Modifier.fillMaxWidth(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
                 )
-                Button(onClick = { viewModel.search() }) { Text("Search") }
+                SwoloPrimaryButton(text = "Search", onClick = { viewModel.search() })
             }
         }
         item {
@@ -156,16 +188,12 @@ fun VenuesScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box {
-                    FilterChip(
+                    SwoloChip(
+                        text = state.venueType?.let { type ->
+                            VENUE_TYPES.firstOrNull { it.first == type }?.second ?: type
+                        } ?: "Type",
                         selected = state.venueType != null,
                         onClick = { showTypeMenu = true },
-                        label = {
-                            Text(
-                                state.venueType?.let { type ->
-                                    VENUE_TYPES.firstOrNull { it.first == type }?.second ?: type
-                                } ?: "Type",
-                            )
-                        },
                     )
                     DropdownMenu(
                         expanded = showTypeMenu,
@@ -190,15 +218,11 @@ fun VenuesScreen(
                     }
                 }
                 Box {
-                    FilterChip(
+                    SwoloChip(
+                        text = state.taxonomy.firstOrNull { it.id == state.activityId }?.name
+                            ?: "Activity",
                         selected = state.activityId != null,
                         onClick = { showActivityMenu = true },
-                        label = {
-                            Text(
-                                state.taxonomy.firstOrNull { it.id == state.activityId }?.name
-                                    ?: "Activity",
-                            )
-                        },
                     )
                     DropdownMenu(
                         expanded = showActivityMenu,
@@ -223,10 +247,10 @@ fun VenuesScreen(
                     }
                 }
                 Box {
-                    FilterChip(
+                    SwoloChip(
+                        text = state.sort?.replaceFirstChar { it.uppercase() } ?: "Sort",
                         selected = state.sort != null,
                         onClick = { showSortMenu = true },
-                        label = { Text(state.sort?.replaceFirstChar { it.uppercase() } ?: "Sort") },
                     )
                     DropdownMenu(expanded = showSortMenu, onDismissRequest = { showSortMenu = false }) {
                         listOf("distance" to "Nearest", "name" to "Name", "relevance" to "Relevance")
@@ -244,60 +268,89 @@ fun VenuesScreen(
             }
         }
         item {
-            Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-                Text("Radius: ${state.radiusKm.toInt()} km", style = MaterialTheme.typography.bodySmall)
+            SwoloCard(modifier = Modifier.padding(horizontal = SwoloSpacing.Screen)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "Radius: ${state.radiusKm.toInt()} km",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = SwoloColors.TextPrimary,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        "${state.radiusKm.toInt()} km",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = SwoloColors.Accent,
+                    )
+                }
                 Slider(
                     value = state.radiusKm,
                     onValueChange = viewModel::setRadius,
                     valueRange = 1f..100f,
+                    colors = SliderDefaults.colors(
+                        thumbColor = SwoloColors.Paper,
+                        activeTrackColor = SwoloColors.Accent,
+                        inactiveTrackColor = SwoloColors.GlassStrong,
+                    ),
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    SwoloSecondaryButton(
+                        text = if (state.usingLocation) "Update nearby" else "Use my location",
                         onClick = {
                             permissionLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
                         },
-                    ) {
-                        Text(if (state.usingLocation) "Update nearby" else "Use my location")
-                    }
+                        modifier = Modifier.weight(1f),
+                    )
                     if (state.usingLocation) {
-                        TextButton(onClick = { viewModel.setUsingLocation(false); viewModel.search() }) {
-                            Text("Search all areas")
-                        }
+                        SwoloChip(
+                            text = "Search all areas",
+                            selected = false,
+                            onClick = { viewModel.setUsingLocation(false); viewModel.search() },
+                        )
                     }
                 }
                 if (locationDenied) {
-                    Text(
+                    SwoloNotice(
                         "Location permission was denied. Manual search still works — enter a town or venue name above.",
-                        style = MaterialTheme.typography.bodySmall,
                     )
                 }
             }
         }
         item {
-            VenueMap(
-                venues = state.venues,
-                markers = state.markers,
-                styleUrl = state.mapStyleUrl.ifBlank { mapStyleUrl },
-                userLocation = state.locationLatitude?.let { latitude ->
-                    state.locationLongitude?.let { longitude -> latitude to longitude }
-                },
-                onSelect = viewModel::openVenue,
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .padding(horizontal = SwoloSpacing.Screen)
                     .height(240.dp)
-                    .padding(horizontal = 16.dp),
-            )
+                    .clip(MaterialTheme.shapes.large)
+                    .border(1.dp, SwoloColors.Hairline, MaterialTheme.shapes.large),
+            ) {
+                VenueMap(
+                    venues = state.venues,
+                    markers = state.markers,
+                    styleUrl = state.mapStyleUrl.ifBlank { mapStyleUrl },
+                    userLocation = state.locationLatitude?.let { latitude ->
+                        state.locationLongitude?.let { longitude -> latitude to longitude }
+                    },
+                    onSelect = viewModel::openVenue,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
         }
         state.error?.let { message ->
             item {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp),
+                        .padding(horizontal = SwoloSpacing.Screen),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(message, color = MaterialTheme.colorScheme.error, modifier = Modifier.weight(1f))
-                    TextButton(onClick = viewModel::clearNotice) { Text("Dismiss") }
+                    SwoloNotice(message, isError = true, modifier = Modifier.weight(1f))
+                    TextButton(onClick = viewModel::clearNotice) {
+                        Text("Dismiss", color = SwoloColors.TextSecondary)
+                    }
                 }
             }
         }
@@ -306,25 +359,24 @@ fun VenuesScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp),
+                        .padding(horizontal = SwoloSpacing.Screen),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(message, modifier = Modifier.weight(1f))
-                    TextButton(onClick = viewModel::clearNotice) { Text("Dismiss") }
+                    SwoloNotice(message, modifier = Modifier.weight(1f))
+                    TextButton(onClick = viewModel::clearNotice) {
+                        Text("Dismiss", color = SwoloColors.TextSecondary)
+                    }
                 }
             }
         }
         if (state.loading) {
-            item {
-                Box(modifier = Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
-                }
-            }
+            item { SwoloLoading() }
         } else if (state.venues.isEmpty()) {
             item {
-                Text(
-                    "No venues matched. Try a wider radius or a different town.",
-                    modifier = Modifier.padding(16.dp),
+                SwoloEmpty(
+                    title = "No venues matched",
+                    message = "Try a wider radius or a different town.",
+                    modifier = Modifier.padding(horizontal = SwoloSpacing.Screen),
                 )
             }
         }
@@ -335,6 +387,7 @@ fun VenuesScreen(
                 onFavourite = { viewModel.toggleFavourite(venue.id) },
             )
         }
+    }
     }
 
     state.selected?.let { detail ->
@@ -352,31 +405,32 @@ fun VenuesScreen(
         }
     }
 
-    if (state.showClaim && state.selected != null) {
+    val venue = state.selected
+    if (state.showClaim && venue != null) {
         ClaimDialog(
             onDismiss = { viewModel.showClaim(false) },
             onSubmit = { evidence, relationship ->
-                viewModel.claim(state.selected!!.id, evidence, relationship) {
+                viewModel.claim(venue.id, evidence, relationship) {
                     viewModel.showClaim(false)
                 }
             },
         )
     }
-    if (state.showAnnouncement && state.selected != null) {
+    if (state.showAnnouncement && venue != null) {
         AnnouncementDialog(
             onDismiss = { viewModel.showAnnouncement(false) },
             onSubmit = { title, body ->
-                viewModel.announce(state.selected!!.id, title, body) {
+                viewModel.announce(venue.id, title, body) {
                     viewModel.showAnnouncement(false)
                 }
             },
         )
     }
-    if (state.showReport && state.selected != null) {
+    if (state.showReport && venue != null) {
         ReportDialog(
             onDismiss = { viewModel.showReport(false) },
             onSubmit = { reason, detail ->
-                viewModel.report(state.selected!!.id, reason, detail) {
+                viewModel.report(venue.id, reason, detail) {
                     viewModel.showReport(false)
                 }
             },
@@ -386,17 +440,17 @@ fun VenuesScreen(
 
 @Composable
 private fun VenueRow(venue: VenueSummary, onOpen: () -> Unit, onFavourite: () -> Unit) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp)
-            .background(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.shapes.medium)
-            .padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
+    SwoloCard(modifier = Modifier.padding(horizontal = SwoloSpacing.Screen)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(venue.name, style = MaterialTheme.typography.titleMedium)
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(
+                    venue.name,
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = SwoloColors.TextPrimary,
+                )
                 Text(
                     buildString {
                         append(VENUE_TYPES.firstOrNull { it.first == venue.venueType }?.second ?: venue.venueType)
@@ -404,22 +458,36 @@ private fun VenueRow(venue: VenueSummary, onOpen: () -> Unit, onFavourite: () ->
                         venue.distanceBand?.let { append(" · ${it.replace('_', ' ')}") }
                     },
                     style = MaterialTheme.typography.bodySmall,
+                    color = SwoloColors.TextSecondary,
                 )
             }
-            TextButton(onClick = onFavourite) {
-                Text(if (venue.isFavourite) "★" else "☆")
-            }
+            SwoloChip(
+                text = if (venue.isFavourite) "Saved" else "Save",
+                selected = venue.isFavourite,
+                onClick = onFavourite,
+            )
         }
         if (venue.verificationStatus == "verified") {
-            Text("Verified venue", style = MaterialTheme.typography.labelSmall)
+            Text(
+                "Verified venue",
+                style = MaterialTheme.typography.labelSmall,
+                color = SwoloColors.Accent,
+            )
         }
         if (venue.activities.isNotEmpty()) {
             Text(
                 venue.activities.take(4).joinToString(", ") { it.name },
                 style = MaterialTheme.typography.bodySmall,
+                color = SwoloColors.TextSecondary,
             )
         }
-        TextButton(onClick = onOpen) { Text("View venue") }
+        TextButton(onClick = onOpen) {
+            Text(
+                "View venue",
+                style = MaterialTheme.typography.labelLarge,
+                color = SwoloColors.TextPrimary,
+            )
+        }
     }
 }
 
@@ -436,75 +504,144 @@ private fun VenueDetailContent(
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        contentPadding = PaddingValues(bottom = 32.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
-            Text(detail.name, style = MaterialTheme.typography.headlineSmall)
-            Text(detail.venueType.replace('_', ' '), style = MaterialTheme.typography.bodyMedium)
-            if (detail.verificationStatus == "verified") Text("Verified venue")
-        }
-        item {
-            Text(
-                listOfNotNull(
-                    detail.addressLine1,
-                    detail.addressLine2,
-                    detail.city.ifBlank { null },
-                    detail.region,
-                    detail.postalCode,
-                    detail.countryCode,
-                ).joinToString(", "),
-            )
-        }
-        detail.description?.let { item { Text(it) } }
-        item {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = onFavourite) {
-                    Text(if (detail.isFavourite) "Remove favourite" else "Save favourite")
-                }
-                OutlinedButton(onClick = onClaim) { Text("Claim") }
-                OutlinedButton(onClick = onReport) { Text("Report") }
-                if (detail.viewerCanManage) {
-                    OutlinedButton(onClick = onAnnouncement) { Text("Announcement") }
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    detail.name,
+                    style = MaterialTheme.typography.headlineLarge,
+                    color = SwoloColors.TextPrimary,
+                )
+                Text(
+                    detail.venueType.replace('_', ' '),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = SwoloColors.TextTertiary,
+                )
+                if (detail.verificationStatus == "verified") {
+                    Text(
+                        "Verified venue",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = SwoloColors.Accent,
+                    )
                 }
             }
         }
         item {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text("Share saved venues with matching", fontWeight = FontWeight.SemiBold)
+            SwoloCard {
+                Text(
+                    listOfNotNull(
+                        detail.addressLine1,
+                        detail.addressLine2,
+                        detail.city.ifBlank { null },
+                        detail.region,
+                        detail.postalCode,
+                        detail.countryCode,
+                    ).joinToString(", "),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = SwoloColors.TextPrimary,
+                )
+                detail.description?.let {
                     Text(
-                        "Off by default. Sharing lets a saved venue become a shared-venue matching reason; it never reveals a home address or live location.",
+                        it,
                         style = MaterialTheme.typography.bodySmall,
+                        color = SwoloColors.TextSecondary,
                     )
                 }
-                Switch(checked = sharesFavourites, onCheckedChange = onSharingChange)
+            }
+        }
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                SwoloPrimaryButton(
+                    text = if (detail.isFavourite) "Remove favourite" else "Save favourite",
+                    onClick = onFavourite,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SwoloSecondaryButton(
+                        text = "Claim",
+                        onClick = onClaim,
+                        modifier = Modifier.weight(1f),
+                    )
+                    SwoloSecondaryButton(
+                        text = "Report",
+                        onClick = onReport,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                if (detail.viewerCanManage) {
+                    SwoloSecondaryButton(text = "Announcement", onClick = onAnnouncement)
+                }
+            }
+        }
+        item {
+            SwoloCard {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            "Share saved venues with matching",
+                            fontWeight = FontWeight.SemiBold,
+                            color = SwoloColors.TextPrimary,
+                        )
+                        Text(
+                            "Off by default. Sharing lets a saved venue become a shared-venue matching reason; it never reveals a home address or live location.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = SwoloColors.TextSecondary,
+                        )
+                    }
+                    Switch(
+                        checked = sharesFavourites,
+                        onCheckedChange = onSharingChange,
+                        colors = androidx.compose.material3.SwitchDefaults.colors(
+                            checkedThumbColor = SwoloColors.TextInverse,
+                            checkedTrackColor = SwoloColors.Accent,
+                            uncheckedTrackColor = SwoloColors.GlassStrong,
+                        ),
+                    )
+                }
             }
         }
         if (detail.activities.isNotEmpty()) {
-            item { Text("Activities", fontWeight = FontWeight.SemiBold) }
-            item { Text(detail.activities.joinToString(", ") { it.name }) }
+            item { SwoloSectionHeader("Activities") }
+            item {
+                Text(
+                    detail.activities.joinToString(", ") { it.name },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = SwoloColors.TextSecondary,
+                )
+            }
         }
         if (detail.clubs.isNotEmpty()) {
-            item { Text("Clubs", fontWeight = FontWeight.SemiBold) }
+            item { SwoloSectionHeader("Clubs") }
             items(detail.clubs, key = { it.id }) { club ->
-                Text("${club.name} · ${club.memberCount} members")
+                Text(
+                    "${club.name} · ${club.memberCount} members",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = SwoloColors.TextSecondary,
+                )
             }
         }
         if (detail.trainers.isNotEmpty()) {
-            item { Text("Trainers", fontWeight = FontWeight.SemiBold) }
+            item { SwoloSectionHeader("Trainers") }
             items(detail.trainers, key = { it.professionalName }) { trainer ->
                 Text(
                     listOfNotNull(
                         trainer.professionalName.ifBlank { trainer.profile?.displayName },
                         trainer.specialities.joinToString(", ").ifBlank { null },
                     ).joinToString(" · "),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = SwoloColors.TextSecondary,
                 )
             }
         }
         if (detail.upcomingEvents.isNotEmpty()) {
-            item { Text("Upcoming activities", fontWeight = FontWeight.SemiBold) }
+            item { SwoloSectionHeader("Upcoming activities") }
             items(detail.upcomingEvents, key = { it.id }) { event ->
-                Text("${event.title} · ${event.startsAt}")
+                Text(
+                    "${event.title} · ${event.startsAt}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = SwoloColors.TextSecondary,
+                )
             }
         }
         item {
@@ -512,26 +649,60 @@ private fun VenueDetailContent(
                 "Community: ${detail.community?.activeCheckinCount ?: 0} public check-ins · " +
                     "${detail.community?.recentPosts?.size ?: 0} recent posts",
                 style = MaterialTheme.typography.bodySmall,
+                color = SwoloColors.TextTertiary,
             )
         }
         val announcements = detail.announcements.ifEmpty {
             detail.community?.announcements.orEmpty()
         }
         if (announcements.isNotEmpty()) {
-            item { Text("Announcements", fontWeight = FontWeight.SemiBold) }
+            item { SwoloSectionHeader("Announcements") }
             items(announcements, key = { it.id }) { announcement ->
-                Column {
-                    Text(announcement.title, fontWeight = FontWeight.SemiBold)
-                    Text(announcement.body, style = MaterialTheme.typography.bodySmall)
+                SwoloCard {
+                    Text(
+                        announcement.title,
+                        fontWeight = FontWeight.SemiBold,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = SwoloColors.TextPrimary,
+                    )
+                    Text(
+                        announcement.body,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = SwoloColors.TextSecondary,
+                    )
                 }
             }
         }
-        detail.contactEmail?.let { item { Text("Contact: $it") } }
-        detail.contactPhone?.let { item { Text("Phone: $it") } }
-        detail.websiteUrl?.let { item { Text("Website: $it") } }
+        detail.contactEmail?.let {
+            item {
+                Text(
+                    "Contact: $it",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = SwoloColors.TextSecondary,
+                )
+            }
+        }
+        detail.contactPhone?.let {
+            item {
+                Text(
+                    "Phone: $it",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = SwoloColors.TextSecondary,
+                )
+            }
+        }
+        detail.websiteUrl?.let {
+            item {
+                Text(
+                    "Website: $it",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = SwoloColors.TextSecondary,
+                )
+            }
+        }
         item {
-            Spacer(Modifier.height(16.dp))
-            TextButton(onClick = onClose) { Text("Close") }
+            Spacer(Modifier.height(8.dp))
+            SwoloSecondaryButton(text = "Close", onClick = onClose)
         }
     }
 }

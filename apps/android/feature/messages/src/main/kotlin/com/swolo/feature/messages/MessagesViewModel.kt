@@ -8,6 +8,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 data class MessagesUiState(
@@ -24,6 +26,7 @@ data class MessagesUiState(
     val hasMore: Boolean = false,
     val showRequests: Boolean = false,
     val showNewGroup: Boolean = false,
+    val typingConversationId: String? = null,
 )
 
 @HiltViewModel
@@ -34,6 +37,8 @@ class MessagesViewModel @Inject constructor(
     val state: StateFlow<MessagesUiState> = _state.asStateFlow()
     private var socket: MessagesSocket? = null
     private var realtimeUrl: String = ""
+    private var typingSentAt = 0L
+    private var typingClearJob: Job? = null
 
     fun start(realtimeUrl: String) {
         load()
@@ -113,7 +118,48 @@ class MessagesViewModel @Inject constructor(
         }
     }
 
-    fun closeConversation() = _state.update { it.copy(selected = null, messages = emptyList()) }
+    fun closeConversation() {
+        val conversation = _state.value.selected
+        if (conversation != null) socket?.sendTyping(conversation.id, false)
+        typingSentAt = 0L
+        typingClearJob?.cancel()
+        _state.update {
+            it.copy(
+                selected = null,
+                messages = emptyList(),
+                typingConversationId = null,
+            )
+        }
+    }
+
+    /**
+     * Sends at most one typing hint every two seconds while the composer has
+     * text. The server expires the hint after six seconds, so a dropped socket
+     * cannot leave a member marked as typing forever.
+     */
+    fun onTypingChanged(text: String) {
+        val conversation = _state.value.selected ?: return
+        if (text.isBlank()) {
+            if (typingSentAt != 0L) {
+                socket?.sendTyping(conversation.id, false)
+                typingSentAt = 0L
+            }
+            typingClearJob?.cancel()
+            return
+        }
+        val now = System.currentTimeMillis()
+        if (now - typingSentAt < 2_000) return
+        typingSentAt = now
+        socket?.sendTyping(conversation.id, true)
+        typingClearJob?.cancel()
+        typingClearJob = viewModelScope.launch {
+            delay(6_000)
+            if (_state.value.selected?.id == conversation.id) {
+                socket?.sendTyping(conversation.id, false)
+                typingSentAt = 0L
+            }
+        }
+    }
 
     fun loadOlder() {
         val current = _state.value
@@ -391,6 +437,16 @@ class MessagesViewModel @Inject constructor(
 
     private fun onRealtime(type: String, conversationId: String?) {
         val selected = _state.value.selected
+        if (type == "typing.started" || type == "typing.stopped") {
+            if (selected != null && conversationId == selected.id) {
+                _state.update {
+                    it.copy(
+                        typingConversationId = if (type == "typing.started") conversationId else null,
+                    )
+                }
+            }
+            return
+        }
         if (type == "message.reaction" && selected != null && conversationId == selected.id) {
             refreshRecent()
             load()

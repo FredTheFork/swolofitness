@@ -86,8 +86,14 @@ class SessionViewModel @Inject constructor(
     }
 
     fun resetPassword(token: String, newPassword: String) {
+        // Accept the bare token or the whole `swolo://auth/reset-password?token=`
+        // link, so a tester who copies the link from the email can paste it.
+        val trimmed = token.trim()
+        val normalized = trimmed.substringAfter("token=", trimmed)
+            .substringBefore('&')
+            .trim()
         perform(notice = "Password updated. Sign in with your new password.") {
-            manager.resetPassword(token.trim(), newPassword)
+            manager.resetPassword(normalized, newPassword)
             _ui.update { it.copy(mode = AuthMode.Login) }
         }
     }
@@ -97,6 +103,12 @@ class SessionViewModel @Inject constructor(
             manager.resendVerification(email.trim())
         }
     }
+
+    /**
+     * TEST MODE entry point (debug builds only). The app shell calls this once
+     * at launch so the tester lands in the app without typing anything.
+     */
+    fun signInForDemo() = perform { manager.login(DEMO_EMAIL, DEMO_PASSWORD) }
 
     fun logout() {
         viewModelScope.launch { manager.logout() }
@@ -144,5 +156,7 @@ class SessionViewModel @Inject constructor(
     private companion object {
         const val TERMS_VERSION = "2026-01"
         const val PRIVACY_VERSION = "2026-01"
+        const val DEMO_EMAIL = "demo@swolo.test"
+        const val DEMO_PASSWORD = "demo-password"
     }
 }

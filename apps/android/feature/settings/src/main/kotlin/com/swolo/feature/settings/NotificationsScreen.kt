@@ -1,23 +1,27 @@
 package com.swolo.feature.settings
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -26,6 +30,19 @@ import androidx.lifecycle.viewModelScope
 import com.swolo.core.common.SwoloFormatting
 import com.swolo.core.network.ApiException
 import com.swolo.core.network.ApiTransport
+import com.swolo.core.ui.components.SwoloBackground
+import com.swolo.core.ui.components.SwoloCard
+import com.swolo.core.ui.components.SwoloChip
+import com.swolo.core.ui.components.SwoloEmpty
+import com.swolo.core.ui.components.SwoloHeader
+import com.swolo.core.ui.components.SwoloIconButton
+import com.swolo.core.ui.components.SwoloLoading
+import com.swolo.core.ui.components.SwoloNotice
+import com.swolo.core.ui.components.SwoloPrimaryButton
+import com.swolo.core.ui.components.SwoloSecondaryButton
+import com.swolo.core.ui.components.SwoloStat
+import com.swolo.core.ui.theme.SwoloColors
+import com.swolo.core.ui.theme.SwoloSpacing
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -203,64 +220,108 @@ fun NotificationsScreen(
     viewModel: NotificationsViewModel = hiltViewModel(),
 ) {
     val ui by viewModel.ui.collectAsState()
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
+    SwoloBackground {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = SwoloSpacing.Screen)
+                .padding(top = 8.dp, bottom = SwoloSpacing.BottomBarInset),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Column {
-                Text("Notifications", style = MaterialTheme.typography.headlineSmall)
-                Text("${ui.unread} unread", style = MaterialTheme.typography.bodySmall)
-            }
-            TextButton(onClick = viewModel::refresh) { Text("Refresh") }
-        }
-        if (ui.loading) {
-            CircularProgressIndicator()
-        }
-        ui.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-        if (ui.items.isEmpty() && !ui.loading) {
-            Text("No notifications yet. Activity across your clubs, events and connections appears here.")
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = viewModel::markAllRead, enabled = !ui.busy && ui.unread > 0) {
-                Text("Mark all read")
-            }
-        }
-        ui.items.forEach { item ->
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text(
-                        item.type.replace('.', ' ').replaceFirstChar { it.uppercase() },
-                        style = MaterialTheme.typography.titleSmall,
+            SwoloHeader(
+                title = "Alerts",
+                eyebrow = "Notifications",
+                actions = {
+                    SwoloIconButton(
+                        icon = Icons.Filled.Refresh,
+                        contentDescription = "Refresh",
+                        onClick = viewModel::refresh,
                     )
+                },
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                SwoloStat(value = "${ui.unread}", label = "unread")
+                Spacer(Modifier.weight(1f))
+                val canMarkAll = !ui.busy && ui.unread > 0
+                SwoloChip(
+                    text = "Mark all read",
+                    selected = false,
+                    onClick = { if (canMarkAll) viewModel.markAllRead() },
+                    modifier = Modifier.alpha(if (canMarkAll) 1f else 0.4f),
+                )
+            }
+            if (ui.loading) {
+                SwoloLoading()
+            }
+            ui.error?.let { SwoloNotice(text = it, isError = true) }
+            if (ui.items.isEmpty() && !ui.loading) {
+                SwoloEmpty(
+                    title = "No notifications yet.",
+                    message = "Activity across your clubs, events and connections appears here.",
+                )
+            }
+            ui.items.forEach { item ->
+                SwoloCard {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            item.type.replace('.', ' ').replaceFirstChar { it.uppercase() },
+                            style = MaterialTheme.typography.headlineSmall,
+                            color = SwoloColors.TextPrimary,
+                            modifier = Modifier.weight(1f),
+                        )
+                        if (item.readAt == null) {
+                            Text(
+                                text = "Unread",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = SwoloColors.TextInverse,
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .background(SwoloColors.Paper)
+                                    .padding(horizontal = 10.dp, vertical = 4.dp),
+                            )
+                        }
+                    }
                     item.payload["preview"]?.let {
-                        Text(it, style = MaterialTheme.typography.bodyMedium)
+                        Text(
+                            it,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = SwoloColors.TextSecondary,
+                        )
                     }
                     Text(
                         "${(item.category ?: "social").replaceFirstChar { it.uppercase() }} · " +
                             SwoloFormatting.dateTime(item.createdAt),
                         style = MaterialTheme.typography.bodySmall,
+                        color = SwoloColors.TextTertiary,
                     )
-                    if (item.readAt == null) {
-                        Text("Unread", style = MaterialTheme.typography.labelSmall)
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = { viewModel.markRead(item, onOpenLink) }) {
-                            Text("Open")
-                        }
-                        Text(item.deepLink, style = MaterialTheme.typography.labelSmall)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        SwoloChip(
+                            text = "Open",
+                            selected = true,
+                            onClick = { viewModel.markRead(item, onOpenLink) },
+                        )
+                        Text(
+                            item.deepLink,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = SwoloColors.TextTertiary,
+                        )
                     }
                 }
             }
-        }
-        if (ui.hasMore) {
-            Button(onClick = viewModel::loadMore, enabled = !ui.busy) { Text("Load older") }
+            if (ui.hasMore) {
+                SwoloPrimaryButton(
+                    text = "Load older",
+                    onClick = viewModel::loadMore,
+                    enabled = !ui.busy,
+                )
+            }
         }
     }
 }

@@ -50,6 +50,20 @@ class MessagesSocket(
         }
     }
 
+    /** Best-effort typing hint. The HTTP cursor remains the source of truth. */
+    fun sendTyping(conversationId: String, typing: Boolean) {
+        val envelope = JSONObject(
+            mapOf(
+                "id" to eventId(),
+                "type" to if (typing) "typing.start" else "typing.stop",
+                "v" to 1,
+                "ts" to java.time.Instant.now().toString(),
+                "data" to mapOf("conversation_id" to conversationId),
+            ),
+        ).toString()
+        socket?.send(envelope)
+    }
+
     fun disconnect() {
         stopped = true
         reconnectJob?.cancel()

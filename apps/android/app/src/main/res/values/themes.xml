@@ -1,8 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.Swolo" parent="android:style/Theme.Material.Light.NoActionBar">
+    <!--
+      SWOLO paints a near-black canvas on every screen, so the platform window
+      must be dark too. A Light parent made the system draw dark status-bar icons
+      on the dark canvas and flashed a white window before Compose drew.
+    -->
+    <style name="Theme.Swolo" parent="android:style/Theme.Material.NoActionBar">
         <item name="android:windowActionModeOverlay">true</item>
-        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@color/swolo_ink</item>
+        <item name="android:windowBackground">@color/swolo_ink</item>
         <item name="android:windowNoTitle">true</item>
     </style>
 </resources>

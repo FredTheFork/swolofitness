@@ -11,6 +11,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -54,6 +55,19 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.swolo.core.common.SwoloFormatting
+import com.swolo.core.ui.components.SwoloBackground
+import com.swolo.core.ui.components.SwoloCard
+import com.swolo.core.ui.components.SwoloChip
+import com.swolo.core.ui.components.SwoloEmpty
+import com.swolo.core.ui.components.SwoloHeader
+import com.swolo.core.ui.components.SwoloLoading
+import com.swolo.core.ui.components.SwoloNotice
+import com.swolo.core.ui.components.SwoloPrimaryButton
+import com.swolo.core.ui.components.SwoloSecondaryButton
+import com.swolo.core.ui.components.SwoloStat
+import com.swolo.core.ui.theme.SwoloColors
+import com.swolo.core.ui.theme.SwoloSpacing
 import java.net.URL
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -82,18 +96,25 @@ fun EventsScreen(viewModel: EventsViewModel = hiltViewModel()) {
         }
     }
 
-    Scaffold(topBar = { TopAppBar(title = { Text("Activities & events") }) }) { padding ->
+    SwoloBackground {
         LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(top = 8.dp, bottom = SwoloSpacing.BottomBarInset),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {
-                Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+                Column(modifier = Modifier.padding(horizontal = SwoloSpacing.Screen)) {
+                    SwoloHeader(title = "Activities", eyebrow = "Events")
+                    Spacer(Modifier.height(8.dp))
                     Text(
                         "Real sessions, open invites and recurring meetups. RSVP is not attendance.",
                         style = MaterialTheme.typography.bodySmall,
+                        color = SwoloColors.TextSecondary,
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    SwoloPrimaryButton(
+                        text = "Create activity",
+                        onClick = { showCreate = true },
                     )
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -115,37 +136,37 @@ fun EventsScreen(viewModel: EventsViewModel = hiltViewModel()) {
                 Row(
                     modifier = Modifier
                         .horizontalScroll(rememberScrollState())
-                        .padding(horizontal = 16.dp),
+                        .padding(horizontal = SwoloSpacing.Screen),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    FilterChip(
+                    SwoloChip(
+                        text = "Upcoming",
                         selected = state.filters.period == "upcoming",
                         onClick = { viewModel.setPeriod("upcoming") },
-                        label = { Text("Upcoming") },
                     )
-                    FilterChip(
+                    SwoloChip(
+                        text = "Past",
                         selected = state.filters.period == "past",
                         onClick = { viewModel.setPeriod("past") },
-                        label = { Text("Past") },
                     )
-                    FilterChip(
+                    SwoloChip(
+                        text = "Open invites",
                         selected = state.filters.openInvite,
                         onClick = { viewModel.setOpenInvite(!state.filters.openInvite) },
-                        label = { Text("Open invites") },
                     )
                     ActivityPicker(
                         activities = state.taxonomy,
                         selected = state.filters.activityNodeId,
                         onSelect = viewModel::setActivity,
                     )
-                    OutlinedButton(onClick = { showCreate = true }) { Text("Create") }
                 }
             }
             item {
                 Row(
-                    modifier = Modifier.padding(horizontal = 16.dp),
+                    modifier = Modifier.padding(horizontal = SwoloSpacing.Screen),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     OutlinedTextField(
                         value = state.filters.clubId,
@@ -170,14 +191,12 @@ fun EventsScreen(viewModel: EventsViewModel = hiltViewModel()) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp),
+                            .padding(horizontal = SwoloSpacing.Screen),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(
-                            message,
-                            color = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.weight(1f),
-                        )
+                        Box(modifier = Modifier.weight(1f)) {
+                            SwoloNotice(text = message, isError = true)
+                        }
                         TextButton(onClick = viewModel::clearMessage) { Text("Dismiss") }
                     }
                 }
@@ -187,10 +206,12 @@ fun EventsScreen(viewModel: EventsViewModel = hiltViewModel()) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp),
+                            .padding(horizontal = SwoloSpacing.Screen),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(message, modifier = Modifier.weight(1f))
+                        Box(modifier = Modifier.weight(1f)) {
+                            SwoloNotice(text = message)
+                        }
                         TextButton(onClick = viewModel::clearMessage) { Text("Dismiss") }
                     }
                 }
@@ -200,9 +221,10 @@ fun EventsScreen(viewModel: EventsViewModel = hiltViewModel()) {
                 item { CenteredProgress() }
             } else if (state.events.isEmpty()) {
                 item {
-                    Text(
-                        "No activities match. Try another search, or create the first one.",
-                        modifier = Modifier.padding(16.dp),
+                    SwoloEmpty(
+                        title = "No activities match",
+                        message = "Try another search, or create the first one.",
+                        modifier = Modifier.padding(horizontal = SwoloSpacing.Screen),
                     )
                 }
             }
@@ -211,8 +233,16 @@ fun EventsScreen(viewModel: EventsViewModel = hiltViewModel()) {
             }
             if (state.hasMore) {
                 item {
-                    Box(modifier = Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
-                        OutlinedButton(onClick = { viewModel.loadEvents(true) }) { Text("Load more") }
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = SwoloSpacing.Screen),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        SwoloSecondaryButton(
+                            text = "Load more",
+                            onClick = { viewModel.loadEvents(true) },
+                        )
                     }
                 }
             }
@@ -263,23 +293,25 @@ fun EventsScreen(viewModel: EventsViewModel = hiltViewModel()) {
             },
         )
     }
-    if (showEditSeries && state.series != null) {
+    val series = state.series
+    if (showEditSeries && series != null) {
         SeriesEditDialog(
-            series = state.series!!,
+            series = series,
             onDismiss = { showEditSeries = false },
             onSave = { title, capacity, rrule, endsOn ->
-                viewModel.updateSeries(state.series!!.id, title, capacity, rrule, endsOn)
+                viewModel.updateSeries(series.id, title, capacity, rrule, endsOn)
                 showEditSeries = false
             },
         )
     }
-    if (showEdit && state.selected != null) {
+    val selectedEvent = state.selected
+    if (showEdit && selectedEvent != null) {
         EventEditDialog(
-            event = state.selected!!,
+            event = selectedEvent,
             onDismiss = { showEdit = false },
             onSave = { title, description, capacity, startsAt, duration, cancellation, accessibility ->
                 viewModel.updateEvent(
-                    state.selected!!.id,
+                    selectedEvent.id,
                     title,
                     description,
                     capacity,
@@ -292,9 +324,9 @@ fun EventsScreen(viewModel: EventsViewModel = hiltViewModel()) {
             },
         )
     }
-    if (showCancel && state.selected != null) {
+    if (showCancel && selectedEvent != null) {
         CancelDialog(
-            hasSeries = state.selected!!.seriesId != null,
+            hasSeries = selectedEvent.seriesId != null,
             onDismiss = { showCancel = false },
             onCancel = { scope, reason ->
                 if (scope == "series") viewModel.cancelSeries(reason)
@@ -303,12 +335,12 @@ fun EventsScreen(viewModel: EventsViewModel = hiltViewModel()) {
             },
         )
     }
-    if (showRecap && state.selected != null) {
+    if (showRecap && selectedEvent != null) {
         TextPromptDialog(
             title = "Publish recap",
             label = "What happened?",
             confirm = "Publish",
-            initial = state.selected!!.recap.orEmpty(),
+            initial = selectedEvent.recap.orEmpty(),
             onDismiss = { showRecap = false },
             onSubmit = { text ->
                 viewModel.recap(text)
@@ -377,46 +409,69 @@ fun EventsScreen(viewModel: EventsViewModel = hiltViewModel()) {
 
 @Composable
 private fun EventCard(event: EventDto, onOpen: () -> Unit) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp)
-            .background(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.shapes.medium)
-            .padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(event.title, style = MaterialTheme.typography.titleMedium)
+    val rsvp = event.viewerRsvpState?.replace('_', ' ') ?: event.joinPolicy.replace('_', ' ')
+    val place = buildString {
+        event.venue?.name?.let { append(it) }
+        if (event.isOpenInvite) {
+            if (isNotEmpty()) append(" · ")
+            append("open invite")
+        }
+    }
+    val tags = listOfNotNull(
+        event.level?.replace('_', ' '),
+        event.intensity,
+        "Beginner friendly".takeIf { event.beginnerFriendly },
+        "All abilities".takeIf { event.allAbilitiesWelcome },
+    ).joinToString(" · ")
+    SwoloCard(modifier = Modifier.padding(horizontal = SwoloSpacing.Screen)) {
+        Row(verticalAlignment = Alignment.Top) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(
+                    event.title,
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = SwoloColors.TextPrimary,
+                )
                 Text(
                     "${event.activity?.name ?: "Activity"} · ${event.localStartTime ?: event.startsAt}",
                     style = MaterialTheme.typography.bodySmall,
-                )
-                Text(
-                    buildString {
-                        event.venue?.name?.let { append("$it · ") }
-                        append("${event.goingCount} going")
-                        event.capacity?.let { append(" / $it") }
-                        if (event.isOpenInvite) append(" · open invite")
-                    },
-                    style = MaterialTheme.typography.bodySmall,
+                    color = SwoloColors.TextSecondary,
                 )
             }
-            AssistChip(
-                onClick = {},
-                label = { Text(event.viewerRsvpState?.replace('_', ' ') ?: event.joinPolicy.replace('_', ' ')) },
+            Text(
+                text = rsvp.uppercase(),
+                style = MaterialTheme.typography.labelSmall,
+                color = if (event.viewerRsvpState != null) {
+                    SwoloColors.Accent
+                } else {
+                    SwoloColors.TextTertiary
+                },
             )
         }
-        Text(
-            listOfNotNull(
-                event.level?.replace('_', ' '),
-                event.intensity,
-                "Beginner friendly".takeIf { event.beginnerFriendly },
-                "All abilities".takeIf { event.allAbilitiesWelcome },
-            ).joinToString(" · "),
-            style = MaterialTheme.typography.labelSmall,
-        )
-        TextButton(onClick = onOpen) { Text("Open event") }
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(28.dp),
+            verticalAlignment = Alignment.Bottom,
+        ) {
+            SwoloStat(value = "${event.goingCount}", label = "going")
+            event.capacity?.let { SwoloStat(value = "$it", label = "capacity") }
+        }
+        if (place.isNotEmpty()) {
+            Text(
+                place,
+                style = MaterialTheme.typography.bodySmall,
+                color = SwoloColors.TextSecondary,
+            )
+        }
+        if (tags.isNotEmpty()) {
+            Text(
+                tags,
+                style = MaterialTheme.typography.labelSmall,
+                color = SwoloColors.TextTertiary,
+            )
+        }
+        SwoloSecondaryButton("Open event", onClick = onOpen)
     }
 }
 
@@ -447,7 +502,11 @@ private fun EventDetailSheet(
     busy: Boolean,
 ) {
     var visible by remember(event.id) { mutableStateOf(true) }
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = SwoloColors.Ink,
+        contentColor = SwoloColors.TextPrimary,
+    ) {
         LazyColumn(
             modifier = Modifier
                 .fillMaxWidth()
@@ -456,14 +515,16 @@ private fun EventDetailSheet(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             item {
-                Text(event.title, style = MaterialTheme.typography.headlineSmall)
-                Text(
-                    "${event.activity?.name ?: "Activity"} · ${event.localStartTime ?: event.startsAt}",
-                    fontWeight = FontWeight.SemiBold,
+                SwoloHeader(
+                    title = event.title,
+                    eyebrow = "${event.activity?.name ?: "Activity"} · " +
+                        "${event.localStartTime ?: event.startsAt}",
                 )
+                Spacer(Modifier.height(8.dp))
                 Text(
                     "${event.startsAt} – ${event.endsAt ?: ""} · ${event.timezone}",
                     style = MaterialTheme.typography.bodySmall,
+                    color = SwoloColors.TextSecondary,
                 )
                 Text(
                     buildString {
@@ -598,7 +659,9 @@ private fun EventDetailSheet(
                 event.equipment?.let { Text("Equipment: $it") }
                 event.accessibilityNotes?.let { Text("Accessibility: $it") }
                 if (event.accessibilityVerified) Text("Accessibility details verified")
-                event.price?.let { Text("Price: ${it.amountMinor / 100.0} ${it.currency}") }
+                event.price?.let { price ->
+                    Text("Price: ${SwoloFormatting.money(price.amountMinor.toLong(), price.currency)}")
+                }
                 event.cancellationPolicy?.let { Text("Cancellation: $it") }
                 event.welcomeMessage?.let { Text(it) }
                 if (event.beginnerFriendly || event.allAbilitiesWelcome) {
@@ -662,12 +725,7 @@ private fun EventDetailSheet(
             item { SectionTitle("Shared albums") }
             if (state.albums.isEmpty()) item { Text("No albums yet.", style = MaterialTheme.typography.bodySmall) }
             items(state.albums, key = { it.id }) { album ->
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.shapes.medium)
-                        .padding(12.dp),
-                ) {
+                SwoloCard {
                     Text(album.title, fontWeight = FontWeight.SemiBold)
                     album.description?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
                     Text("${album.items.size} photos", style = MaterialTheme.typography.bodySmall)
@@ -708,12 +766,13 @@ private fun EventDetailSheet(
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
-            if (state.series != null) {
+            val recurring = state.series
+            if (recurring != null) {
                 item { SectionTitle("Recurring series") }
                 item {
-                    Text("${state.series!!.rrule} · starts ${state.series!!.startsOn}")
+                    Text("${recurring.rrule} · starts ${recurring.startsOn}")
                     Text(
-                        "${state.series!!.instances.size} instances materialised",
+                        "${recurring.instances.size} instances materialised",
                         style = MaterialTheme.typography.bodySmall,
                     )
                     OutlinedButton(onClick = onEditSeries, enabled = !busy) {
@@ -1496,12 +1555,15 @@ private fun NetworkPhoto(url: String?, modifier: Modifier = Modifier) {
 
 @Composable
 private fun SectionTitle(text: String) {
-    Text(text, style = MaterialTheme.typography.titleSmall)
+    Text(
+        text = text,
+        style = MaterialTheme.typography.headlineSmall,
+        color = SwoloColors.TextPrimary,
+        modifier = Modifier.padding(top = 10.dp),
+    )
 }
 
 @Composable
 private fun CenteredProgress() {
-    Box(modifier = Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
-        CircularProgressIndicator()
-    }
+    SwoloLoading()
 }
