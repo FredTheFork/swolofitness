@@ -255,9 +255,8 @@ struct ProfileView: View {
                 SwoloLaunchView()
             } else {
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 16) {
+                    VStack(alignment: .leading, spacing: 18) {
                         headerSection
-                        accountMenuCard
                         identityCard
                         activitiesCard
                         preferencesCard
@@ -280,59 +279,7 @@ struct ProfileView: View {
         .task { await model.load() }
     }
 
-    // MARK: - Header
-
-    /// The reference profile header: the member's photograph with the identity
-    /// card overlapping it. A member with no photo gets a compact band with their
-    /// initial, so the page never opens on an empty panel.
-    private var headerSection: some View {
-        headerCard
-            .padding(.top, model.avatarUrl == nil ? 132 : 294)
-            .background(alignment: .top) {
-                headerBackdrop
-                    .frame(height: model.avatarUrl == nil ? 180 : 340)
-                    .padding(.horizontal, -SwoloMetrics.screenPadding)
-                    .padding(.top, -10)
-            }
-    }
-
-    private var headerInitial: String {
-        let name = model.displayName.trimmingCharacters(in: .whitespacesAndNewlines)
-        let source = name.isEmpty ? model.originalUsername : name
-        return source.first.map { String($0).uppercased() } ?? "S"
-    }
-
-    private var headerBackdrop: some View {
-        ZStack(alignment: .bottomLeading) {
-            AsyncImage(url: model.avatarUrl.flatMap(URL.init(string:))) { phase in
-                if case .success(let image) = phase {
-                    image
-                        .resizable()
-                        .scaledToFill()
-                } else {
-                    SwoloPalette.inkElevated
-                }
-            }
-            if model.avatarUrl == nil {
-                Text(headerInitial)
-                    .swoloDisplay(160)
-                    .foregroundStyle(SwoloPalette.textPrimary.opacity(0.06))
-                    .padding(.leading, 16)
-                    .padding(.bottom, 24)
-            }
-            LinearGradient(
-                stops: [
-                    .init(color: SwoloPalette.ink.opacity(0.20), location: 0),
-                    .init(color: SwoloPalette.ink.opacity(0.55), location: 0.62),
-                    .init(color: SwoloPalette.ink, location: 1)
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-        }
-        .frame(maxWidth: .infinity)
-        .clipped()
-    }
+        // MARK: - Header
 
     private var profileShareURL: URL {
         URL(string: "https://swolo.app/u/\(model.originalUsername)")
@@ -350,76 +297,137 @@ struct ProfileView: View {
             .map(\.name)
     }
 
-    private var headerCard: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .top, spacing: 14) {
-                SwoloAvatar(url: model.avatarUrl.flatMap(URL.init(string:)), size: 84)
-                    .overlay(Circle().stroke(SwoloPalette.inkElevated, lineWidth: 3))
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(headerName)
-                        .swoloDisplay(32)
-                        .foregroundStyle(SwoloPalette.textPrimary)
-                        .lineLimit(2)
-                        .minimumScaleFactor(0.7)
-                    if !model.displayName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                        Text("@\(model.originalUsername)")
-                            .font(SwoloType.caption)
-                            .foregroundStyle(SwoloPalette.textSecondary)
-                    }
-                    PhotosPicker(selection: $photoItem, matching: .images) {
-                        Text(model.avatarBusy ? "Uploading…" : "Change photo")
-                            .font(SwoloType.label)
-                            .foregroundStyle(SwoloPalette.textPrimary)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 7)
-                            .background(SwoloPalette.glass)
-                            .clipShape(Capsule())
-                            .overlay(Capsule().stroke(SwoloPalette.hairline, lineWidth: 1))
-                    }
-                    .disabled(model.avatarBusy)
-                    ShareLink(
-                        item: profileShareURL,
-                        subject: Text("Find me on SWOLO"),
-                        message: Text("Follow me on SWOLO.")
-                    ) {
-                        Text("Share profile")
-                            .font(SwoloType.label)
-                            .foregroundStyle(SwoloPalette.textPrimary)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 7)
-                            .background(SwoloPalette.glass)
-                            .clipShape(Capsule())
-                            .overlay(Capsule().stroke(SwoloPalette.hairline, lineWidth: 1))
-                    }
-                    .onChange(of: photoItem) { _, item in
-                        guard let item else { return }
-                        Task {
-                            if let data = try? await item.loadTransferable(type: Data.self),
-                               let image = UIImage(data: data) {
-                                await model.uploadAvatar(image: image)
-                            }
-                            photoItem = nil
+    private var locationLine: String {
+        let parts = [model.city, model.region, model.countryCode.uppercased()]
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+        return parts.isEmpty ? "SWOLO member" : parts.joined(separator: " · ")
+    }
+
+    /// The reference profile: handle bar, ringed portrait, counts, serif name,
+    /// four actions and a strip of index highlights. All of it is live data or
+    /// navigation to a real screen; nothing is decorative placeholder content.
+    private var headerSection: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            HStack(spacing: 4) {
+                Text("@\(model.originalUsername)")
+                    .swoloFont(14, weight: .semibold)
+                    .foregroundStyle(SwoloPalette.textPrimary)
+                Spacer(minLength: 8)
+                SwoloIconButton("bell", label: "Alerts", action: onOpenAlerts)
+                SwoloIconButton("line.3.horizontal", label: "Account and settings", action: onOpenAccount)
+            }
+
+            SwoloCrestAvatar(
+                url: model.avatarUrl.flatMap(URL.init(string:)),
+                name: model.displayName.isEmpty ? model.originalUsername : model.displayName,
+                size: 88
+            )
+            .overlay(alignment: .bottomTrailing) {
+                PhotosPicker(selection: $photoItem, matching: .images) {
+                    Image(systemName: "plus")
+                        .swoloFont(11, weight: .semibold)
+                        .foregroundStyle(SwoloPalette.tanInk)
+                        .frame(width: 26, height: 26)
+                        .background(SwoloPalette.tan, in: Circle())
+                        .overlay(Circle().stroke(SwoloPalette.ink, lineWidth: 3))
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .disabled(model.avatarBusy)
+                .accessibilityLabel("Change profile photo")
+                .padding(.trailing, -6)
+            }
+
+            HStack(alignment: .top, spacing: 0) {
+                SwoloStat(value: compact(model.sections.connections), label: "Connections")
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                SwoloStat(value: compact(model.sections.clubs), label: "Clubs")
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                SwoloStat(value: compact(model.sections.crews), label: "Crews")
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+
+            VStack(alignment: .leading, spacing: 5) {
+                Text(headerName)
+                    .swoloDisplay(30)
+                    .foregroundStyle(SwoloPalette.textPrimary)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.7)
+                Text(locationLine)
+                    .swoloMeta()
+                let bio = model.bio.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !bio.isEmpty {
+                    Text(bio)
+                        .font(SwoloType.body)
+                        .foregroundStyle(SwoloPalette.textSecondary)
+                        .lineLimit(3)
+                }
+            }
+
+            HStack(spacing: 6) {
+                PhotosPicker(selection: $photoItem, matching: .images) {
+                    Text(model.avatarBusy ? "Uploading…" : "Change photo")
+                        .swoloFont(13, weight: .semibold)
+                        .foregroundStyle(SwoloPalette.textInverse)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: SwoloMetrics.controlHeight)
+                        .background(SwoloPalette.paper)
+                        .clipShape(RoundedRectangle(cornerRadius: SwoloRadius.control, style: .continuous))
+                }
+                .disabled(model.avatarBusy)
+                .onChange(of: photoItem) { _, item in
+                    guard let item else { return }
+                    Task {
+                        if let data = try? await item.loadTransferable(type: Data.self),
+                           let image = UIImage(data: data) {
+                            await model.uploadAvatar(image: image)
                         }
+                        photoItem = nil
                     }
                 }
-                Spacer(minLength: 0)
+
+                ShareLink(
+                    item: profileShareURL,
+                    subject: Text("Find me on SWOLO"),
+                    message: Text("Follow me on SWOLO.")
+                ) {
+                    Text("Share")
+                        .swoloFont(13, weight: .semibold)
+                        .foregroundStyle(SwoloPalette.textPrimary)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: SwoloMetrics.controlHeight)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: SwoloRadius.control, style: .continuous)
+                                .stroke(SwoloPalette.hairlineStrong, lineWidth: 1)
+                        )
+                }
             }
-            let bio = model.bio.trimmingCharacters(in: .whitespacesAndNewlines)
-            if !bio.isEmpty {
-                Text(bio)
-                    .font(SwoloType.caption)
-                    .foregroundStyle(SwoloPalette.textSecondary)
-                    .lineLimit(3)
+
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 14) {
+                    indexHighlight("Account", icon: "line.3.horizontal", action: onOpenAccount)
+                    indexHighlight("Check-ins", icon: "mappin.and.ellipse", action: onOpenCheckIns)
+                    indexHighlight("Alerts", icon: "bell", action: onOpenAlerts)
+                    indexHighlight("Safety", icon: "shield", action: onOpenSafety)
+                    PhotosPicker(selection: $photoItem, matching: .images) {
+                        indexHighlightLabel("Photo", icon: "camera")
+                    }
+                    .disabled(model.avatarBusy)
+                }
+                .padding(.vertical, 2)
             }
+
             if !selectedActivityNames.isEmpty {
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        ForEach(selectedActivityNames.prefix(4), id: \.self) { name in
+                    HStack(spacing: 6) {
+                        ForEach(selectedActivityNames.prefix(6), id: \.self) { name in
                             SwoloChip(name)
                         }
                     }
                 }
             }
+
             if !model.emailVerified {
                 SwoloNotice(
                     "Verify your email from the link we sent to unlock posting and messaging.",
@@ -432,53 +440,58 @@ struct ProfileView: View {
                     "Add a photo and a display name so people recognise you at a session."
                 )
             }
-            HStack(spacing: 0) {
-                SwoloStat(value: "\(model.sections.connections)", label: "Connections")
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                SwoloStat(value: "\(model.sections.clubs)", label: "Clubs")
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                SwoloStat(value: "\(model.sections.crews)", label: "Crews")
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            HStack(spacing: 0) {
-                SwoloStat(value: "\(model.sections.posts)", label: "Posts")
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                SwoloStat(value: "\(model.sections.upcomingActivities)", label: "Upcoming")
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                SwoloStat(value: "\(model.sections.completedCommunityEvents)", label: "Completed")
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
+
+            SwoloPosterTile(
+                tone: .tan,
+                eyebrow: "Your season",
+                title: "\(compact(model.sections.posts)) posts · \(compact(model.sections.upcomingActivities)) upcoming",
+                footnote: "SWOLO activity",
+                metric: compact(model.sections.completedCommunityEvents),
+                unit: "completed"
+            )
+            .frame(height: 126)
+
+            Rectangle()
+                .fill(SwoloPalette.hairline)
+                .frame(height: 1)
         }
-        .padding(SwoloMetrics.cardPadding)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: SwoloRadius.card, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: SwoloRadius.card, style: .continuous)
-                .stroke(SwoloPalette.hairline, lineWidth: 1)
-        )
     }
 
-    /// Everything that used to be its own primary tab lives here, one tap from
-    /// the member's own profile.
-    private var accountMenuCard: some View {
-        SwoloCard {
-            SwoloSectionHeader("Your account")
-            SwoloListRow(
-                "Account & sessions",
-                systemImage: "gearshape",
-                action: onOpenAccount
-            )
-            SwoloDivider()
-            SwoloListRow(
-                "Check-ins",
-                systemImage: "mappin.and.ellipse",
-                action: onOpenCheckIns
-            )
-            SwoloDivider()
-            SwoloListRow("Alerts", systemImage: "bell", action: onOpenAlerts)
-            SwoloDivider()
-            SwoloListRow("Safety centre", systemImage: "shield", action: onOpenSafety)
+    /// Short count for six values in two rows, as the reference uses 48.2K.
+    private func compact(_ value: Int) -> String {
+        switch value {
+        case 1_000_000...: return String(format: "%.1fM", Double(value) / 1_000_000)
+        case 10_000...: return String(format: "%.1fK", Double(value) / 1_000)
+        default: return "\(value)"
         }
+    }
+
+    private func indexHighlight(
+        _ title: String,
+        icon: String,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            indexHighlightLabel(title, icon: icon)
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func indexHighlightLabel(_ title: String, icon: String) -> some View {
+        VStack(spacing: 7) {
+            Image(systemName: icon)
+                .swoloFont(17, weight: .regular)
+                .foregroundStyle(SwoloPalette.textPrimary)
+                .frame(width: 54, height: 54)
+                .overlay(Circle().stroke(SwoloPalette.hairlineStrong, lineWidth: 1))
+            Text(title)
+                .font(SwoloType.meta)
+                .textCase(.uppercase)
+                .tracking(0.9)
+                .foregroundStyle(SwoloPalette.textTertiary)
+        }
+        .frame(width: 62)
+        .contentShape(Rectangle())
     }
 
     // MARK: - Identity

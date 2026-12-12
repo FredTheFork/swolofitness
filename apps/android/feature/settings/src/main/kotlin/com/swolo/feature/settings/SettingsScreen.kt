@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
@@ -49,6 +50,7 @@ import com.swolo.core.ui.components.SwoloPrimaryButton
 import com.swolo.core.ui.components.SwoloSecondaryButton
 import com.swolo.core.ui.components.SwoloSectionHeader
 import com.swolo.core.ui.theme.SwoloColors
+import com.swolo.core.ui.theme.SwoloRadius
 import com.swolo.core.ui.theme.SwoloSpacing
 
 @Composable
@@ -425,16 +427,20 @@ private fun DeleteDialog(
     )
 }
 
-/** Destructive action in the shared pill shape, using only token colours. */
+/** Destructive action in the shared control shape, using only token colours. */
 @Composable
 private fun DangerPill(text: String, onClick: () -> Unit) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .height(SwoloSpacing.ControlHeight)
-            .clip(CircleShape)
+            .clip(RoundedCornerShape(SwoloRadius.Control))
             .background(SwoloColors.Danger.copy(alpha = 0.14f))
-            .border(1.dp, SwoloColors.Danger.copy(alpha = 0.45f), CircleShape)
+            .border(
+                1.dp,
+                SwoloColors.Danger.copy(alpha = 0.45f),
+                RoundedCornerShape(SwoloRadius.Control),
+            )
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {

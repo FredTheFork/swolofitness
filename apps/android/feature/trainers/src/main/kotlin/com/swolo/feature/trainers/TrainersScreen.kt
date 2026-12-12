@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.MaterialTheme
@@ -50,6 +51,7 @@ import com.swolo.core.ui.components.SwoloSecondaryButton
 import com.swolo.core.ui.components.SwoloSectionHeader
 import com.swolo.core.ui.components.SwoloStat
 import com.swolo.core.ui.theme.SwoloColors
+import com.swolo.core.ui.theme.SwoloRadius
 import com.swolo.core.ui.theme.SwoloSpacing
 import java.time.Instant
 import java.time.LocalDate
@@ -131,15 +133,15 @@ private fun PillAction(
 ) {
     Box(
         modifier = modifier
-            .clip(CircleShape)
-            .background(if (primary) SwoloColors.Paper else SwoloColors.Glass)
+            .clip(RoundedCornerShape(SwoloRadius.Control))
+            .background(if (primary) SwoloColors.Paper else Color.Transparent)
             .border(
                 1.dp,
-                if (primary) Color.Transparent else SwoloColors.Hairline,
-                CircleShape,
+                if (primary) Color.Transparent else SwoloColors.HairlineStrong,
+                RoundedCornerShape(SwoloRadius.Control),
             )
             .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 9.dp),
+            .padding(horizontal = 14.dp, vertical = 9.dp),
     ) {
         Text(
             text = text,

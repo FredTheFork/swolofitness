@@ -41,21 +41,20 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.swolo.core.ui.theme.SwoloColors
 import com.swolo.core.ui.theme.SwoloDisplayStyle
+import com.swolo.core.ui.theme.SwoloMetaStyle
 import com.swolo.core.ui.theme.SwoloNumeralStyle
 import com.swolo.core.ui.theme.SwoloRadius
 import com.swolo.core.ui.theme.SwoloSpacing
 import com.swolo.core.ui.theme.SwoloTypography
 
-/**
- * The app canvas. The references are flat near-black with no decorative light
- * source, so the canvas stays flat and the photography carries the screen.
- */
+/** Flat warm-black canvas. Photography, not light, carries the screen. */
 @Composable
 fun SwoloBackground(
     modifier: Modifier = Modifier,
@@ -69,7 +68,7 @@ fun SwoloBackground(
     )
 }
 
-/** Eyebrow + compressed display heading. Mirrors the reference page headers. */
+/** Mono eyebrow, serif masthead and the hairline that closes it. */
 @Composable
 fun SwoloHeader(
     title: String,
@@ -81,11 +80,11 @@ fun SwoloHeader(
         if (eyebrow != null) {
             Text(
                 text = eyebrow.uppercase(),
-                style = MaterialTheme.typography.labelMedium,
+                style = SwoloMetaStyle,
                 color = SwoloColors.TextTertiary,
-                letterSpacing = 1.4.sp,
+                letterSpacing = 1.2.sp,
             )
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(6.dp))
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -97,15 +96,17 @@ fun SwoloHeader(
                 modifier = Modifier.weight(1f),
             )
             Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 content = actions,
             )
         }
+        Spacer(Modifier.height(10.dp))
+        SwoloDivider()
     }
 }
 
-/** A full scrolling page with the reference header and generous bottom inset. */
+/** A full scrolling page with the editorial masthead and bottom-bar inset. */
 @Composable
 fun SwoloScreen(
     title: String,
@@ -119,15 +120,15 @@ fun SwoloScreen(
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = SwoloSpacing.Screen)
-            .padding(top = 8.dp, bottom = SwoloSpacing.BottomBarInset),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+            .padding(top = 10.dp, bottom = SwoloSpacing.BottomBarInset),
+        verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
         SwoloHeader(title = title, eyebrow = eyebrow, actions = actions)
         content()
     }
 }
 
-/** Rounded dark card with a hairline stroke. */
+/** Flat panel with a hairline stroke. No shadow, no glow. */
 @Composable
 fun SwoloCard(
     modifier: Modifier = Modifier,
@@ -146,7 +147,7 @@ fun SwoloCard(
     )
 }
 
-/** High-contrast card, used the way the references use white tiles on black. */
+/** Cream print surface, used the way the reference uses paper tiles. */
 @Composable
 fun SwoloPaperCard(
     modifier: Modifier = Modifier,
@@ -163,6 +164,7 @@ fun SwoloPaperCard(
     )
 }
 
+/** Mono-caps section label with a rule and an optional text action. */
 @Composable
 fun SwoloSectionHeader(
     title: String,
@@ -175,10 +177,15 @@ fun SwoloSectionHeader(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            text = title,
-            style = MaterialTheme.typography.headlineLarge,
-            color = SwoloColors.TextPrimary,
-            modifier = Modifier.weight(1f),
+            text = title.uppercase(),
+            style = SwoloMetaStyle,
+            color = SwoloColors.TextSecondary,
+            letterSpacing = 1.1.sp,
+        )
+        SwoloDivider(
+            modifier = Modifier
+                .weight(1f)
+                .padding(horizontal = 10.dp),
         )
         if (actionLabel != null && onAction != null) {
             Text(
@@ -186,7 +193,7 @@ fun SwoloSectionHeader(
                 style = MaterialTheme.typography.labelLarge,
                 color = SwoloColors.TextSecondary,
                 modifier = Modifier
-                    .clip(CircleShape)
+                    .clip(RoundedCornerShape(SwoloRadius.Chip))
                     .clickable(onClick = onAction)
                     .padding(horizontal = 8.dp, vertical = 4.dp),
             )
@@ -206,7 +213,7 @@ fun SwoloPrimaryButton(
         modifier = modifier
             .fillMaxWidth()
             .height(SwoloSpacing.ControlHeight)
-            .clip(CircleShape)
+            .clip(RoundedCornerShape(SwoloRadius.Control))
             .background(SwoloColors.Paper)
             .clickable(enabled = enabled && !loading, onClick = onClick),
         contentAlignment = Alignment.Center,
@@ -214,11 +221,11 @@ fun SwoloPrimaryButton(
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (loading) {
                 CircularProgressIndicator(
-                    modifier = Modifier.size(16.dp),
+                    modifier = Modifier.size(14.dp),
                     strokeWidth = 2.dp,
                     color = SwoloColors.TextInverse,
                 )
-                Spacer(Modifier.width(8.dp))
+                Spacer(Modifier.width(7.dp))
             }
             Text(
                 text = text,
@@ -241,16 +248,25 @@ fun SwoloSecondaryButton(
         modifier = modifier
             .fillMaxWidth()
             .height(SwoloSpacing.ControlHeight)
-            .clip(CircleShape)
-            .background(SwoloColors.Glass)
-            .border(1.dp, SwoloColors.Hairline, CircleShape)
+            .clip(RoundedCornerShape(SwoloRadius.Control))
+            .background(Color.Transparent)
+            .border(
+                1.dp,
+                SwoloColors.HairlineStrong,
+                RoundedCornerShape(SwoloRadius.Control),
+            )
             .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (icon != null) {
-                Icon(icon, contentDescription = null, tint = SwoloColors.TextPrimary)
-                Spacer(Modifier.width(8.dp))
+                Icon(
+                    icon,
+                    contentDescription = null,
+                    tint = SwoloColors.TextPrimary,
+                    modifier = Modifier.size(15.dp),
+                )
+                Spacer(Modifier.width(7.dp))
             }
             Text(
                 text = text,
@@ -271,17 +287,20 @@ fun SwoloIconButton(
     Box(
         modifier = modifier
             .size(44.dp)
-            .clip(CircleShape)
-            .background(SwoloColors.Glass)
-            .border(1.dp, SwoloColors.Hairline, CircleShape)
+            .clip(RoundedCornerShape(SwoloRadius.Control))
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, contentDescription = contentDescription, tint = SwoloColors.TextPrimary)
+        Icon(
+            icon,
+            contentDescription = contentDescription,
+            tint = SwoloColors.TextPrimary,
+            modifier = Modifier.size(21.dp),
+        )
     }
 }
 
-/** Tag or filter chip. Selection inverts to the paper surface. */
+/** Mono tag. Selection inverts to paper. */
 @Composable
 fun SwoloChip(
     text: String,
@@ -292,12 +311,16 @@ fun SwoloChip(
 ) {
     Row(
         modifier = modifier
-            .clip(CircleShape)
-            .background(if (selected) SwoloColors.Paper else SwoloColors.Glass)
-            .border(1.dp, if (selected) Color.Transparent else SwoloColors.Hairline, CircleShape)
+            .clip(RoundedCornerShape(SwoloRadius.Chip))
+            .background(if (selected) SwoloColors.Paper else Color.Transparent)
+            .border(
+                1.dp,
+                if (selected) Color.Transparent else SwoloColors.HairlineStrong,
+                RoundedCornerShape(SwoloRadius.Chip),
+            )
             .clickable(onClick = onClick)
             .semantics { this.selected = selected }
-            .padding(horizontal = 14.dp, vertical = 9.dp),
+            .padding(horizontal = 10.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) {
@@ -305,19 +328,19 @@ fun SwoloChip(
                 icon,
                 contentDescription = null,
                 tint = if (selected) SwoloColors.TextInverse else SwoloColors.TextSecondary,
-                modifier = Modifier.size(13.dp),
+                modifier = Modifier.size(12.dp),
             )
-            Spacer(Modifier.width(6.dp))
+            Spacer(Modifier.width(5.dp))
         }
         Text(
-            text = text,
-            style = MaterialTheme.typography.titleMedium,
+            text = text.uppercase(),
+            style = SwoloMetaStyle,
             color = if (selected) SwoloColors.TextInverse else SwoloColors.TextSecondary,
         )
     }
 }
 
-/** Horizontal single-choice pill row ("For you / Art / Sport"). */
+/** Horizontal single-choice chip row. */
 @Composable
 fun SwoloPillTabs(
     items: List<String>,
@@ -329,7 +352,7 @@ fun SwoloPillTabs(
         modifier = modifier
             .fillMaxWidth()
             .horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         items.forEachIndexed { index, item ->
             SwoloChip(
@@ -356,19 +379,20 @@ fun SwoloStat(
             maxLines = 1,
         )
         Text(
-            text = label,
-            style = MaterialTheme.typography.bodySmall,
+            text = label.uppercase(),
+            style = SwoloMetaStyle.copy(fontSize = 9.sp, letterSpacing = 0.9.sp),
             color = if (inverse) {
                 SwoloColors.TextInverse.copy(alpha = 0.6f)
             } else {
-                SwoloColors.TextSecondary
+                SwoloColors.TextTertiary
             },
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
 
-/** Avatar circle. SWOLO's image loader is not in this module, so initials stand in
- *  until a real URL is rendered by the feature. */
+/** Avatar circle. The image loader lives in features, so initials stand in. */
 @Composable
 fun SwoloAvatar(
     initials: String,
@@ -380,7 +404,7 @@ fun SwoloAvatar(
             .size(size)
             .clip(CircleShape)
             .background(SwoloColors.InkRaised)
-            .border(1.dp, SwoloColors.Hairline, CircleShape),
+            .border(1.dp, SwoloColors.HairlineStrong, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
         Text(
@@ -395,6 +419,39 @@ fun SwoloAvatar(
     }
 }
 
+/**
+ * The reference avatar: a hairline tan ring around the portrait, or a serif
+ * initial when the member has no photo.
+ */
+@Composable
+fun SwoloCrestAvatar(
+    initials: String,
+    modifier: Modifier = Modifier,
+    size: Dp = 96.dp,
+) {
+    Box(
+        modifier = modifier
+            .size(size + 8.dp)
+            .clip(CircleShape)
+            .border(1.dp, SwoloColors.Hairline, CircleShape)
+            .padding(4.dp)
+            .border(1.dp, SwoloColors.Tan.copy(alpha = 0.6f), CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = initials.take(2).uppercase().take(1),
+            style = MaterialTheme.typography.displayMedium.copy(
+                fontSize = (size.value * 0.44f).sp,
+                lineHeight = (size.value * 0.5f).sp,
+                fontFamily = SerifFamily,
+            ),
+            color = SwoloColors.TextPrimary,
+        )
+    }
+}
+
+private val SerifFamily = androidx.compose.ui.text.font.FontFamily.Serif
+
 @Composable
 fun SwoloNotice(
     text: String,
@@ -408,9 +465,9 @@ fun SwoloNotice(
         Box(
             modifier = Modifier
                 .padding(top = 6.dp)
-                .size(6.dp)
+                .size(5.dp)
                 .clip(CircleShape)
-                .background(if (isError) SwoloColors.Danger else SwoloColors.Accent),
+                .background(if (isError) SwoloColors.Danger else SwoloColors.Tan),
         )
         Spacer(Modifier.width(8.dp))
         Text(
@@ -430,11 +487,15 @@ fun SwoloEmpty(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(vertical = 28.dp),
+            .padding(vertical = 30.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Text(title, style = MaterialTheme.typography.headlineSmall, color = SwoloColors.TextPrimary)
+        Text(
+            title,
+            style = MaterialTheme.typography.headlineLarge,
+            color = SwoloColors.TextPrimary,
+        )
         Text(
             message,
             style = MaterialTheme.typography.bodySmall,
@@ -451,17 +512,97 @@ fun SwoloLoading(modifier: Modifier = Modifier) {
             .height(88.dp),
         contentAlignment = Alignment.Center,
     ) {
-        CircularProgressIndicator(color = SwoloColors.Accent, strokeWidth = 2.dp)
+        CircularProgressIndicator(color = SwoloColors.Tan, strokeWidth = 2.dp)
     }
 }
+
+/**
+ * Print tones taken from the reference grid. Wine is the one place the design
+ * allows a saturated colour.
+ */
+enum class SwoloPosterTone(
+    val background: Color,
+    val foreground: Color,
+    val meta: Color,
+) {
+    Ink(Color(0xFF0D0D0E), Color(0xFFEFEDE6), Color(0xFF85848A)),
+    Tan(SwoloColors.Tan, SwoloColors.TanInk, Color(0xFF4C4436)),
+    Paper(SwoloColors.Paper, SwoloColors.TextInverse, Color(0xFF6A6458)),
+    Wine(SwoloColors.Wine, Color(0xFFF0E5DC), Color(0xFFC9A49C)),
+}
+
+/** A print tile: mono eyebrow, serif line, mono footnote, optional numeral. */
+@Composable
+fun SwoloPosterTile(
+    title: String,
+    modifier: Modifier = Modifier,
+    tone: SwoloPosterTone = SwoloPosterTone.Ink,
+    eyebrow: String? = null,
+    footnote: String? = null,
+    metric: String? = null,
+    unit: String? = null,
+) {
+    Column(
+        modifier = modifier
+            .background(tone.background)
+            .padding(12.dp),
+        verticalArrangement = Arrangement.SpaceBetween,
+    ) {
+        if (eyebrow != null) {
+            Text(
+                text = eyebrow.uppercase(),
+                style = SwoloMetaStyle.copy(fontSize = 8.sp, letterSpacing = 1.sp),
+                color = tone.meta,
+            )
+        }
+        if (metric != null) {
+            Row(verticalAlignment = Alignment.Bottom) {
+                Text(
+                    text = metric,
+                    style = MaterialTheme.typography.headlineLarge.copy(
+                        fontFamily = SansFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 30.sp,
+                        lineHeight = 30.sp,
+                        letterSpacing = (-1.4).sp,
+                    ),
+                    color = tone.foreground,
+                )
+                if (unit != null) {
+                    Spacer(Modifier.width(3.dp))
+                    Text(
+                        text = unit.uppercase(),
+                        style = SwoloMetaStyle.copy(fontSize = 8.sp),
+                        color = tone.meta,
+                    )
+                }
+            }
+        }
+        if (title.isNotEmpty()) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.headlineMedium,
+                color = tone.foreground,
+            )
+        }
+        if (footnote != null) {
+            Text(
+                text = footnote.uppercase(),
+                style = SwoloMetaStyle.copy(fontSize = 8.sp, letterSpacing = 0.9.sp),
+                color = tone.meta,
+            )
+        }
+    }
+}
+
+private val SansFamily = androidx.compose.ui.text.font.FontFamily.SansSerif
 
 data class SwoloTabItem(val label: String, val icon: ImageVector)
 
 /**
- * The reference navigation: one floating capsule with five icon-only
- * destinations. The active destination sits on a raised tile so its state is
- * visible without a label. Every other destination is reachable from inside one
- * of these five screens.
+ * The fixed bottom bar: five icon targets on the canvas, separated by one
+ * hairline. The middle target sits in a small outlined square, as the
+ * reference's create control does.
  */
 @Composable
 fun SwoloBottomBar(
@@ -469,54 +610,83 @@ fun SwoloBottomBar(
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    emphasizedIndex: Int = 2,
 ) {
-    Row(
+    Column(
         modifier = modifier
             .fillMaxWidth()
-            .navigationBarsPadding()
-            .padding(horizontal = 40.dp, vertical = 10.dp)
-            .clip(CircleShape)
-            .background(SwoloColors.InkElevated)
-            .border(1.dp, SwoloColors.Hairline, CircleShape)
-            .padding(horizontal = 6.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .background(SwoloColors.Ink.copy(alpha = 0.97f)),
     ) {
-        items.forEachIndexed { index, item ->
-            val active = index == selectedIndex
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .height(52.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(if (active) SwoloColors.InkRaised else Color.Transparent)
-                    .selectable(selected = active, role = Role.Tab, onClick = { onSelect(index) })
-                    .clearAndSetSemantics {
-                        contentDescription = item.label
-                        role = Role.Tab
-                        this.selected = active
-                        onClick(label = item.label) {
-                            onSelect(index)
-                            true
+        SwoloDivider()
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 8.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(0.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            items.forEachIndexed { index, item ->
+                val active = index == selectedIndex
+                val emphasized = index == emphasizedIndex
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(46.dp)
+                        .clip(RoundedCornerShape(SwoloRadius.Control))
+                        .selectable(selected = active, role = Role.Tab, onClick = { onSelect(index) })
+                        .clearAndSetSemantics {
+                            contentDescription = item.label
+                            role = Role.Tab
+                            this.selected = active
+                            onClick(label = item.label) {
+                                onSelect(index)
+                                true
+                            }
+                        },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (emphasized) {
+                        Box(
+                            modifier = Modifier
+                                .size(36.dp)
+                                .border(
+                                    1.dp,
+                                    SwoloColors.HairlineStrong,
+                                    RoundedCornerShape(SwoloRadius.Control),
+                                ),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = item.icon,
+                                contentDescription = null,
+                                tint = if (active) {
+                                    SwoloColors.TextPrimary
+                                } else {
+                                    SwoloColors.TextTertiary
+                                },
+                                modifier = Modifier.size(18.dp),
+                            )
                         }
-                    },
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = item.icon,
-                    contentDescription = null,
-                    tint = if (active) SwoloColors.TextPrimary else SwoloColors.TextTertiary,
-                    modifier = Modifier.size(22.dp),
-                )
+                    } else {
+                        Icon(
+                            imageVector = item.icon,
+                            contentDescription = null,
+                            tint = if (active) {
+                                SwoloColors.TextPrimary
+                            } else {
+                                SwoloColors.TextTertiary
+                            },
+                            modifier = Modifier.size(21.dp),
+                        )
+                    }
+                }
             }
         }
     }
 }
 
-/**
- * A settings destination: label, optional value, chevron. The reference account
- * screen is a single column of these rows inside one surface.
- */
+/** A settings destination: label, optional value, chevron. */
 @Composable
 fun SwoloListRow(
     title: String,
@@ -529,7 +699,7 @@ fun SwoloListRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(SwoloRadius.Control))
             .clickable(onClick = onClick)
             .padding(vertical = 12.dp, horizontal = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -539,7 +709,7 @@ fun SwoloListRow(
                 imageVector = icon,
                 contentDescription = null,
                 tint = SwoloColors.TextSecondary,
-                modifier = Modifier.size(18.dp),
+                modifier = Modifier.size(17.dp),
             )
             Spacer(Modifier.width(12.dp))
         }
@@ -561,15 +731,15 @@ fun SwoloListRow(
         }
         if (value != null) {
             Text(
-                text = value,
-                style = MaterialTheme.typography.bodySmall,
+                text = value.uppercase(),
+                style = SwoloMetaStyle.copy(fontSize = 9.sp, letterSpacing = 0.8.sp),
                 color = SwoloColors.TextTertiary,
             )
         }
         Spacer(Modifier.width(8.dp))
         Text(
             text = "\u203A",
-            style = MaterialTheme.typography.headlineSmall,
+            style = MaterialTheme.typography.bodyLarge,
             color = SwoloColors.TextTertiary,
         )
     }

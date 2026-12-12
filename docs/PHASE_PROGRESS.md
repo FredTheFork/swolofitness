@@ -764,6 +764,32 @@ Reference-driven redesign of the native presentation and navigation (ADR-070); n
 - The map stays empty in test mode; there is no style server.
 - Rendering was checked on one emulator size (720×1600 at density 300), not on tablets, large font scales or other devices.
 
+## 23. Editorial style pass — 2026-12-12
+
+Transfer of the owner-approved profile study to every screen (ADR-071); no functional change.
+
+**Implemented**
+
+- Shared tokens on both platforms: ink `#0A0A0B`, panel `#111112`, raised `#17171A`, paper `#ECE8DF`, tan `#C2B39A`, wine `#4B1B1E`, serif display, mono metadata, tabular numerals; radii 14/9/6; control height 44; bottom inset 96.
+- Shared components: serif masthead with hairline, flat panels, paper and hairline controls, mono chips, tan-ringed `SwoloCrestAvatar`, four-tone `SwoloPosterTile`, fixed five-target bottom bar with an outlined centre control.
+- Profile rebuilt to the approved composition on iOS (`ProfileView.swift`) and Android (`ProfileScreen.kt`): handle bar, ringed portrait, a count row, a tan print tile with the member's real season counts, serif name, location, bio, two actions and a horizontal index of live destinations.
+- Outliers moved onto the tokens: iOS auth panel, feed header and post actions, feed notice, message cards/bubbles/composer, community badges, trainer and event badges, settings actions and Moments media; Android filter chips, post actions, danger action, auth badge and Moments media.
+- Email verification is no longer drawn as an identity check mark. The photo-picker target is 44 pt on both platforms. The Android bottom inset is 116 dp to clear 3-button navigation.
+- `docs/DESIGN_SYSTEM.md` rewritten; ADR-071 records the decision.
+
+**Evidence**
+
+- `apps/android`: `./gradlew :app:assembleDebug` — `BUILD SUCCESSFUL`, 483 tasks; `:core:ui` and every feature module compile.
+
+**Not verified**
+
+- iOS was not compiled, launched or rendered: this host has no Xcode or Swift toolchain.
+- The new Android style was not rendered: the emulator binary needs X11 libraries that are absent, and user-level package installation cannot add them. No screenshots exist for the native transfer.
+- The profile study itself was rendered and inspected at four widths before approval; the native screens are a translation of its tokens, not a pixel copy.
+- Visual acceptance against the study needs the owner or a device run (KI-51).
+
+---
+
 ## 21. Rules for updating this file
 
 - Phase-level status values: `Not started`, `In progress`, `Blocked`, `Complete — awaiting approval`, `Accepted`, `Deferred`.

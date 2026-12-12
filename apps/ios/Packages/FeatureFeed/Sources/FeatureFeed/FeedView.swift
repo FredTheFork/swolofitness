@@ -80,8 +80,14 @@ public struct FeedView: View {
                         .foregroundStyle(SwoloPalette.textPrimary)
                         .padding(.horizontal, 14)
                         .padding(.vertical, 10)
-                        .background(.ultraThinMaterial, in: Capsule())
-                        .overlay(Capsule().stroke(SwoloPalette.hairline, lineWidth: 1))
+                        .background(
+                            SwoloPalette.inkElevated,
+                            in: RoundedRectangle(cornerRadius: SwoloRadius.control, style: .continuous)
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: SwoloRadius.control, style: .continuous)
+                                .stroke(SwoloPalette.hairlineStrong, lineWidth: 1)
+                        )
                         .padding(.horizontal, SwoloMetrics.screenPadding)
                         .onTapGesture { store.notice = nil }
                 }
@@ -398,7 +404,7 @@ public struct FeedView: View {
 
 // MARK: - Reference chrome
 
-/// Circular header control, matching the icon circles in the reference screens.
+/// Header control in the shared square language.
 private struct FeedHeaderPill: View {
     let systemImage: String
     var filled: Bool = false
@@ -408,10 +414,11 @@ private struct FeedHeaderPill: View {
             .swoloFont(15, weight: .semibold)
             .foregroundStyle(filled ? SwoloPalette.textInverse : SwoloPalette.textPrimary)
             .frame(width: 44, height: 44)
-            .background(filled ? SwoloPalette.paper : SwoloPalette.glass)
-            .clipShape(Circle())
+            .background(filled ? SwoloPalette.paper : Color.clear)
+            .clipShape(RoundedRectangle(cornerRadius: SwoloRadius.control, style: .continuous))
             .overlay(
-                Circle().stroke(filled ? Color.clear : SwoloPalette.hairline, lineWidth: 1)
+                RoundedRectangle(cornerRadius: SwoloRadius.control, style: .continuous)
+                    .stroke(filled ? Color.clear : SwoloPalette.hairlineStrong, lineWidth: 1)
             )
     }
 }
@@ -548,8 +555,17 @@ private struct PostCard: View {
                         post.viewerSaved ? SwoloPalette.textInverse : SwoloPalette.textSecondary
                     )
                     .frame(width: 36, height: 34)
-                    .background(post.viewerSaved ? SwoloPalette.paper : SwoloPalette.glass)
-                    .clipShape(Capsule())
+                    .background(post.viewerSaved ? SwoloPalette.paper : Color.clear)
+                    .clipShape(
+                        RoundedRectangle(cornerRadius: SwoloRadius.control, style: .continuous)
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: SwoloRadius.control, style: .continuous)
+                            .stroke(
+                                post.viewerSaved ? Color.clear : SwoloPalette.hairlineStrong,
+                                lineWidth: 1
+                            )
+                    )
             }
             .buttonStyle(.plain)
             .accessibilityLabel(post.viewerSaved ? "Remove saved post" : "Save post")
@@ -572,10 +588,11 @@ private struct PostCard: View {
             .foregroundStyle(active ? SwoloPalette.textInverse : SwoloPalette.textSecondary)
             .padding(.horizontal, 12)
             .frame(height: 34)
-            .background(active ? SwoloPalette.paper : SwoloPalette.glass)
-            .clipShape(Capsule())
+            .background(active ? SwoloPalette.paper : Color.clear)
+            .clipShape(RoundedRectangle(cornerRadius: SwoloRadius.control, style: .continuous))
             .overlay(
-                Capsule().stroke(active ? Color.clear : SwoloPalette.hairline, lineWidth: 1)
+                RoundedRectangle(cornerRadius: SwoloRadius.control, style: .continuous)
+                    .stroke(active ? Color.clear : SwoloPalette.hairlineStrong, lineWidth: 1)
             )
         }
         .buttonStyle(.plain)
@@ -586,7 +603,7 @@ private struct PostCard: View {
         if media.isVideo, let playback = media.playbackUrl {
             VideoPlayer(player: AVPlayer(url: playback))
                 .frame(height: 240)
-                .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: SwoloRadius.card, style: .continuous))
         } else {
             AsyncImage(url: url) { image in
                 image.resizable().scaledToFill()
@@ -597,9 +614,9 @@ private struct PostCard: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: 340)
-            .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: SwoloRadius.card, style: .continuous))
             .overlay(
-                RoundedRectangle(cornerRadius: 22, style: .continuous)
+                RoundedRectangle(cornerRadius: SwoloRadius.card, style: .continuous)
                     .stroke(SwoloPalette.hairline, lineWidth: 1)
             )
         }
@@ -685,7 +702,9 @@ private struct CommentsSheet: View {
                         .padding(.horizontal, 16)
                         .frame(height: 44)
                         .background(SwoloPalette.paper)
-                        .clipShape(Capsule())
+                        .clipShape(
+                            RoundedRectangle(cornerRadius: SwoloRadius.control, style: .continuous)
+                        )
                         .disabled(draft.trimmingCharacters(in: .whitespaces).isEmpty)
                         .opacity(draft.trimmingCharacters(in: .whitespaces).isEmpty ? 0.4 : 1)
                     }

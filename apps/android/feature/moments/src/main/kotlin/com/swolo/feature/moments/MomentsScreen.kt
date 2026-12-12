@@ -73,6 +73,7 @@ import com.swolo.core.ui.components.SwoloPaperCard
 import com.swolo.core.ui.components.SwoloPrimaryButton
 import com.swolo.core.ui.components.SwoloSecondaryButton
 import com.swolo.core.ui.theme.SwoloColors
+import com.swolo.core.ui.theme.SwoloRadius
 import com.swolo.core.ui.theme.SwoloSpacing
 import java.net.URL
 
@@ -260,7 +261,7 @@ private fun MomentCard(
                         .padding(10.dp)
                         .width(104.dp)
                         .height(140.dp)
-                        .clip(RoundedCornerShape(14.dp)),
+                        .clip(RoundedCornerShape(SwoloRadius.Card)),
                 )
             }
         }
@@ -414,7 +415,7 @@ private fun MomentCameraScreen(
                         .padding(16.dp)
                         .width(110.dp)
                         .height(150.dp)
-                        .clip(RoundedCornerShape(14.dp)),
+                        .clip(RoundedCornerShape(SwoloRadius.Card)),
                 )
             }
             Column(
@@ -522,7 +523,7 @@ private fun MomentCameraScreen(
                                 modifier = Modifier
                                     .weight(1f)
                                     .fillMaxHeight(0.7f)
-                                    .clip(RoundedCornerShape(18.dp)),
+                                    .clip(RoundedCornerShape(SwoloRadius.Control)),
                                 contentScale = ContentScale.Crop,
                             )
                         }
@@ -535,7 +536,7 @@ private fun MomentCameraScreen(
                                 modifier = Modifier
                                     .width(120.dp)
                                     .height(180.dp)
-                                    .clip(RoundedCornerShape(18.dp)),
+                                    .clip(RoundedCornerShape(SwoloRadius.Control)),
                                 contentScale = ContentScale.Crop,
                             )
                         }

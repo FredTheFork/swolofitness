@@ -164,9 +164,9 @@ private struct InvitationRow: View {
         }
         .padding(14)
         .background(SwoloPalette.inkElevated)
-        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: SwoloRadius.card, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
+            RoundedRectangle(cornerRadius: SwoloRadius.card, style: .continuous)
                 .stroke(SwoloPalette.hairline, lineWidth: 1)
         )
     }
@@ -207,14 +207,16 @@ private struct ConversationRow: View {
                     .padding(.horizontal, 8)
                     .padding(.vertical, 4)
                     .background(SwoloPalette.paper)
-                    .clipShape(Capsule())
+                    .clipShape(
+                        RoundedRectangle(cornerRadius: SwoloRadius.chip, style: .continuous)
+                    )
             }
         }
         .padding(14)
         .background(SwoloPalette.inkElevated)
-        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: SwoloRadius.card, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 24, style: .continuous)
+            RoundedRectangle(cornerRadius: SwoloRadius.card, style: .continuous)
                 .stroke(SwoloPalette.hairline, lineWidth: 1)
         )
     }
@@ -400,8 +402,11 @@ private struct MessageThreadView: View {
             }
             .padding(7)
             .background(SwoloPalette.inkElevated)
-            .clipShape(Capsule())
-            .overlay(Capsule().stroke(SwoloPalette.hairline, lineWidth: 1))
+            .clipShape(RoundedRectangle(cornerRadius: SwoloRadius.card, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: SwoloRadius.card, style: .continuous)
+                    .stroke(SwoloPalette.hairline, lineWidth: 1)
+            )
             .padding(.horizontal, SwoloMetrics.screenPadding)
             .padding(.bottom, 8)
         }
@@ -545,10 +550,12 @@ private struct MessageBubble: View {
                     Text(message.body ?? "Conversation updated")
                         .font(SwoloType.caption)
                         .foregroundStyle(SwoloPalette.textTertiary)
-                        .padding(.horizontal, 12)
+                        .padding(.horizontal, 10)
                         .padding(.vertical, 6)
                         .background(SwoloPalette.glass)
-                        .clipShape(Capsule())
+                        .clipShape(
+                            RoundedRectangle(cornerRadius: SwoloRadius.chip, style: .continuous)
+                        )
                         .frame(maxWidth: .infinity)
                 } else {
                     if let body = message.body, !body.isEmpty {
@@ -560,7 +567,9 @@ private struct MessageBubble: View {
                             .foregroundStyle(
                                 isMine ? SwoloPalette.textInverse : SwoloPalette.textPrimary
                             )
-                            .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                            .clipShape(
+                                RoundedRectangle(cornerRadius: SwoloRadius.control, style: .continuous)
+                            )
                     }
                     if !message.reactions.isEmpty {
                         Text(message.reactions.map { "\($0.reaction) \($0.count)" }.joined(separator: "  "))
@@ -572,7 +581,12 @@ private struct MessageBubble: View {
                             if attachment.isVideo {
                                 VideoPlayer(player: AVPlayer(url: url))
                                     .frame(maxWidth: 240, maxHeight: 240)
-                                    .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                                    .clipShape(
+                                        RoundedRectangle(
+                                            cornerRadius: SwoloRadius.control,
+                                            style: .continuous
+                                        )
+                                    )
                             } else {
                                 AsyncImage(url: url) { image in
                                     image.resizable().scaledToFill()
@@ -580,7 +594,12 @@ private struct MessageBubble: View {
                                     ProgressView().tint(SwoloPalette.accent)
                                 }
                                 .frame(maxWidth: 220, maxHeight: 220)
-                                .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                                .clipShape(
+                                    RoundedRectangle(
+                                        cornerRadius: SwoloRadius.control,
+                                        style: .continuous
+                                    )
+                                )
                             }
                         }
                     }

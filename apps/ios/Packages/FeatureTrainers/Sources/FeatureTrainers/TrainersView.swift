@@ -232,12 +232,20 @@ private struct VerificationBadge: View {
 
     var body: some View {
         Text(label)
-            .font(SwoloType.label)
-            .foregroundStyle(trainer.verified ? SwoloPalette.accent : SwoloPalette.danger)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-            .background(SwoloPalette.glass, in: Capsule())
-            .overlay(Capsule().stroke(SwoloPalette.hairline, lineWidth: 1))
+            .font(SwoloType.meta)
+            .textCase(.uppercase)
+            .tracking(0.8)
+            .foregroundStyle(trainer.verified ? SwoloPalette.tan : SwoloPalette.danger)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 5)
+            .background(
+                SwoloPalette.glass,
+                in: RoundedRectangle(cornerRadius: SwoloRadius.chip, style: .continuous)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: SwoloRadius.chip, style: .continuous)
+                    .stroke(SwoloPalette.hairlineStrong, lineWidth: 1)
+            )
             .lineLimit(1)
             .minimumScaleFactor(0.8)
             .layoutPriority(1)

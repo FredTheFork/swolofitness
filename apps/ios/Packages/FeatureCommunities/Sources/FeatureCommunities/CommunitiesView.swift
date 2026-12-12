@@ -549,7 +549,7 @@ struct ClubDetailView: View {
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: 160)
-                .clipShape(RoundedRectangle(cornerRadius: 10))
+                .clipShape(RoundedRectangle(cornerRadius: SwoloRadius.control, style: .continuous))
             }
             if let description = club.description {
                 Text(description)
@@ -704,9 +704,18 @@ private struct ClubFeedView: View {
                         Text(post.author?.displayName ?? "Member").font(.subheadline.bold())
                         if post.kind == "announcement" {
                             Text("ANNOUNCEMENT")
-                                .font(.caption2.bold())
-                                .padding(.horizontal, 6)
-                                .background(Color.accentColor.opacity(0.16), in: Capsule())
+                                .font(SwoloType.meta)
+                                .tracking(0.9)
+                                .foregroundStyle(SwoloPalette.tan)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 3)
+                                .overlay(
+                                    RoundedRectangle(
+                                        cornerRadius: SwoloRadius.chip,
+                                        style: .continuous
+                                    )
+                                    .stroke(SwoloPalette.tan.opacity(0.45), lineWidth: 1)
+                                )
                         }
                         Spacer()
                         Text(post.createdAt ?? "").font(.caption2).foregroundStyle(.secondary)
@@ -725,7 +734,12 @@ private struct ClubFeedView: View {
                                             }
                                         }
                                         .frame(width: 180, height: 130)
-                                        .clipShape(RoundedRectangle(cornerRadius: 8))
+                                        .clipShape(
+                                            RoundedRectangle(
+                                                cornerRadius: SwoloRadius.chip,
+                                                style: .continuous
+                                            )
+                                        )
                                     }
                                 }
                             }
@@ -820,9 +834,19 @@ private struct ClubMembersView: View {
                 }
                 Spacer()
                 if member.isNewcomer == true {
-                    Text("New").font(.caption2.bold())
-                        .padding(.horizontal, 6)
-                        .background(Color.green.opacity(0.2), in: Capsule())
+                    Text("NEW")
+                        .font(SwoloType.meta)
+                        .tracking(0.9)
+                        .foregroundStyle(SwoloPalette.tan)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 3)
+                        .overlay(
+                            RoundedRectangle(
+                                cornerRadius: SwoloRadius.chip,
+                                style: .continuous
+                            )
+                            .stroke(SwoloPalette.tan.opacity(0.45), lineWidth: 1)
+                        )
                 }
             }
             if let buddy = member.newcomerBuddy {

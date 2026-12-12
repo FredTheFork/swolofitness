@@ -2121,12 +2121,16 @@ private fun FilterChip(
 ) {
     Row(
         modifier = Modifier
-            .clip(CircleShape)
-            .background(if (selected) SwoloColors.Paper else SwoloColors.Glass)
-            .border(1.dp, if (selected) Color.Transparent else SwoloColors.Hairline, CircleShape)
+            .clip(RoundedCornerShape(SwoloRadius.Chip))
+            .background(if (selected) SwoloColors.Paper else Color.Transparent)
+            .border(
+                1.dp,
+                if (selected) Color.Transparent else SwoloColors.HairlineStrong,
+                RoundedCornerShape(SwoloRadius.Chip),
+            )
             .clickable(onClick = onClick)
             .semantics { this.selected = selected }
-            .padding(horizontal = 14.dp, vertical = 9.dp),
+            .padding(horizontal = 10.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         CompositionLocalProvider(
@@ -2149,10 +2153,10 @@ private fun AssistChip(
 ) {
     Row(
         modifier = Modifier
-            .clip(CircleShape)
+            .clip(RoundedCornerShape(SwoloRadius.Chip))
             .background(SwoloColors.GlassStrong)
             .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 7.dp),
+            .padding(horizontal = 10.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         CompositionLocalProvider(LocalContentColor provides SwoloColors.TextPrimary) {

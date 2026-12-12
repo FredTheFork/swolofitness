@@ -164,14 +164,15 @@ struct AuthFlowView: View {
             Spacer()
             if mode == .welcome {
                 Text("18+")
-                    .font(SwoloType.label)
+                    .font(SwoloType.meta)
                     .tracking(1)
                     .foregroundStyle(SwoloPalette.textSecondary)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 7)
-                    .background(SwoloPalette.glass)
-                    .clipShape(Capsule())
-                    .overlay(Capsule().stroke(SwoloPalette.hairline, lineWidth: 1))
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: SwoloRadius.chip, style: .continuous)
+                            .stroke(SwoloPalette.hairlineStrong, lineWidth: 1)
+                    )
             } else {
                 SwoloIconButton("xmark", label: "Close") {
                     mode = .welcome
@@ -241,10 +242,13 @@ struct AuthFlowView: View {
         VStack(alignment: .leading, spacing: 14) {
             content()
         }
-        .padding(18)
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+        .padding(SwoloMetrics.cardPadding)
+        .background(
+            SwoloPalette.inkElevated,
+            in: RoundedRectangle(cornerRadius: SwoloRadius.card, style: .continuous)
+        )
         .overlay(
-            RoundedRectangle(cornerRadius: 28, style: .continuous)
+            RoundedRectangle(cornerRadius: SwoloRadius.card, style: .continuous)
                 .stroke(SwoloPalette.hairline, lineWidth: 1)
         )
     }
@@ -268,7 +272,7 @@ struct AuthFlowView: View {
                 }
                 .signInWithAppleButtonStyle(.white)
                 .frame(height: SwoloMetrics.controlHeight)
-                .clipShape(Capsule())
+                .clipShape(RoundedRectangle(cornerRadius: SwoloRadius.control, style: .continuous))
                 .disabled(busy)
             }
         }

@@ -40,6 +40,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
@@ -55,6 +56,7 @@ import com.swolo.core.ui.components.SwoloPrimaryButton
 import com.swolo.core.ui.components.SwoloSecondaryButton
 import com.swolo.core.ui.theme.SwoloColors
 import com.swolo.core.ui.theme.SwoloDisplayStyle
+import com.swolo.core.ui.theme.SwoloRadius
 
 @Composable
 fun AuthScreen(
@@ -87,10 +89,10 @@ private fun AuthTopBar(mode: AuthMode, onClose: () -> Unit) {
                 style = MaterialTheme.typography.labelMedium,
                 color = SwoloColors.TextSecondary,
                 modifier = Modifier
-                    .clip(CircleShape)
-                    .background(SwoloColors.Glass)
-                    .border(1.dp, SwoloColors.Hairline, CircleShape)
-                    .padding(horizontal = 12.dp, vertical = 7.dp),
+                    .clip(RoundedCornerShape(SwoloRadius.Chip))
+                    .background(Color.Transparent)
+                    .border(1.dp, SwoloColors.HairlineStrong, RoundedCornerShape(SwoloRadius.Chip))
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
             )
         } else {
             SwoloIconButton(

@@ -762,9 +762,9 @@ private fun MessageBubble(
                 style = MaterialTheme.typography.labelSmall,
                 color = SwoloColors.TextTertiary,
                 modifier = Modifier
-                    .clip(CircleShape)
+                    .clip(RoundedCornerShape(SwoloRadius.Chip))
                     .background(SwoloColors.Glass)
-                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
             )
             return@Column
         }
@@ -806,7 +806,7 @@ private fun MessageBubble(
                     style = MaterialTheme.typography.labelSmall,
                     color = SwoloColors.Accent,
                     modifier = Modifier
-                        .clip(CircleShape)
+                        .clip(RoundedCornerShape(SwoloRadius.Chip))
                         .background(SwoloColors.Glass)
                         .padding(horizontal = 10.dp, vertical = 4.dp),
                 )

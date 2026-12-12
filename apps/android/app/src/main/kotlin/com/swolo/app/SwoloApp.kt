@@ -329,6 +329,7 @@ private fun AccountShell(userId: String, onSignedOut: () -> Unit) {
                     ProfileScreen(
                         onOpenAccount = { openRoute(navController, "account") },
                         onOpenCheckIns = { openRoute(navController, "checkins") },
+                        onOpenAlerts = { openRoute(navController, "alerts") },
                         onOpenSafety = { openRoute(navController, "safety") },
                     )
                 }

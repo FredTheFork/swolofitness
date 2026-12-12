@@ -21,6 +21,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
@@ -60,6 +61,7 @@ import com.swolo.core.ui.components.SwoloSecondaryButton
 import com.swolo.core.ui.components.SwoloSectionHeader
 import com.swolo.core.ui.theme.SwoloColors
 import com.swolo.core.ui.theme.SwoloNumeralStyle
+import com.swolo.core.ui.theme.SwoloRadius
 import com.swolo.core.ui.theme.SwoloSpacing
 
 private val TABS = listOf("People", "Partner", "Groups", "Connections", "Invites", "Privacy", "Search")
@@ -193,14 +195,14 @@ private fun StatusPill(text: String, highlighted: Boolean = false) {
         style = MaterialTheme.typography.labelMedium,
         color = if (highlighted) SwoloColors.TextInverse else SwoloColors.TextSecondary,
         modifier = Modifier
-            .clip(CircleShape)
-            .background(if (highlighted) SwoloColors.Paper else SwoloColors.Glass)
+            .clip(RoundedCornerShape(SwoloRadius.Chip))
+            .background(if (highlighted) SwoloColors.Paper else Color.Transparent)
             .border(
                 width = 1.dp,
-                color = if (highlighted) Color.Transparent else SwoloColors.Hairline,
-                shape = CircleShape,
+                color = if (highlighted) Color.Transparent else SwoloColors.HairlineStrong,
+                shape = RoundedCornerShape(SwoloRadius.Chip),
             )
-            .padding(horizontal = 12.dp, vertical = 6.dp),
+            .padding(horizontal = 10.dp, vertical = 6.dp),
     )
 }
 

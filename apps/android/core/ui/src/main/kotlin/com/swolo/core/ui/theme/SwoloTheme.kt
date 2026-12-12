@@ -14,147 +14,161 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * The SWOLO visual language, taken from the owner-supplied reference images:
- * a near-black canvas, off-white surfaces, very large compressed display type,
- * 28 dp card radii, hairline strokes and one ice-mint accent used only for state.
+ * The SWOLO visual language, taken from the approved editorial club profile:
+ * a warm near-black canvas, cream paper, one tan accent, wine as the only
+ * saturated colour, serif display type, monospaced metadata and hairline rules
+ * instead of shadows.
  *
  * Screens draw from these tokens. They must not invent colours, radii or type.
  */
 object SwoloColors {
-    /** Base canvas; the references are near-black, not pure black. */
-    val Ink = Color(0xFF09090B)
-    val InkElevated = Color(0xFF121316)
-    val InkRaised = Color(0xFF1B1D21)
-    /** Inverse high-contrast surface for primary actions and stat tiles. */
-    val Paper = Color(0xFFF4F4F1)
-    val PaperMuted = Color(0xFFE3E3DF)
+    /** Base canvas. Warm near-black, never pure black. */
+    val Ink = Color(0xFF0A0A0B)
+    val InkElevated = Color(0xFF111112)
+    val InkRaised = Color(0xFF17171A)
+    /** The cream paper surface: primary actions and print tiles. */
+    val Paper = Color(0xFFECE8DF)
+    val PaperMuted = Color(0xFFDED9CF)
 
-    val TextPrimary = Color(0xFFF6F6F4)
-    val TextSecondary = Color(0xFF9BA0A6)
-    val TextTertiary = Color(0xFF686E75)
-    val TextInverse = Color(0xFF0B0B0D)
+    /** Warm accent for state, focus and the verified mark. */
+    val Tan = Color(0xFFC2B39A)
+    val TanInk = Color(0xFF191610)
+    /** The one saturated colour, for live marks and print tiles. */
+    val Wine = Color(0xFF4B1B1E)
 
-    val Accent = Color(0xFF7BEEE0)
-    val Warning = Color(0xFFF5B942)
-    val Danger = Color(0xFFFF5F56)
+    val TextPrimary = Color(0xFFF2F0EA)
+    val TextSecondary = Color(0xFFB9B8BD)
+    val TextTertiary = Color(0xFF85848A)
+    val TextInverse = Color(0xFF17150F)
 
-    val Hairline = Color(0x14FFFFFF)
-    val Glass = Color(0x0DFFFFFF)
-    val GlassStrong = Color(0x24FFFFFF)
+    val Accent = Tan
+    val Warning = Color(0xFFD8A15C)
+    val Danger = Color(0xFFB4473F)
+    val Live = Color(0xFFB4473F)
+
+    val Hairline = Color(0x17FFFFFF)
+    val HairlineStrong = Color(0x29FFFFFF)
+    val Glass = Color(0x0AFFFFFF)
+    val GlassStrong = Color(0x1AFFFFFF)
 }
 
 object SwoloRadius {
-    val Card = 26.dp
-    val Control = 16.dp
-    val Sheet = 30.dp
+    val Card = 14.dp
+    val Control = 9.dp
+    val Chip = 6.dp
+    val Sheet = 24.dp
 }
 
 object SwoloSpacing {
-    val Screen = 20.dp
-    val Card = 18.dp
-    val ControlHeight = 54.dp
-    /** Space a screen reserves so the floating bar never covers content. */
-    val BottomBarInset = 108.dp
+    val Screen = 18.dp
+    val Card = 16.dp
+    val ControlHeight = 44.dp
+    /**
+     * Space a screen reserves so the fixed bottom bar never covers content:
+     * bar (59) plus the largest system navigation inset (48) with headroom.
+     */
+    val BottomBarInset = 116.dp
 }
 
-private val Display = FontFamily.SansSerif
+private val Sans = FontFamily.SansSerif
+private val Serif = FontFamily.Serif
+private val Mono = FontFamily.Monospace
 
-/** Large, tight, heavy display type — the references' poster voice. */
+/** Serif display voice, as in the reference masthead. */
 val SwoloDisplayStyle = TextStyle(
-    fontFamily = Display,
-    fontWeight = FontWeight.Black,
-    fontSize = 42.sp,
+    fontFamily = Serif,
+    fontWeight = FontWeight.Normal,
+    fontSize = 38.sp,
     lineHeight = 42.sp,
-    letterSpacing = (-1.8).sp,
+    letterSpacing = (-0.5).sp,
 )
 
+/** Sans numerals for counts: large enough to lead, quiet enough to sit in a row. */
 val SwoloNumeralStyle = TextStyle(
-    fontFamily = Display,
-    fontWeight = FontWeight.Black,
-    fontSize = 34.sp,
-    lineHeight = 36.sp,
-    letterSpacing = (-1.2).sp,
+    fontFamily = Sans,
+    fontWeight = FontWeight.SemiBold,
+    fontSize = 19.sp,
+    lineHeight = 24.sp,
+    letterSpacing = (-0.3).sp,
     fontFeatureSettings = "tnum",
+)
+
+/** Uppercase monospaced metadata. */
+val SwoloMetaStyle = TextStyle(
+    fontFamily = Mono,
+    fontWeight = FontWeight.Medium,
+    fontSize = 10.sp,
+    lineHeight = 14.sp,
+    letterSpacing = 1.1.sp,
 )
 
 val SwoloTypography = Typography(
     displayLarge = SwoloDisplayStyle,
-    displayMedium = SwoloDisplayStyle.copy(fontSize = 34.sp, lineHeight = 36.sp),
-    displaySmall = SwoloDisplayStyle.copy(fontSize = 28.sp, lineHeight = 30.sp),
+    displayMedium = SwoloDisplayStyle.copy(fontSize = 34.sp, lineHeight = 38.sp),
+    displaySmall = SwoloDisplayStyle.copy(fontSize = 28.sp, lineHeight = 32.sp),
     headlineLarge = TextStyle(
-        fontFamily = Display,
-        fontWeight = FontWeight.Bold,
-        fontSize = 24.sp,
-        lineHeight = 30.sp,
-        letterSpacing = (-0.4).sp,
+        fontFamily = Serif,
+        fontWeight = FontWeight.Normal,
+        fontSize = 23.sp,
+        lineHeight = 28.sp,
+        letterSpacing = (-0.3).sp,
     ),
     headlineMedium = TextStyle(
-        fontFamily = Display,
-        fontWeight = FontWeight.Bold,
+        fontFamily = Serif,
+        fontWeight = FontWeight.Normal,
         fontSize = 20.sp,
-        lineHeight = 26.sp,
+        lineHeight = 25.sp,
     ),
     headlineSmall = TextStyle(
-        fontFamily = Display,
+        fontFamily = Sans,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 17.sp,
-        lineHeight = 22.sp,
+        fontSize = 16.sp,
+        lineHeight = 21.sp,
     ),
     titleLarge = TextStyle(
-        fontFamily = Display,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 17.sp,
-        lineHeight = 22.sp,
-    ),
-    titleMedium = TextStyle(
-        fontFamily = Display,
+        fontFamily = Sans,
         fontWeight = FontWeight.SemiBold,
         fontSize = 15.sp,
         lineHeight = 20.sp,
     ),
+    titleMedium = TextStyle(
+        fontFamily = Sans,
+        fontWeight = FontWeight.Medium,
+        fontSize = 14.sp,
+        lineHeight = 19.sp,
+    ),
     bodyLarge = TextStyle(
-        fontFamily = Display,
+        fontFamily = Sans,
         fontWeight = FontWeight.Normal,
         fontSize = 15.sp,
         lineHeight = 21.sp,
     ),
     bodyMedium = TextStyle(
-        fontFamily = Display,
+        fontFamily = Sans,
         fontWeight = FontWeight.Normal,
         fontSize = 14.sp,
         lineHeight = 20.sp,
     ),
     bodySmall = TextStyle(
-        fontFamily = Display,
+        fontFamily = Sans,
         fontWeight = FontWeight.Normal,
         fontSize = 12.sp,
         lineHeight = 17.sp,
     ),
     labelLarge = TextStyle(
-        fontFamily = Display,
+        fontFamily = Sans,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 15.sp,
-        lineHeight = 18.sp,
+        fontSize = 13.sp,
+        lineHeight = 17.sp,
     ),
-    labelMedium = TextStyle(
-        fontFamily = Display,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 12.sp,
-        lineHeight = 16.sp,
-        letterSpacing = 1.2.sp,
-    ),
-    labelSmall = TextStyle(
-        fontFamily = Display,
-        fontWeight = FontWeight.Medium,
-        fontSize = 11.sp,
-        lineHeight = 14.sp,
-    ),
+    labelMedium = SwoloMetaStyle,
+    labelSmall = SwoloMetaStyle.copy(fontSize = 9.sp, letterSpacing = 0.9.sp),
 )
 
 val SwoloShapes = Shapes(
-    extraSmall = RoundedCornerShape(10.dp),
-    small = RoundedCornerShape(14.dp),
-    medium = RoundedCornerShape(20.dp),
+    extraSmall = RoundedCornerShape(6.dp),
+    small = RoundedCornerShape(SwoloRadius.Control),
+    medium = RoundedCornerShape(12.dp),
     large = RoundedCornerShape(SwoloRadius.Card),
     extraLarge = RoundedCornerShape(SwoloRadius.Sheet),
 )
@@ -164,12 +178,12 @@ private val SwoloColorScheme = darkColorScheme(
     onPrimary = SwoloColors.TextInverse,
     primaryContainer = SwoloColors.PaperMuted,
     onPrimaryContainer = SwoloColors.TextInverse,
-    secondary = SwoloColors.GlassStrong,
+    secondary = SwoloColors.HairlineStrong,
     onSecondary = SwoloColors.TextPrimary,
     secondaryContainer = SwoloColors.InkRaised,
     onSecondaryContainer = SwoloColors.TextPrimary,
-    tertiary = SwoloColors.Accent,
-    onTertiary = SwoloColors.TextInverse,
+    tertiary = SwoloColors.Tan,
+    onTertiary = SwoloColors.TanInk,
     background = SwoloColors.Ink,
     onBackground = SwoloColors.TextPrimary,
     surface = SwoloColors.InkElevated,

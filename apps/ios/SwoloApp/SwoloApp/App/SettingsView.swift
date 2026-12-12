@@ -249,7 +249,12 @@ private struct InviteSheet: View {
                                         .frame(maxWidth: .infinity)
                                         .frame(height: SwoloMetrics.controlHeight)
                                         .background(SwoloPalette.paper)
-                                        .clipShape(Capsule())
+                                        .clipShape(
+                                            RoundedRectangle(
+                                                cornerRadius: SwoloRadius.control,
+                                                style: .continuous
+                                            )
+                                        )
                                 }
                                 .buttonStyle(.plain)
                             }
@@ -590,7 +595,9 @@ struct SettingsView: View {
                     .frame(maxWidth: .infinity)
                     .frame(height: SwoloMetrics.controlHeight)
                     .background(SwoloPalette.danger)
-                    .clipShape(Capsule())
+                    .clipShape(
+                        RoundedRectangle(cornerRadius: SwoloRadius.control, style: .continuous)
+                    )
             }
             .buttonStyle(.plain)
         }
@@ -724,13 +731,18 @@ struct NotificationInboxView: View {
                             Spacer(minLength: 8)
                             if item.readAt == nil {
                                 Text("UNREAD")
-                                    .font(SwoloType.label)
+                                    .font(SwoloType.meta)
                                     .tracking(1)
                                     .foregroundStyle(SwoloPalette.textInverse)
-                                    .padding(.horizontal, 10)
-                                    .padding(.vertical, 5)
+                                    .padding(.horizontal, 8)
+                                    .padding(.vertical, 4)
                                     .background(SwoloPalette.paper)
-                                    .clipShape(Capsule())
+                                    .clipShape(
+                                        RoundedRectangle(
+                                            cornerRadius: SwoloRadius.chip,
+                                            style: .continuous
+                                        )
+                                    )
                             }
                         }
                         if let preview = item.payload["preview"] {
@@ -1196,11 +1208,15 @@ struct SafetyCentreView: View {
                                 Text("Remove")
                                     .font(SwoloType.callout)
                                     .foregroundStyle(SwoloPalette.danger)
-                                    .padding(.horizontal, 14)
-                                    .padding(.vertical, 9)
-                                    .background(SwoloPalette.glass)
-                                    .clipShape(Capsule())
-                                    .overlay(Capsule().stroke(SwoloPalette.hairline, lineWidth: 1))
+                                    .padding(.horizontal, 12)
+                                    .padding(.vertical, 8)
+                                    .overlay(
+                                        RoundedRectangle(
+                                            cornerRadius: SwoloRadius.chip,
+                                            style: .continuous
+                                        )
+                                        .stroke(SwoloPalette.hairlineStrong, lineWidth: 1)
+                                    )
                             }
                             .buttonStyle(.plain)
                             .disabled(model.busy)

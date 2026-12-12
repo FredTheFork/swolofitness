@@ -141,12 +141,18 @@ private struct EventCard: View {
                 Spacer(minLength: 0)
                 if event.isOpenInvite == true {
                     Text("OPEN INVITE")
-                        .swoloFont(10, weight: .bold)
+                        .font(SwoloType.meta)
                         .tracking(1)
                         .foregroundStyle(SwoloPalette.textInverse)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 5)
-                        .background(SwoloPalette.paper, in: Capsule())
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .background(
+                            SwoloPalette.paper,
+                            in: RoundedRectangle(
+                                cornerRadius: SwoloRadius.chip,
+                                style: .continuous
+                            )
+                        )
                 }
             }
 

@@ -56,6 +56,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -393,7 +394,7 @@ private fun PostCard(
     }
 }
 
-/** Pill action on a post: keeps the original handler, restyled to the reference. */
+/** Compact post action in the shared square language. */
 @Composable
 private fun FeedAction(
     label: String,
@@ -401,14 +402,19 @@ private fun FeedAction(
     active: Boolean = false,
 ) {
     Text(
-        text = label,
-        style = MaterialTheme.typography.labelLarge,
-        color = if (active) SwoloColors.Accent else SwoloColors.TextSecondary,
+        text = label.uppercase(),
+        style = MaterialTheme.typography.labelMedium,
+        color = if (active) SwoloColors.Tan else SwoloColors.TextSecondary,
         modifier = Modifier
-            .clip(CircleShape)
-            .background(SwoloColors.Glass)
+            .clip(RoundedCornerShape(SwoloRadius.Chip))
+            .background(if (active) SwoloColors.Tan.copy(alpha = 0.10f) else Color.Transparent)
+            .border(
+                1.dp,
+                if (active) SwoloColors.Tan.copy(alpha = 0.35f) else SwoloColors.HairlineStrong,
+                RoundedCornerShape(SwoloRadius.Chip),
+            )
             .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .padding(horizontal = 10.dp, vertical = 7.dp),
     )
 }
 

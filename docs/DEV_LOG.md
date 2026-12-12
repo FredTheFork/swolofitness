@@ -23,6 +23,18 @@ This is the "what actually happened" record — intent, decisions, surprises, lo
 
 ## 1. Entries
 
+### 2026-12-12 — approved editorial style on every screen
+
+**Intended**: take the owner-approved profile study (`docs/preview/profile/`) and make it the visual language of every screen on iOS and Android, without changing any feature.
+
+**Done**: Replaced the mint/capsule token layer on both platforms with the editorial set: warm ink `#0A0A0B`, panels `#111112`/`#17171A`, cream paper `#ECE8DF`, tan `#C2B39A`, wine `#4B1B1E`, serif display type, uppercase mono metadata and tabular numerals. Radii are now 14 (card), 9 (control) and 6 (chip). Shared components were rebuilt: serif masthead with a hairline, flat hairline panels, 44 pt paper and hairline controls, mono chips, tan-ringed crest avatar, print tile (`ink`, `tan`, `paper`, `wine`) and a fixed five-target bottom bar with an outlined centre control. The profile screen on both platforms now follows the approved composition: handle bar, ringed portrait, a count row, a tan print tile with real season counts, serif name, location, bio, two actions and a horizontal index of real destinations, with the account sections below. Custom surfaces that had bypassed the tokens were moved onto them: the iOS auth panel, feed header and action controls, feed notice, message cards/bubbles/composer, community badges, trainer and event badges, iOS settings actions, and the Android filter chips, post actions, danger action and auth badge. Email verification is no longer drawn as an identity check mark; the photo picker target is 44 pt on both platforms, and the Android bottom inset now clears 3-button navigation. `docs/DESIGN_SYSTEM.md` was rewritten; ADR-071 records the decision.
+
+**Left undone**: iOS compilation, launch and rendering — this host has no Xcode or Swift toolchain. A device or emulator render of the new Android style — the emulator binary here cannot start because the host has no X11 libraries and the user cannot install packages. Owner visual acceptance against the study.
+
+**Verification**: `apps/android`: `./gradlew :app:assembleDebug` — `BUILD SUCCESSFUL` (53 s, 483 tasks). `:core:ui:compileDebugKotlin` and every feature module compile. No automated test covers visual style, so the build proves wiring and types only.
+
+---
+
 ### 2026-12-12 — second reference set: five destinations, flat canvas
 
 **Intended**: implement the new reference set across both native apps — layout, presentation and navigation, not only colour — without changing any feature.

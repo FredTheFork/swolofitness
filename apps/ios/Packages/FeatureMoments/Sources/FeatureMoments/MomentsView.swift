@@ -181,7 +181,7 @@ private struct MomentCard: View {
                 .frame(maxWidth: .infinity)
                 .frame(height: 360)
                 .clipped()
-                .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: SwoloRadius.card, style: .continuous))
             }
             if let front, let url = front.url {
                 AsyncImage(url: url) { image in
@@ -190,9 +190,9 @@ private struct MomentCard: View {
                     SwoloPalette.inkRaised
                 }
                 .frame(width: 108, height: 148)
-                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: SwoloRadius.card, style: .continuous))
                 .overlay(
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    RoundedRectangle(cornerRadius: SwoloRadius.card, style: .continuous)
                         .stroke(SwoloPalette.paper, lineWidth: 2)
                 )
                 .padding(12)
@@ -280,7 +280,10 @@ private struct MomentCameraView: View {
                 Text(error)
                     .font(.footnote).multilineTextAlignment(.center)
                     .padding(10)
-                    .background(.red.opacity(0.8), in: RoundedRectangle(cornerRadius: 10))
+                    .background(
+                        SwoloPalette.danger.opacity(0.8),
+                        in: RoundedRectangle(cornerRadius: SwoloRadius.chip, style: .continuous)
+                    )
                     .foregroundStyle(.white)
                     .padding(.horizontal)
             }
@@ -329,12 +332,16 @@ private struct MomentCameraView: View {
                 if let rear = camera.rearImage, let image = UIImage(data: rear) {
                     Image(uiImage: image).resizable().scaledToFill()
                         .frame(maxWidth: .infinity, maxHeight: 520).clipped()
-                        .clipShape(RoundedRectangle(cornerRadius: 18))
+                        .clipShape(
+                            RoundedRectangle(cornerRadius: SwoloRadius.control, style: .continuous)
+                        )
                 }
                 if let front = camera.frontImage, let image = UIImage(data: front) {
                     Image(uiImage: image).resizable().scaledToFill()
                         .frame(width: 130, height: 200).clipped()
-                        .clipShape(RoundedRectangle(cornerRadius: 14))
+                        .clipShape(
+                            RoundedRectangle(cornerRadius: SwoloRadius.card, style: .continuous)
+                        )
                 }
             }
             .padding(.horizontal)
