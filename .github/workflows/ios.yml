@@ -187,7 +187,7 @@ jobs:
     name: Simulator UI test and screenshots
     needs: build
     runs-on: macos-26-intel
-    timeout-minutes: 45
+    timeout-minutes: 65
     env:
       MAESTRO_DRIVER_STARTUP_TIMEOUT: 300000
       MAESTRO_CLI_NO_ANALYTICS: 1
@@ -254,21 +254,47 @@ jobs:
           xcrun simctl install "$UDID" "$APP_PATH"
           xcrun simctl status_bar "$UDID" override --time "09:41" --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4 || true
       - name: Run Maestro flows on iPhone Simulator
-        timeout-minutes: 30
+        timeout-minutes: 40
         run: |
           set -uo pipefail
           export PATH="$HOME/.maestro/bin:$PATH"
           MAESTRO_DIR="$RUNNER_TEMP/maestro-ios"
           PREVIEW_DIR="$RUNNER_TEMP/preview-ios"
+          UDID="${{ steps.simulator.outputs.udid }}"
           mkdir -p "$MAESTRO_DIR"
           echo "== Maestro version"
           maestro --version
-          maestro test \
-            --test-output-dir="$MAESTRO_DIR" \
-            --format JUNIT \
-            --output "$PREVIEW_DIR/junit.xml" \
-            .maestro/flows/ios 2>&1 | tee "$PREVIEW_DIR/maestro-console.log"
-          status=${PIPESTATUS[0]}
+          attempt=1
+          while true; do
+            echo "== Maestro attempt $attempt"
+            maestro test \
+              --test-output-dir="$MAESTRO_DIR" \
+              --format JUNIT \
+              --output "$PREVIEW_DIR/junit.xml" \
+              .maestro/flows/ios 2>&1 | tee "$PREVIEW_DIR/maestro-console.log"
+            status=${PIPESTATUS[0]}
+            if [ "$status" -eq 0 ]; then
+              break
+            fi
+            # The hosted Intel simulator occasionally drops Maestro's XCUITest
+            # driver connection ("Device became unreachable" / "Unknown error";
+            # runs #39 and #42). A fresh Maestro process starts a fresh driver.
+            # Retry once; real assertion or selector failures are not retried.
+            if [ "$attempt" -lt 2 ] && grep -qE 'Device became unreachable|Unknown error|Failed to connect to|ECONNREFUSED|Connection refused' "$PREVIEW_DIR/junit.xml" "$PREVIEW_DIR/maestro-console.log" 2>/dev/null; then
+              mkdir -p "$PREVIEW_DIR/attempt-1"
+              cp "$PREVIEW_DIR/junit.xml" "$PREVIEW_DIR/attempt-1/junit.xml" 2>/dev/null || true
+              cp "$PREVIEW_DIR/maestro-console.log" "$PREVIEW_DIR/attempt-1/maestro-console.log" 2>/dev/null || true
+              rm -rf "$PREVIEW_DIR/attempt-1/maestro-ios"
+              mv "$MAESTRO_DIR" "$PREVIEW_DIR/attempt-1/maestro-ios"
+              mkdir -p "$MAESTRO_DIR"
+              echo "::warning title=Maestro::XCUITest driver disconnected in attempt 1; retrying the flows once with a fresh driver."
+              xcrun simctl terminate "$UDID" com.swolo.app.debug >/dev/null 2>&1 || true
+              sleep 5
+              attempt=2
+              continue
+            fi
+            break
+          done
           echo "$status" > "$PREVIEW_DIR/maestro-exit-code.txt"
           exit "$status"
       - name: Collect screenshots, logs and annotations
