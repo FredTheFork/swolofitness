@@ -12,12 +12,12 @@ appId: com.swolo.app.debug
     timeout: 25000
 - scrollUntilVisible:
     element:
-      text: "Check-ins"
+      text: "Check-ins|CHECK-INS"
     direction: DOWN
     timeout: 25000
-- tapOn: "Check-ins"
+- tapOn: "Check-ins|CHECK-INS"
 - extendedWaitUntil:
-    visible: "Check-ins"
+    visible: "Check-ins|CHECK-INS"
     timeout: 20000
 - scrollUntilVisible:
     element:

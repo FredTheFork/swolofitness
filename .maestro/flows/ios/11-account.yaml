@@ -12,10 +12,10 @@ appId: com.swolo.app.debug
     timeout: 25000
 - scrollUntilVisible:
     element:
-      text: "Account"
+      text: "Account|ACCOUNT"
     direction: DOWN
     timeout: 25000
-- tapOn: "Account"
+- tapOn: "Account|ACCOUNT"
 - extendedWaitUntil:
     visible: ".*this device.*"
     timeout: 25000

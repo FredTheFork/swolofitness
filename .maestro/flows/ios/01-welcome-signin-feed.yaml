@@ -18,7 +18,15 @@ appId: com.swolo.app.debug
 - inputText: "member@swolo.test"
 - tapOn: "Password"
 - inputText: "fixture-password-123"
-- hideKeyboard
+# The login ScrollView uses .scrollDismissesKeyboard(.interactively). A drag
+# dismisses the software keyboard when one is shown and is a harmless bounce
+# when the simulator uses a hardware keyboard. Maestro's iOS hideKeyboard
+# failed here and tapped the Resend verification chip instead.
+- swipe:
+    start: "50%, 42%"
+    end: "50%, 78%"
+    duration: 600
+- waitForAnimationToEnd
 - tapOn: "Sign in"
 - extendedWaitUntil:
     visible: "Allow|Feed"
