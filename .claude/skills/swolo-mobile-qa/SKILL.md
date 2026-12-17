@@ -122,11 +122,34 @@ screenshots). For Android, check both `build` and `emulator`.
   `.swoloFont(...)` or custom `View` initializers. Use standard SwiftUI
   modifiers and nonisolated token statics (`SwoloType`, `SwoloPalette`)
   inside those closures. Never weaken concurrency checking to silence it.
-- **iOS UI failures**: read `junit.xml`, `maestro-console.log`, `maestro.log`
-  and `fake-api.log` in the `ios-preview` artifact. Lines beginning
-  `UNMATCHED` in `fake-api.log` mean the fixture is missing an endpoint the app
-  called. Add the endpoint to `scripts/mobile-fixture/fake_api_server.py`
-  rather than hiding a real app defect.
+- **iOS UI failures**: read `junit.xml`, `maestro-console.log`, `maestro.log`,
+  `logs/<flow>.log` and `fake-api.log` in the `ios-preview` artifact. Lines
+  beginning `UNMATCHED` in `fake-api.log` mean the fixture is missing an
+  endpoint the app called. Add the endpoint to
+  `scripts/mobile-fixture/fake_api_server.py` rather than hiding a real app
+  defect. Maestro runs flows in non-deterministic order, so every flow must be
+  self-contained: flows 02–11 call `subflows/sign-in.yaml` after `launchApp`,
+  and flow 01 signs out through the UI if an earlier flow already signed in.
+  Do not reintroduce `launchApp: clearState: true` on iOS: its `setPermissions`
+  call hit an unreachable XCUITest driver and failed every later flow.
+  Fixture access tokens must have three non-empty parts: `SessionManager` uses
+  `String.split(separator: ".")`, which drops empty slices, so a trailing-dot
+  `header.payload.` token is rejected as `invalidToken` and login shows an
+  error on the form. Simulator builds skip the notification prompt in
+  `AppDelegate.requestAuthorizationAndRegister()` (`#if targetEnvironment(simulator)`):
+  the hosted runs could not reliably dismiss that system alert (runs #41 and
+  #43), and simulators cannot receive push tokens anyway. Physical devices keep
+  the normal prompt. Do not add `tapOn: "Allow"` or `setPermissions` to the
+  flows.
+  Run the simulator jobs on `macos-26` (Apple Silicon, arm64), not
+  `macos-26-intel`: the Intel image uses software GL, made each Maestro flow
+  take 1–4 min, and hit the 30 s XCTest snapshot limit ("Maestro driver timed
+  out during snapshot call ... process main thread busy"; run #44). The hosted
+  simulator can also drop Maestro's XCUITest driver (`Device became
+  unreachable` / `Unknown error`; runs #39 and #42). The workflow retries the
+  Maestro step once with a fresh driver on those driver/timeout errors and
+  keeps attempt 1 under `attempt-1/` in the `ios-preview` artifact. Assertion
+  and selector failures are not retried.
 - **Android build failures**: read the `Gradle::` annotations and the build
   job log. The emulator job only runs after its own Gradle build succeeds.
 - **Android UI failures**: read the `android-preview` artifact's `junit.xml`,
@@ -222,10 +245,23 @@ Include in the final message:
 
 ## Repeatability rules
 
-- Flows live in `.maestro/flows/ios` and `.maestro/flows/android`; they run
-  sequentially in one Maestro session. Use `- stopApp` + `- launchApp` between
-  flows to reset navigation while keeping the signed-in session. The first
-  flow uses `clearState: true` for a clean first launch.
+- Flows live in `.maestro/flows/ios` and `.maestro/flows/android`; they run in
+  one Maestro session in **non-deterministic order**. Every flow must pass on
+  its own: use `- stopApp` + `- launchApp` to reset navigation, and never rely
+  on a previous flow's session or screen. iOS flows 02–11 call the shared
+  `subflows/sign-in.yaml` (kept in `subflows/`, so it is not run as a test);
+  flow 01 signs out through Profile → Account when already signed in. Do not
+  use `clearState: true` on iOS (its `setPermissions` call crashed the driver
+  in run #39). `.maestro/flows/ios/config.yaml` asks Maestro to run flow 01
+  first, but the flows must still work if that order is ignored.
+- iOS keyboard: Maestro's `hideKeyboard` failed on the SwiftUI login form and
+  tapped Resend verification instead. Dismiss the keyboard with a downward
+  `swipe` on the login ScrollView (`.scrollDismissesKeyboard(.interactively)`).
+- iOS Profile index labels are rendered uppercase (`CHECK-INS`, `ACCOUNT`);
+  match them with `Check-ins|CHECK-INS` and `Account|ACCOUNT`.
+- Android TEST MODE shows a test-only `TEST MODE` pill at the top-right that
+  can overlap a top-right icon in screenshots; it is absent from non-TEST-MODE
+  builds. Do not mistake it for a product defect.
 - Use text/accessibility selectors and `extendedWaitUntil` /
   `scrollUntilVisible` against real fixture or sample content. Do not hardcode
   screen coordinates. Do not take a screenshot before asserting that the screen

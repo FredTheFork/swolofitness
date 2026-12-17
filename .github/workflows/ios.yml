@@ -30,7 +30,9 @@ concurrency:
 jobs:
   build:
     name: Build simulator app
-    runs-on: macos-26-intel
+    # Apple Silicon (arm64): hardware-accelerated simulator. The Intel image
+    # ran the simulator with software GL and made Maestro snapshots time out.
+    runs-on: macos-26
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -186,7 +188,9 @@ jobs:
   launch:
     name: Simulator UI test and screenshots
     needs: build
-    runs-on: macos-26-intel
+    # Apple Silicon (arm64): hardware-accelerated simulator. The Intel image
+    # ran the simulator with software GL and made Maestro snapshots time out.
+    runs-on: macos-26
     timeout-minutes: 65
     env:
       MAESTRO_DRIVER_STARTUP_TIMEOUT: 300000
@@ -276,11 +280,13 @@ jobs:
             if [ "$status" -eq 0 ]; then
               break
             fi
-            # The hosted Intel simulator occasionally drops Maestro's XCUITest
-            # driver connection ("Device became unreachable" / "Unknown error";
-            # runs #39 and #42). A fresh Maestro process starts a fresh driver.
-            # Retry once; real assertion or selector failures are not retried.
-            if [ "$attempt" -lt 2 ] && grep -qE 'Device became unreachable|Unknown error|Failed to connect to|ECONNREFUSED|Connection refused' "$PREVIEW_DIR/junit.xml" "$PREVIEW_DIR/maestro-console.log" 2>/dev/null; then
+            # The hosted simulator occasionally drops Maestro's XCUITest driver
+            # connection ("Device became unreachable" / "Unknown error"; runs #39
+            # and #42) or hits the 30 s XCTest snapshot limit on a loaded runner
+            # ("main thread busy"; run #44). A fresh Maestro process starts a
+            # fresh driver. Retry once; real assertion or selector failures are
+            # not retried.
+            if [ "$attempt" -lt 2 ] && grep -qE 'Device became unreachable|Unknown error|Failed to connect to|ECONNREFUSED|Connection refused|Maestro driver timed out|main thread busy' "$PREVIEW_DIR/junit.xml" "$PREVIEW_DIR/maestro-console.log" 2>/dev/null; then
               mkdir -p "$PREVIEW_DIR/attempt-1"
               cp "$PREVIEW_DIR/junit.xml" "$PREVIEW_DIR/attempt-1/junit.xml" 2>/dev/null || true
               cp "$PREVIEW_DIR/maestro-console.log" "$PREVIEW_DIR/attempt-1/maestro-console.log" 2>/dev/null || true
