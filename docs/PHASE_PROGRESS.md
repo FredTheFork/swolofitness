@@ -790,6 +790,39 @@ Transfer of the owner-approved profile study to every screen (ADR-071); no funct
 
 ---
 
+## 24. Remote mobile preview and UI testing — 2026-12-17
+
+Zero-cost, GitHub-hosted build, launch, Maestro UI walkthrough and combined screenshot gallery for the real native apps. No SDK, JDK, Xcode, Android Studio or emulator is installed on the owner's PC or in a persistent workspace, and no paid service is used.
+
+**Implemented**
+
+- `ios.yml` — `build` job (Swift package tests, Debug Simulator build, ad hoc signing when possible, artifacts `SwoloApp-ios-simulator` and `SwoloApp-ios-xcode-log`), `publish` job (`ios-simulator-latest`), and `launch` job **Simulator UI test and screenshots**: boots an iPhone Simulator, starts the test-only Python fixture API (`scripts/mobile-fixture/fake_api_server.py`) on `localhost:3000`, installs the Debug build, runs 11 Maestro flows (`.maestro/flows/ios/`) and uploads the 7-day `ios-preview` artifact. Flows are order-independent: flows 02–11 call `subflows/sign-in.yaml`, flow 01 signs out through the UI when an earlier flow already signed in, and no flow uses `clearState`.
+- `android.yml` — `build` job (SDK 36, `assembleDebug`, `assembleClosedTest`, `assembleRelease`, unit tests, lint, architecture) and `emulator` job **Emulator UI test and screenshots**: builds the debug APK with `-Pswolo.demoMode=true`, boots a Pixel 6 / API 36 emulator, installs the APK, runs 4 Maestro flows (`.maestro/flows/android/`) and uploads the 7-day `android-preview` artifact.
+- `mobile-preview.yml` — collects the newest completed preview artifact per platform, builds the combined gallery from `docs/preview/combined/` with `scripts/build-mobile-preview.mjs`, uploads `mobile-preview-gallery`, publishes the rolling `mobile-preview-latest` release (`mobile-preview.zip`), and deploys GitHub Pages only when the Pages API reports `build_type=workflow`.
+- 14 shared screen IDs: `welcome`, `signin`, `feed`, `explore`, `explore-people`, `explore-places`, `explore-clubs`, `explore-events`, `explore-coaching`, `moments`, `messages`, `profile`, `checkins`, `account`.
+- Test-only data: the iOS fixture server returns synthetic records and generated PNGs and logs `UNMATCHED` requests as warnings; Android uses the debug-only `DemoMode` TEST MODE. No production auth, endpoint, schema or release behaviour changed.
+- Agent skills: `.agents/skills/swolo-mobile-qa/SKILL.md` and `.claude/skills/swolo-mobile-qa/SKILL.md` (identical), covering source inspection, compile, launch, UI interaction and visual inspection.
+- App fixes found by the previews: Swift 6 `PhotosPicker` label closures in `ProfileView`, `MessagesView` and `FeedView`; Android TEST MODE sign-out (`demoEntered` in `SwoloApp.kt`); Android auth status-bar padding (`AuthScreen.kt`); iOS prominent-button contrast on Communities/Crews; Simulator builds skip the notification permission prompt (`SwoloApp.swift`; physical devices keep it).
+- Flow hardening from hosted runs #38–#46: order-independent iOS flows with a shared sign-in subflow and no `clearState`; interactive keyboard swipe; uppercase Profile labels; three-part fixture token; optional `Not Now` tap for the iOS 18+ "Save Password?" sheet; one-time Maestro retry on XCUITest disconnect or 30 s snapshot timeout; 45 min Maestro step / 70 min launch job on `macos-26-intel` (the arm64 `macos-26` runner failed to start after 15 min of capacity queueing in run #45).
+
+**Evidence**
+
+- iOS #47 (run [50152117249](https://github.com/FredTheFork/swolofitness/actions/runs/50152117249), commit `6a4f3f1`): COMPLETED SUCCESS (31m 54s); 11/11 Maestro flows (9m 19s), 14/14 screenshots; all 14 visually inspected. Fixture log: one login POST, no `UNMATCHED` requests.
+- Android #14 (run [50071031151](https://github.com/FredTheFork/swolofitness/actions/runs/50071031151), commit `9d3097a`): COMPLETED SUCCESS; `build` and `emulator` jobs passed; 4/4 Maestro flows, 14/14 screenshots. Android #16 (run [50093067487](https://github.com/FredTheFork/swolofitness/actions/runs/50093067487), commit `575e7e4`): COMPLETED SUCCESS; 4/4 flows, 14/14 screenshots; all 14 visually inspected.
+- Combined gallery: `mobile-preview` #20 (run [50158261132](https://github.com/FredTheFork/swolofitness/actions/runs/50158261132)) — COMPLETED SUCCESS; both platforms passed with 14/14 screenshots each (iOS run 50152117249, commit `6a4f3f1`; Android run 50093067487, commit `575e7e4`; generated 2026-12-17T21:09:47Z).
+- Release zip: <https://github.com/FredTheFork/swolofitness/releases/download/mobile-preview-latest/mobile-preview.zip> (works offline; unzip and open `index.html`).
+- GitHub Pages: <https://fredthefork.github.io/swolofitness/> returns 404 until the one-time repository setting **Settings → Pages → Build and deployment → Source: GitHub Actions** is applied; `GITHUB_TOKEN` cannot apply it.
+
+**Not verified**
+
+- Physical devices, real camera/photo pickers, push delivery, store purchases, live realtime messaging, real Apple/Google sign-in, Dynamic Type extremes, tablet/landscape layouts, other simulator/emulator sizes and OS versions.
+- iOS XCTest targets (`xcodebuild test`), a signed archive/TestFlight build and App Store validation.
+- Real-backend flows on the native apps; the previews use synthetic fixture/TEST MODE data.
+- Screens outside the 14 Maestro flows (onboarding, verification, safety, settings sub-sheets, empty/error states).
+- A screenshot is one frame; it does not prove every button or error path.
+
+---
+
 ## 21. Rules for updating this file
 
 - Phase-level status values: `Not started`, `In progress`, `Blocked`, `Complete — awaiting approval`, `Accepted`, `Deferred`.

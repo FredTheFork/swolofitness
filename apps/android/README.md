@@ -1,24 +1,28 @@
 # SWOLO Android
 
-Native Kotlin + Jetpack Compose client. This is the Phase 2 project skeleton: it
-builds, but intentionally contains **no product feature screens**. The first real
-user flow arrives in Phase 4; runtime startup is not claimed until the
-instrumentation test has run on a device. Architecture authority:
-[`docs/architecture/ANDROID_ARCHITECTURE.md`](../../docs/architecture/ANDROID_ARCHITECTURE.md).
+Native Kotlin + Jetpack Compose client for the product phases recorded in
+[`docs/PHASE_PROGRESS.md`](../../docs/PHASE_PROGRESS.md): authentication, the
+five-destination shell (Feed, Explore, Moments, Messages, Profile), venues and
+maps, communities and crews, events, coaching, messaging, check-ins, Moments,
+account/settings, notifications, onboarding and safety. It uses
+`docs/architecture/ANDROID_ARCHITECTURE.md` as its architecture authority.
+
+Hosted GitHub Actions builds the debug APK and drives it on a Pixel emulator
+with Maestro in the debug-only TEST MODE; no local SDK, emulator or JDK is
+needed to see it run. See [Remote emulator preview](#remote-emulator-preview-github-actions--maestro).
 
 ## Status
 
 | Item | Status |
 |---|---|
 | Gradle project, wrapper, version catalog, convention plugins | Implemented |
-| Compose app shell with Hilt application graph | Implemented |
+| Compose app shell, five-destination navigation and feature screens | Implemented |
 | Debug / closedTest / release variants and endpoint validation | Implemented |
-| Module skeleton and executable `checkArchitecture` boundary check | Implemented |
-| Build (`assembleDebug`, `assembleClosedTest`, unsigned `assembleRelease`) | **Verified** with Temurin JDK 17 and Android SDK 36 |
-| Unit tests | **Verified** — 6 tests, 0 failures |
-| Android Lint | **Verified** — 0 errors; version and resource-folder advice only |
-| Compose instrumentation smoke test | Requires an emulator or device; not run |
-| CI `assembleDebug` | Workflow lives in repository CI; not run in this environment |
+| Module graph and executable `checkArchitecture` boundary check | Implemented |
+| Build (`assembleDebug`, `assembleClosedTest`, unsigned `assembleRelease`) | **Verified** with Temurin JDK 17 and Android SDK 36, and in the hosted `android.yml` build job |
+| Unit tests, lint and architecture checks | **Verified** in the hosted `android.yml` build job |
+| Emulator UI preview (Maestro + debug TEST MODE) | **Verified** in hosted CI — run [#16](https://github.com/FredTheFork/swolofitness/actions/runs/50093067487), 4/4 flows passed and 14 screenshots captured |
+| Compose instrumentation smoke test (`connectedDebugAndroidTest`) | Not run; still needs a runner or workstation with an emulator |
 | Signed release/closedTest build | Deferred to 18A; no signing material is committed |
 
 ## Prerequisites
@@ -53,6 +57,41 @@ With an emulator or connected device:
 
 The instrumentation test starts `MainActivity` through the real app process and
 asserts that the native shell renders. It does not call a backend.
+
+## Remote emulator preview (GitHub Actions + Maestro)
+
+[`.github/workflows/android.yml`](../../.github/workflows/android.yml) has two
+jobs on GitHub's free `ubuntu-24.04` runners:
+
+- **Assemble, unit tests, lint and boundaries** runs
+  `:app:assembleDebug`, the debug unit tests, lint, architecture checks and the
+  closedTest/release builds, and uploads the `swolo-android-debug` APK.
+- **Emulator UI test and screenshots** builds the debug APK with
+  `-Pswolo.demoMode=true`, boots a Pixel 6 / API 36 emulator, installs the APK
+  and runs the Maestro flows in [`.maestro/flows/android/`](../../.maestro/flows/android).
+  It uploads the 7-day `android-preview` artifact (14 screenshots, JUnit XML,
+  Maestro log).
+
+TEST MODE is the existing compile-time `DemoMode`; only debug builds compiled
+with `-Pswolo.demoMode=true` can enter it, and `release`/`closedTest` cannot.
+The email sign-in screen accepts any credentials, the app signs in once at
+launch, and all data is local synthetic sample data. Release behaviour and
+production auth are unchanged.
+
+Latest verified run: [Android #16](https://github.com/FredTheFork/swolofitness/actions/runs/50093067487)
+(commit `575e7e4`, 2026-12-17) passed all four Maestro flows and captured the
+14 screen IDs shared with iOS (`welcome`, `signin`, `feed`, `explore`,
+`explore-people`, `explore-places`, `explore-clubs`, `explore-events`,
+`explore-coaching`, `moments`, `messages`, `profile`, `checkins`, `account`).
+
+[`.github/workflows/mobile-preview.yml`](../../.github/workflows/mobile-preview.yml)
+combines the latest iOS and Android previews into one gallery: the rolling
+[`mobile-preview-latest`](https://github.com/FredTheFork/swolofitness/releases/tag/mobile-preview-latest)
+release (`mobile-preview.zip`, works offline) and, once repository **Settings →
+Pages → Build and deployment → Source: GitHub Actions** is set,
+<https://fredthefork.github.io/swolofitness/>. A screenshot is one frame driven
+by scripted interactions; it is not physical-device verification or full
+button-by-button coverage.
 
 ## Test in Appetize
 
@@ -153,15 +192,20 @@ one advisory about the API-26 launcher-icon folder; there are no source, manifes
 resource or API-level errors. The release build produced
 `app-release-unsigned.apk`, which is expected until 18A signing.
 
-## Not verified in this environment
+## Not verified
 
-The following require a human workstation/device and are **not** claimed as passing:
+The hosted emulator preview verifies that the debug TEST MODE build builds,
+installs, launches and passes four scripted Maestro flows for 14 main screens.
+The following are **not** claimed as passing:
 
 - Android Studio import/sync and IDE inspection.
-- `connectedDebugAndroidTest` on an emulator or physical device.
-- Installation, launch, navigation or UI behaviour on a device, including the
-  instrumentation smoke test.
+- `connectedDebugAndroidTest` and the Compose instrumentation smoke test.
+- Physical-device installation, launch, performance, camera/photo picker,
+  location, permission dialogs, notifications and purchase sheets.
+- Tablet, landscape and non-Pixel-6 emulator sizes or API levels.
 - Signed `closedTest`/`release` installation and upgrade behaviour.
-- 16 KB native page-size compatibility runtime check (no third-party native SDKs
-  are present yet; re-check before adding FCM/CameraX/MapLibre and at submission).
-- The Android workflow now passes in GitHub Actions; its device-only checks above still need a runner with an emulator or a physical device.
+- Real-backend navigation; the emulator preview uses TEST MODE sample data only.
+- 16 KB native page-size compatibility runtime check (re-check before adding
+  FCM/CameraX/MapLibre and at submission).
+- A test-mode-only `TEST MODE` overlay pill can overlap a top-right icon in some
+  preview screenshots; it does not exist in non-TEST-MODE builds.

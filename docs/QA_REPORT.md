@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| Status | **Partial evidence — not release-ready** |
-| Date | 2026-12-08 |
+| Status | **Partial evidence — not release-ready** (mobile preview addendum added 2026-12-17, §12) |
+| Date | 2026-12-08 (addendum 2026-12-17) |
 | Authority | This report records what was actually executed in this workspace |
 | Companions | [`TESTING.md`](TESTING.md), [`KNOWN_ISSUES.md`](KNOWN_ISSUES.md), [`PHASE_PROGRESS.md`](PHASE_PROGRESS.md) |
 
@@ -175,12 +175,12 @@ automated tests is **not** a security clearance; qualified review remains a rele
 
 | Area | Status |
 |---|---|
-| Android debug build | `:app:assembleDebug` passes; no emulator/device installed or launched it |
+| Android debug build | `:app:assembleDebug` passes locally and in hosted CI; the debug APK is installed and driven on a Pixel 6 / API 36 emulator by Maestro in TEST MODE (Android #14 and #16, 4/4 flows, 14 screenshots each) |
 | Android release bundle | `:app:bundleRelease` **passes**; 21 MB AAB at `apps/android/app/build/outputs/bundle/release/app-release.aab`; `jarsigner` confirms it is **unsigned** without the owner's upload key |
-| Android emulator/device, camera matrix | Not run |
-| iOS compile, package and simulator launch | **Pass in hosted CI** — run 48305517948 |
-| iOS XCTest and feature runtime flows | **Not run** |
-| Cross-platform account consistency | Not exercised on two clients |
+| Android emulator/device, camera matrix | Emulator UI preview passes for 14 main screens; physical devices and the camera matrix are not run |
+| iOS compile, package and simulator launch | **Pass in hosted CI** — run 50152117249 (#47) |
+| iOS XCTest and feature runtime flows | Maestro UI flows pass on an iPhone Simulator (11/11 flows, 14 screens, #47); XCTest targets are **not run** |
+| Cross-platform account consistency | Not exercised on two clients against a real backend; both previews use synthetic data |
 | Push delivery | Not exercised — no APNs/FCM credentials |
 | Store purchases and entitlement sync | Not exercised — no store credentials/products |
 | Accessibility and physical-device performance | Not executed |
@@ -189,7 +189,7 @@ automated tests is **not** a security clearance; qualified review remains a rele
 
 ## 9. Unverified areas
 
-- All iOS and Android runtime acceptance evidence, including cross-platform consistency.
+- Runtime acceptance beyond the 14 Maestro screens, physical-device behaviour and cross-platform consistency against a real backend.
 - APNs/FCM registration, delivery, rotation, invalidation and provider failure handling.
 - Apple/Google purchase and subscription lifecycle; Stripe payments, refunds and disputes.
 - Account deletion observed end-to-end on a device.
@@ -202,10 +202,10 @@ automated tests is **not** a security clearance; qualified review remains a rele
 ## 10. Release blockers
 
 1. **iOS is compiled only for the simulator.** The app cannot be submitted until it is archived with signing and passes XCTest and device flows on macOS/Xcode.
-2. **Android runtime verification is incomplete.** The debug APK and unsigned release AAB build successfully, but neither has been installed, signed for Play or exercised on a device/emulator.
+2. **Android runtime verification is incomplete.** The debug APK and unsigned release AAB build successfully, and the debug TEST MODE build passes 4 Maestro flows on an emulator, but it is not signed for Play and has not run on a physical device.
 3. **Push is unverified.** APNs/FCM credentials and real-device delivery are absent.
 4. **Real payments are unverified.** Store and Stripe sandbox flows are not configured.
-5. **No physical-device or emulator pass exists** for either native application.
+5. **No physical-device pass exists** for either native application; the hosted simulator/emulator previews cover 14 main screens only.
 6. **No production-scale load, restore or penetration evidence exists.**
 7. **Legal, policy, support contact and account-deletion resources are not finalised** for store submission.
 
@@ -215,8 +215,8 @@ These are evidence blockers, not claims that the code is broken, and they preven
 
 ## 11. Recommended next validation steps
 
-1. Sign the release AAB with the owner's upload key; install the debug/test build on representative API levels and record lifecycle, permission, camera and notification behaviour.
-2. Build the iOS app and run XCTest on macOS/Xcode; then run the same acceptance scenarios on a simulator and physical devices.
+1. Sign the release AAB with the owner's upload key; install the debug/test build on representative API levels and physical devices and record lifecycle, permission, camera and notification behaviour. The hosted Pixel 6 / API 36 TEST MODE preview already covers 14 main screens.
+2. Run the iOS XCTest targets on macOS/Xcode and archive with a signing team; then run the same acceptance scenarios on physical devices. The hosted iPhone 17 Pro Simulator preview already covers 14 main screens and 11 Maestro flows.
 3. Configure APNs and FCM in a staging environment; verify registration, delivery, deep links, previews, token rotation and provider failure handling.
 4. Exercise Apple/Google sandbox purchases, subscription renewal/cancellation and Stripe test webhooks, refunds and disputes.
 5. Run the load generator with distinct users against staging at 10, 50, 100 and higher concurrency; measure writes, media, geospatial queries and websocket connections; record the actual limit.
@@ -225,3 +225,20 @@ These are evidence blockers, not claims that the code is broken, and they preven
 automated checks for every release candidate while retaining the raw logs.
 
 Until those steps have evidence, SWOLO is **locally verified in parts**, not production-ready or releasable.
+
+---
+
+## 12. Remote mobile UI preview addendum — 2026-12-17
+
+This addendum records the zero-cost GitHub Actions preview added after Phase 17. It does not change the release verdict above.
+
+| Check | Evidence |
+|---|---|
+| iOS build, launch and Maestro flows | iOS #47 (run 50152117249, commit `6a4f3f1`): COMPLETED SUCCESS (31m 54s); 11/11 Maestro flows (9m 19s), 14/14 screenshots; all 14 visually inspected. |
+| Android build and emulator Maestro flows | Android #14 (run 50071031151, commit `9d3097a`): 4/4 flows, 14/14 screenshots. Android #16 (run 50093067487, commit `575e7e4`): 4/4 flows, 14/14 screenshots; all 14 visually inspected. |
+| Combined gallery | `mobile-preview` #20 (run 50158261132): COMPLETED SUCCESS; both platforms passed with 14/14 screenshots each (generated 2026-12-17T21:09:47Z). Release zip: <https://github.com/FredTheFork/swolofitness/releases/download/mobile-preview-latest/mobile-preview.zip>. Pages URL <https://fredthefork.github.io/swolofitness/> returns 404 until **Settings → Pages → Build and deployment → Source: GitHub Actions** is set. |
+| Agent skills | `.agents/skills/swolo-mobile-qa/SKILL.md` and `.claude/skills/swolo-mobile-qa/SKILL.md` (identical) |
+
+**What this proves**: the real native apps compile, install, launch and pass scripted Maestro flows on a hosted iPhone Simulator (Debug build with a test-only fixture API) and a hosted Pixel 6 / API 36 emulator (debug-only TEST MODE), and 14 main screens per platform are captured in one gallery with build commit, date/time and status.
+
+**What this does not prove**: physical-device behaviour, iOS XCTest targets, a signed archive/TestFlight build, real-backend native flows, camera/photo pickers, push, purchases, realtime messaging, real third-party sign-in, tablet/landscape layouts, other device sizes or OS versions, or screens outside the 14 flows. A screenshot is one frame and does not prove every button or error path.

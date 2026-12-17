@@ -14,6 +14,11 @@ persistent agent workspace.
 A skill is instructions, not a toolchain. The toolchain comes from the
 GitHub Actions runners.
 
+Latest known green baseline (2026-12-17): iOS #47 (run 50152117249, commit
+`6a4f3f1`, 11/11 flows, 14/14 screenshots), Android #16 (run 50093067487,
+commit `575e7e4`, 4/4 flows, 14/14 screenshots), combined `mobile-preview` #20
+(run 50158261132). Check newer runs before repeating these numbers.
+
 ## The five levels of verification
 
 Never blur these. State which level you actually reached for each platform.

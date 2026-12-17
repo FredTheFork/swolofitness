@@ -83,31 +83,53 @@ build the dependencies. A package that imports SwiftUI cannot be tested with
 
 ## Free simulator build with GitHub Actions
 
-No Mac is required to compile and launch the simulator app. The workflow in
-[`.github/workflows/ios.yml`](../../.github/workflows/ios.yml) runs on GitHub's
-`macos-26-intel` image. It has two jobs:
+No Mac is required to compile, launch and drive the simulator app. The workflow
+in [`.github/workflows/ios.yml`](../../.github/workflows/ios.yml) runs on
+GitHub's `macos-26-intel` image (the arm64 `macos-26` runner could not be
+acquired under free capacity limits; run #45). It has three jobs:
 
-- **Build simulator app** compiles the `SwoloApp` scheme, packages the `.app`,
-  and uploads the `SwoloApp-ios-simulator` and `SwoloApp-ios-xcode-log` artifacts.
+- **Build simulator app** runs the `SwoloSession` package tests, compiles the
+  `SwoloApp` scheme for the Simulator, packages the `.app`, and uploads the
+  `SwoloApp-ios-simulator` and `SwoloApp-ios-xcode-log` artifacts.
 - **Publish simulator download** attaches the zip to the public
   `ios-simulator-latest` release and checks that the uploaded file downloads.
   It runs only on `main`.
-- **Launch downloaded app in simulator** downloads the same artifact, boots a
-  Simulator, installs and launches the app, and uploads the
-  `SwoloApp-ios-simulator-launch` screenshot. This job can fail independently;
-  the release stays downloadable.
+- **Simulator UI test and screenshots** downloads the same artifact, boots an
+  iPhone Simulator, starts the test-only Python fixture API on `localhost:3000`
+  (`scripts/mobile-fixture/fake_api_server.py`), installs the Debug build and
+  runs the Maestro flows in [`.maestro/flows/ios/`](../../.maestro/flows/ios).
+  It uploads the 7-day `ios-preview` artifact (screenshots, JUnit XML, Maestro
+  logs, fixture log). This job can fail independently; the release stays
+  downloadable.
 
-The workflow runs on pushes to `main` that change `apps/ios/**`, and can be
-started manually from the **Actions** tab. Standard GitHub-hosted runners are
-free for public repositories. A run on 2026-12-09 built, published and launched
-the app through all three jobs ([run 48323156613](https://github.com/FredTheFork/swolofitness/actions/runs/48323156613)).
+The workflow runs on pushes to `main` that change `apps/ios/**`,
+`.maestro/flows/ios/**`, `scripts/mobile-fixture/**` or the workflow file, and
+can be started manually from the **Actions** tab. Standard GitHub-hosted
+runners are free for public repositories. Latest verified run:
+[iOS #47](https://github.com/FredTheFork/swolofitness/actions/runs/50152117249)
+(commit `6a4f3f1`, 2026-12-17) — COMPLETED SUCCESS; 11/11 Maestro flows (9m 19s)
+and 14/14 screenshots. The 14 screen IDs are shared
+with Android: `welcome`, `signin`, `feed`, `explore`, `explore-people`,
+`explore-places`, `explore-clubs`, `explore-events`, `explore-coaching`,
+`moments`, `messages`, `profile`, `checkins`, `account`. The fixture data is
+synthetic and test-only; the Debug build still points at `localhost:3000`.
 
 Download the `.app` from the run's **Artifacts** section while signed in to
 GitHub, or from the public [latest simulator release](https://github.com/FredTheFork/swolofitness/releases/tag/ios-simulator-latest)
 without signing in. Unzip `SwoloApp-ios-simulator.zip`, then drag `SwoloApp.app`
-onto a booted iOS Simulator or upload the zip to Appetize. The screenshot is in
-the run's **Artifacts**, not in the release. This is **not** a signed iPhone build
-and cannot be installed on a physical iPhone or uploaded to TestFlight.
+onto a booted iOS Simulator or upload the zip to Appetize. Preview screenshots
+are in the run's `ios-preview` artifact and the combined preview release, not in
+the simulator release. This is **not** a signed iPhone build and cannot be
+installed on a physical iPhone or uploaded to TestFlight.
+
+[`.github/workflows/mobile-preview.yml`](../../.github/workflows/mobile-preview.yml)
+combines the latest iOS and Android previews into one gallery: the rolling
+[`mobile-preview-latest`](https://github.com/FredTheFork/swolofitness/releases/tag/mobile-preview-latest)
+release (`mobile-preview.zip`, works offline) and, once repository **Settings →
+Pages → Build and deployment → Source: GitHub Actions** is set,
+<https://fredthefork.github.io/swolofitness/>. The same gallery is in the 7-day
+`mobile-preview-gallery` artifact. A screenshot is one frame driven by scripted
+interactions; it is not physical-device verification or full button coverage.
 
 ## Test in Appetize
 
@@ -146,18 +168,38 @@ are enabled at 18B/18C with their provisioning profiles.
 
 ## Verification status
 
-The build job verifies package resolution, compile, asset-catalog and
-privacy-manifest processing, `.app` packaging and release publishing. The
-separate launch job verifies Simulator boot, install and launch. The run linked
-above passed all three jobs.
+The build job verifies package resolution, the `SwoloSession` package tests,
+compile, asset-catalog and privacy-manifest processing, `.app` packaging and
+release publishing. The `Simulator UI test and screenshots` job verifies
+Simulator boot, install, launch, sign-in against the deterministic fixture API
+and scripted Maestro navigation across the 14 main screens. In iOS #47
+(run 50152117249, commit `6a4f3f1`, 31m 54s) all 11 flows passed and 14/14
+screenshots were captured; all 14 were visually inspected. Notes:
+
+- The launch job retries Maestro once with a fresh driver only on XCUITest
+  disconnect or 30 s snapshot-timeout errors; flow 01 and the sign-in subflow
+  also retry the post-sign-in wait once. Real assertion failures are not
+  retried.
+- After the first in-app sign-in, iOS 18+ can show the system "Save Password?"
+  sheet; the flows dismiss it with an optional tap on `Not Now`.
+- Simulator builds skip the notification permission prompt
+  (`AppDelegate.requestAuthorizationAndRegister()`); physical devices keep the
+  normal prompt.
+- Observed UI notes from #47: the native iOS 26 `.searchable` field overlaps
+  the sharing card on Venues; Profile's `CHECK-INS` label wraps to two lines;
+  the Moments capture is scrolled to show the caption, which puts the header
+  under the status bar.
 
 Still unverified on this Linux host and in CI:
 
 - both XCTest targets (`xcodebuild test`);
-- behaviour of every screen after the launch screen;
-- sign-in against a running backend, because CI has no API process;
-- device install/signing with a Personal Team;
-- App Store validation (deferred to 18C).
+- screens outside the 14 Maestro flows (onboarding, verification, safety,
+  settings sub-sheets, empty and error states, camera and photo pickers);
+- sign-in against a real running backend (the simulator preview uses the
+  test-only fixture API);
+- physical-device install/signing with a Personal Team, push notifications,
+  store purchases and App Store validation (deferred to 18C);
+- tablet/landscape layouts and Dynamic Type extremes.
 
 ## Linux-side checks actually performed
 
