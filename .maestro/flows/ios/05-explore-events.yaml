@@ -3,6 +3,7 @@ appId: com.swolo.app.debug
 # iOS: Activities destination (Events).
 - stopApp
 - launchApp
+- runFlow: subflows/sign-in.yaml
 - extendedWaitUntil:
     visible: "Explore"
     timeout: 40000

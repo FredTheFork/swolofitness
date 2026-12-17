@@ -3,6 +3,7 @@ appId: com.swolo.app.debug
 # iOS: Check-ins sheet opened from the Profile index.
 - stopApp
 - launchApp
+- runFlow: subflows/sign-in.yaml
 - extendedWaitUntil:
     visible: "Profile"
     timeout: 40000

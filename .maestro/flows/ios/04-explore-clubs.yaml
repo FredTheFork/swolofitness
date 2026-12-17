@@ -3,6 +3,7 @@ appId: com.swolo.app.debug
 # iOS: Clubs and crews destination (Communities).
 - stopApp
 - launchApp
+- runFlow: subflows/sign-in.yaml
 - extendedWaitUntil:
     visible: "Explore"
     timeout: 40000

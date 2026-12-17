@@ -3,6 +3,7 @@ appId: com.swolo.app.debug
 # iOS: Moments tab with the seeded moment.
 - stopApp
 - launchApp
+- runFlow: subflows/sign-in.yaml
 - extendedWaitUntil:
     visible: "Moments"
     timeout: 40000

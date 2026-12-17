@@ -1,0 +1,45 @@
+appId: com.swolo.app.debug
+---
+# Subflow: make sure the deterministic fixture member is signed in.
+# Maestro runs flows in non-deterministic order, so every iOS flow calls this
+# after launchApp. If the app already restored a session, it does nothing.
+- extendedWaitUntil:
+    visible: "Create an account|Feed|Allow"
+    timeout: 40000
+- runFlow:
+    when:
+      visible: "Create an account"
+    commands:
+      - tapOn: "Sign in"
+      - extendedWaitUntil:
+          visible: "Welcome back"
+          timeout: 15000
+      - tapOn: "Email"
+      - inputText: "member@swolo.test"
+      - tapOn: "Password"
+      - inputText: "fixture-password-123"
+      # The login ScrollView uses .scrollDismissesKeyboard(.interactively).
+      # Maestro's iOS hideKeyboard failed here and tapped Resend verification.
+      - swipe:
+          start: "50%, 42%"
+          end: "50%, 78%"
+          duration: 600
+      - waitForAnimationToEnd
+      - tapOn: "Sign in"
+- extendedWaitUntil:
+    visible: "Allow|Feed"
+    timeout: 60000
+- runFlow:
+    when:
+      visible: "Allow"
+    commands:
+      - tapOn: "Allow"
+- waitForAnimationToEnd
+- runFlow:
+    when:
+      visible: "Allow"
+    commands:
+      - tapOn: "Allow"
+- extendedWaitUntil:
+    visible: "Feed"
+    timeout: 60000

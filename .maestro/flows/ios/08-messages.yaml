@@ -3,6 +3,7 @@ appId: com.swolo.app.debug
 # iOS: Messages inbox with the seeded direct conversation.
 - stopApp
 - launchApp
+- runFlow: subflows/sign-in.yaml
 - extendedWaitUntil:
     visible: "Messages"
     timeout: 40000

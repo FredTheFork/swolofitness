@@ -1,9 +1,36 @@
 appId: com.swolo.app.debug
 ---
-# iOS: first launch, welcome, sign in with the deterministic fixture account,
-# then the real Feed. clearState makes the Welcome screen repeatable.
-- launchApp:
-    clearState: true
+# iOS: welcome, sign in with the deterministic fixture account, then the real
+# Feed. Maestro runs flows in non-deterministic order, so if an earlier flow
+# already signed in, this flow signs out through the UI first.
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "Create an account|Profile"
+    timeout: 40000
+- runFlow:
+    when:
+      visible: "Profile"
+    commands:
+      - tapOn: "Profile"
+      - extendedWaitUntil:
+          visible: ".*fixture_member.*"
+          timeout: 25000
+      - scrollUntilVisible:
+          element:
+            text: "Account|ACCOUNT"
+          direction: DOWN
+          timeout: 15000
+      - tapOn: "Account|ACCOUNT"
+      - extendedWaitUntil:
+          visible: ".*this device.*"
+          timeout: 25000
+      - scrollUntilVisible:
+          element:
+            text: "Sign out on this device"
+          direction: DOWN
+          timeout: 25000
+      - tapOn: "Sign out on this device"
 - extendedWaitUntil:
     visible: "Create an account"
     timeout: 30000
@@ -30,7 +57,13 @@ appId: com.swolo.app.debug
 - tapOn: "Sign in"
 - extendedWaitUntil:
     visible: "Allow|Feed"
-    timeout: 40000
+    timeout: 60000
+- runFlow:
+    when:
+      visible: "Allow"
+    commands:
+      - tapOn: "Allow"
+- waitForAnimationToEnd
 - runFlow:
     when:
       visible: "Allow"
@@ -38,7 +71,7 @@ appId: com.swolo.app.debug
       - tapOn: "Allow"
 - extendedWaitUntil:
     visible: "Maya Chen"
-    timeout: 40000
+    timeout: 60000
 - assertVisible: "Maya Chen"
 - waitForAnimationToEnd
 - takeScreenshot: feed

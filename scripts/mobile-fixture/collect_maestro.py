@@ -36,10 +36,22 @@ def main() -> int:
         shutil.copy2(png, target)
         copied.append(target.name)
 
-    # Keep the most recent session log for failure diagnosis when present.
+    # Keep the most recent session log for failure diagnosis when present,
+    # and keep every flow's log under logs/ so a failed flow is not hidden by
+    # a later flow's log.
     logs = sorted(args.maestro_dir.rglob("maestro.log"), key=lambda path: path.stat().st_mtime, reverse=True)
     if logs:
         shutil.copy2(logs[0], out / "maestro.log")
+        log_dir = out / "logs"
+        log_dir.mkdir(parents=True, exist_ok=True)
+        for log in logs:
+            flow = log.parent.name or "flow"
+            target = log_dir / f"{flow}.log"
+            suffix = 2
+            while target.exists():
+                target = log_dir / f"{flow}-{suffix}.log"
+                suffix += 1
+            shutil.copy2(log, target)
 
     # Copy any JUnit/HTML style reports Maestro wrote if the workflow did not
     # already place them at the top level.

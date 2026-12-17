@@ -1,0 +1,6 @@
+flows:
+  - "*.yaml"
+executionOrder:
+  continueOnFailure: true
+  flowsOrder:
+    - 01-welcome-signin-feed

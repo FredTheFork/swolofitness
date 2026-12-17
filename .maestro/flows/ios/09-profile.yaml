@@ -3,6 +3,7 @@ appId: com.swolo.app.debug
 # iOS: Profile tab for the fixture member.
 - stopApp
 - launchApp
+- runFlow: subflows/sign-in.yaml
 - extendedWaitUntil:
     visible: "Profile"
     timeout: 40000
