@@ -150,7 +150,7 @@ struct CrewDetailView: View {
                     Text(crew.joinPolicy == "invite_only" ? "Invitation only" : "Ask to join crew")
                         .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent).tint(SwoloPalette.paper)
+                .buttonStyle(.borderedProminent).tint(SwoloPalette.paper).foregroundStyle(SwoloPalette.ink)
                 .disabled(model.busy || crew.joinPolicy == "invite_only")
             }
         }
@@ -328,7 +328,7 @@ struct CrewDetailView: View {
                 Button("Save availability") {
                     Task { await model.saveAvailability() }
                 }
-                .buttonStyle(.borderedProminent).tint(SwoloPalette.paper)
+                .buttonStyle(.borderedProminent).tint(SwoloPalette.paper).foregroundStyle(SwoloPalette.ink)
                 .disabled(model.busy)
             }
         }
@@ -403,7 +403,7 @@ private struct CrewSettingsForm: View {
                     )
                 }
             }
-            .buttonStyle(.borderedProminent).tint(SwoloPalette.paper)
+            .buttonStyle(.borderedProminent).tint(SwoloPalette.paper).foregroundStyle(SwoloPalette.ink)
         }
     }
 }

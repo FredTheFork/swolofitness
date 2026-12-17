@@ -26,20 +26,7 @@ appId: com.swolo.app.debug
           duration: 600
       - waitForAnimationToEnd
       - tapOn: "Sign in"
-- extendedWaitUntil:
-    visible: "Allow|Feed"
-    timeout: 60000
-- runFlow:
-    when:
-      visible: "Allow"
-    commands:
-      - tapOn: "Allow"
-- waitForAnimationToEnd
-- runFlow:
-    when:
-      visible: "Allow"
-    commands:
-      - tapOn: "Allow"
+# Maestro auto-taps the iOS notification Allow alert (see flow 01).
 - extendedWaitUntil:
     visible: "Feed"
     timeout: 60000

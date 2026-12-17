@@ -13,5 +13,10 @@ appId: com.swolo.app.debug
       text: ".*Finished the 6am session.*"
     direction: DOWN
     timeout: 30000
+# The caption sits behind the floating tab bar when scrollUntilVisible stops.
+- swipe:
+    start: "50%, 70%"
+    end: "50%, 35%"
+    duration: 500
 - waitForAnimationToEnd
 - takeScreenshot: moments

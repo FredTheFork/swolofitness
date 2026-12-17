@@ -25,5 +25,10 @@ appId: com.swolo.app.debug
       text: "Stored as.*"
     direction: DOWN
     timeout: 30000
+- scrollUntilVisible:
+    element:
+      text: "Where you train"
+    direction: UP
+    timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: checkins

@@ -119,7 +119,7 @@ public struct CommunitiesView: View {
                         .textFieldStyle(SwoloFieldStyle())
                         .onSubmit { Task { await model.refreshClubs() } }
                     Button("Search") { Task { await model.refreshClubs() } }
-                        .buttonStyle(.borderedProminent).tint(SwoloPalette.paper)
+                        .buttonStyle(.borderedProminent).tint(SwoloPalette.paper).foregroundStyle(SwoloPalette.ink)
                 }
                 HStack {
                     TextField("Town or city", text: $model.city)
@@ -624,7 +624,7 @@ struct ClubDetailView: View {
                 Text(club.privacyMode == "public" ? "Join club" : "Request membership")
                     .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.borderedProminent).tint(SwoloPalette.paper)
+            .buttonStyle(.borderedProminent).tint(SwoloPalette.paper).foregroundStyle(SwoloPalette.ink)
             .disabled(model.busy)
         }
     }
@@ -679,7 +679,7 @@ private struct ClubFeedView: View {
                                 }
                             }
                         }
-                        .buttonStyle(.borderedProminent).tint(SwoloPalette.paper)
+                        .buttonStyle(.borderedProminent).tint(SwoloPalette.paper).foregroundStyle(SwoloPalette.ink)
                         .disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     }
                 }
@@ -1101,7 +1101,7 @@ private struct ClubSettingsView: View {
                         )
                     }
                 }
-                .buttonStyle(.borderedProminent).tint(SwoloPalette.paper)
+                .buttonStyle(.borderedProminent).tint(SwoloPalette.paper).foregroundStyle(SwoloPalette.ink)
                 .disabled(activityIDs.isEmpty)
             } else {
                 Text("Only club managers can change these settings.").font(.footnote)

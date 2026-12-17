@@ -6,14 +6,8 @@ appId: com.swolo.app.debug
 - stopApp
 - launchApp
 - extendedWaitUntil:
-    visible: "Create an account|Profile|Allow"
+    visible: "Create an account|Profile"
     timeout: 40000
-- runFlow:
-    when:
-      visible: "Allow"
-    commands:
-      - tapOn: "Allow"
-      - waitForAnimationToEnd
 - runFlow:
     when:
       visible: "Profile"
@@ -61,20 +55,13 @@ appId: com.swolo.app.debug
     duration: 600
 - waitForAnimationToEnd
 - tapOn: "Sign in"
+# Maestro grants the app's permissions on launchApp: when the notification
+# prompt appears after sign-in, its XCUITest driver auto-taps Allow. Do not add
+# a conditional tapOn "Allow" here; the alert can disappear before the tap and
+# the flow fails with "Element not found: Allow" (run #41).
 - extendedWaitUntil:
-    visible: "Allow|Feed"
+    visible: "Feed"
     timeout: 60000
-- runFlow:
-    when:
-      visible: "Allow"
-    commands:
-      - tapOn: "Allow"
-- waitForAnimationToEnd
-- runFlow:
-    when:
-      visible: "Allow"
-    commands:
-      - tapOn: "Allow"
 - extendedWaitUntil:
     visible: "Maya Chen"
     timeout: 60000
