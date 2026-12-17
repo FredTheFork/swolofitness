@@ -44,9 +44,11 @@ appId: com.swolo.app.debug
 - takeScreenshot: account
 - scrollUntilVisible:
     element:
-      text: "Sign out on this device"
+      text: "Deactivate account"
     direction: DOWN
     timeout: 30000
+# "Deactivate account" sits one card below the sign-out button, so the extra
+# scroll lifts the button clear of the fixed bottom tab bar before the tap.
 - tapOn: "Sign out on this device"
 - extendedWaitUntil:
     visible: "Create an account"
