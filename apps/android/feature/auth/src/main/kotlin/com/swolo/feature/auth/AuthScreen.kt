@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -113,6 +114,7 @@ private fun WelcomeLayout(ui: AuthUiState, viewModel: SessionViewModel, demoHint
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .statusBarsPadding()
             .padding(horizontal = 22.dp)
             .padding(top = 12.dp, bottom = 28.dp),
     ) {
@@ -155,6 +157,7 @@ private fun FormLayout(ui: AuthUiState, viewModel: SessionViewModel, demoHint: B
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .statusBarsPadding()
             .verticalScroll(rememberScrollState())
             .imePadding()
             .padding(horizontal = 22.dp)
