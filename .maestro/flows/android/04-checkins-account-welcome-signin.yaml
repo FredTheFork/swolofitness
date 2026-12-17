@@ -1,10 +1,11 @@
 appId: com.swolo.app.debug
 ---
 # Android: Check-ins and Account from Profile, then sign out to capture the real
-# Welcome and Sign in screens. TEST MODE does not auto sign in again after an
-# explicit sign-out in the same session.
-- stopApp
-- launchApp
+# Welcome and Sign in screens. clearState starts a fresh TEST MODE session:
+# the launch auto sign-in sets the one-time flag, so the explicit sign-out
+# stays on the auth screen instead of signing in again.
+- launchApp:
+    clearState: true
 - extendedWaitUntil:
     visible: "Profile"
     timeout: 90000

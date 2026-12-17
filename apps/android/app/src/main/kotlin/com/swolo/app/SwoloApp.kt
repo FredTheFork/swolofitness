@@ -106,9 +106,15 @@ fun SwoloApp(viewModel: SessionViewModel = hiltViewModel()) {
     // credentials work.
     var demoEntered by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(session) {
-        if (DemoMode.active && !demoEntered && session is SessionState.Unauthenticated) {
-            demoEntered = true
-            viewModel.signInForDemo()
+        if (DemoMode.active) {
+            // A restored session never passed through Unauthenticated, so mark
+            // it entered here. Otherwise a later sign-out would sign straight
+            // back in instead of keeping the tester on the auth screen.
+            if (session is SessionState.Authenticated) demoEntered = true
+            if (!demoEntered && session is SessionState.Unauthenticated) {
+                demoEntered = true
+                viewModel.signInForDemo()
+            }
         }
     }
     SwoloTheme {
