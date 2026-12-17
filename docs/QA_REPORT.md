@@ -216,7 +216,7 @@ These are evidence blockers, not claims that the code is broken, and they preven
 ## 11. Recommended next validation steps
 
 1. Sign the release AAB with the owner's upload key; install the debug/test build on representative API levels and physical devices and record lifecycle, permission, camera and notification behaviour. The hosted Pixel 6 / API 36 TEST MODE preview already covers 14 main screens.
-2. Run the iOS XCTest targets on macOS/Xcode and archive with a signing team; then run the same acceptance scenarios on physical devices. The hosted iPhone 17 Pro Simulator preview already covers 14 main screens and 11 Maestro flows.
+2. Run the iOS XCTest targets on macOS/Xcode and archive with a signing team; then run the same acceptance scenarios on physical devices. The hosted iPhone Simulator preview already covers 14 main screens and 11 Maestro flows.
 3. Configure APNs and FCM in a staging environment; verify registration, delivery, deep links, previews, token rotation and provider failure handling.
 4. Exercise Apple/Google sandbox purchases, subscription renewal/cancellation and Stripe test webhooks, refunds and disputes.
 5. Run the load generator with distinct users against staging at 10, 50, 100 and higher concurrency; measure writes, media, geospatial queries and websocket connections; record the actual limit.
@@ -238,6 +238,8 @@ This addendum records the zero-cost GitHub Actions preview added after Phase 17.
 | Android build and emulator Maestro flows | Android #14 (run 50071031151, commit `9d3097a`): 4/4 flows, 14/14 screenshots. Android #16 (run 50093067487, commit `575e7e4`): 4/4 flows, 14/14 screenshots; all 14 visually inspected. |
 | Combined gallery | `mobile-preview` #20 (run 50158261132): COMPLETED SUCCESS; both platforms passed with 14/14 screenshots each (generated 2026-12-17T21:09:47Z). Release zip: <https://github.com/FredTheFork/swolofitness/releases/download/mobile-preview-latest/mobile-preview.zip>. Pages URL <https://fredthefork.github.io/swolofitness/> returns 404 until **Settings → Pages → Build and deployment → Source: GitHub Actions** is set. |
 | Agent skills | `.agents/skills/swolo-mobile-qa/SKILL.md` and `.claude/skills/swolo-mobile-qa/SKILL.md` (identical) |
+
+Note (2026-12-17): the gallery builder now carries `run_number` from the GitHub metadata into `preview-data.json`, and `docs/preview/combined/app.js` and `scripts/mobile-fixture/preview_summary.py` show it (falling back to `run_id`). The zip published by `mobile-preview` #20 was built before this display fix, so it still shows the long numeric run id; the next `mobile-preview` run will show `#47` and `#16`. A local build from the #20 screenshots and metadata confirmed `run_number` 47/16 in the manifest and HTML.
 
 **What this proves**: the real native apps compile, install, launch and pass scripted Maestro flows on a hosted iPhone Simulator (Debug build with a test-only fixture API) and a hosted Pixel 6 / API 36 emulator (debug-only TEST MODE), and 14 main screens per platform are captured in one gallery with build commit, date/time and status.
 

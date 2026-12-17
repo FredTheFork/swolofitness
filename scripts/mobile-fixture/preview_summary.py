@@ -33,10 +33,11 @@ def main() -> int:
     print()
     for key in ("ios", "android"):
         platform = data.get("platforms", {}).get(key, {})
-        if platform.get("run_url"):
-            run = f"[run #{platform.get('run_id')}]({platform.get('run_url')})"
-        elif platform.get("run_id"):
-            run = f"run #{platform.get('run_id')}"
+        run_number = platform.get("run_number") or platform.get("run_id")
+        if platform.get("run_url") and run_number:
+            run = f"[run #{run_number}]({platform.get('run_url')})"
+        elif run_number:
+            run = f"run #{run_number}"
         else:
             run = "no completed run"
         print(

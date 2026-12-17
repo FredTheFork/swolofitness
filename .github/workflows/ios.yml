@@ -293,7 +293,7 @@ jobs:
               rm -rf "$PREVIEW_DIR/attempt-1/maestro-ios"
               mv "$MAESTRO_DIR" "$PREVIEW_DIR/attempt-1/maestro-ios"
               mkdir -p "$MAESTRO_DIR"
-              echo "::warning title=Maestro::XCUITest driver disconnected in attempt 1; retrying the flows once with a fresh driver."
+              echo "::warning title=Maestro::XCUITest driver error or snapshot timeout in attempt 1; retrying the flows once with a fresh driver."
               xcrun simctl terminate "$UDID" com.swolo.app.debug >/dev/null 2>&1 || true
               sleep 5
               attempt=2

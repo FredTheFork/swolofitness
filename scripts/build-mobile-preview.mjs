@@ -212,6 +212,7 @@ function buildPlatform(platformId) {
     status,
     available: Boolean(meta && meta.available),
     run_id: meta && meta.run_id ? meta.run_id : null,
+    run_number: meta && meta.run_number ? meta.run_number : null,
     run_url: meta && meta.run_url ? meta.run_url : null,
     head_sha: meta && meta.head_sha ? meta.head_sha : null,
     conclusion: meta && meta.conclusion ? meta.conclusion : null,
@@ -276,6 +277,6 @@ console.log(`Built mobile preview into ${outDir}`);
 console.log(`  commit: ${commit}`);
 for (const platform of [ios.platform, android.platform]) {
   console.log(
-    `  ${platform.label}: ${platform.captured}/${platform.expected} captured, status=${platform.status}, run=${platform.run_id || "none"}, conclusion=${platform.conclusion || "none"}`
+    `  ${platform.label}: ${platform.captured}/${platform.expected} captured, status=${platform.status}, run=${platform.run_number || platform.run_id || "none"}, conclusion=${platform.conclusion || "none"}`
   );
 }

@@ -162,12 +162,13 @@
       card.appendChild(el("p", "run-captured", captured + " of " + total + " screens captured."));
 
       var meta = el("p", "run-meta");
-      if (platform.run_url && platform.run_id) {
-        meta.appendChild(document.createTextNode("Workflow run #" + platform.run_id + " · "));
+      var runNumber = platform.run_number || platform.run_id;
+      if (platform.run_url && runNumber) {
+        meta.appendChild(document.createTextNode("Workflow run #" + runNumber + " · "));
         meta.appendChild(link(platform.run_url, "open run"));
         meta.appendChild(document.createTextNode(" · " + formatDate(platform.created_at)));
-      } else if (platform.run_id) {
-        meta.textContent = "Workflow run #" + platform.run_id + " · " + formatDate(platform.created_at);
+      } else if (runNumber) {
+        meta.textContent = "Workflow run #" + runNumber + " · " + formatDate(platform.created_at);
       } else {
         meta.textContent = platform.reason || "No completed preview run yet.";
       }
