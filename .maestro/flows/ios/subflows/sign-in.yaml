@@ -4,7 +4,7 @@ appId: com.swolo.app.debug
 # Maestro runs flows in non-deterministic order, so every iOS flow calls this
 # after launchApp. If the app already restored a session, it does nothing.
 - extendedWaitUntil:
-    visible: "Create an account|Feed|Allow"
+    visible: "Create an account|Feed"
     timeout: 60000
 - runFlow:
     when:
@@ -26,12 +26,16 @@ appId: com.swolo.app.debug
           duration: 600
       - waitForAnimationToEnd
       - tapOn: "Sign in"
-# Simulator builds skip the notification prompt, so no Allow alert appears.
-# Retry the first Feed wait once for a transient XCUITest snapshot timeout
-# (see flow 01).
+# Simulator builds skip the notification prompt. iOS 18+ can show a system
+# "Save Password?" sheet after the in-app login (button "Not Now"); dismiss it
+# when present. Retry once for a transient XCUITest snapshot timeout (flow 01).
 - retry:
     maxRetries: 1
     commands:
+      - waitForAnimationToEnd
+      - tapOn:
+          text: "Not Now"
+          optional: true
       - extendedWaitUntil:
           visible: "Feed"
           timeout: 90000

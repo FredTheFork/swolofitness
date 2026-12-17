@@ -56,12 +56,17 @@ appId: com.swolo.app.debug
 - waitForAnimationToEnd
 - tapOn: "Sign in"
 # Simulator builds skip the notification prompt, so no Allow alert appears.
-# On the hosted software-GL simulator the first Feed render can occupy the main
-# thread past XCUITest's 30 s snapshot limit (run #44), so retry this wait once
-# instead of failing the flow on a transient snapshot timeout.
+# iOS 18+ shows a system "Save Password?" sheet after the first in-app login
+# (button "Not Now"); it covers the Feed (run #46). Dismiss it when present.
+# The hosted software-GL simulator can also occupy the main thread past
+# XCUITest's 30 s snapshot limit (run #44), so retry this block once.
 - retry:
     maxRetries: 1
     commands:
+      - waitForAnimationToEnd
+      - tapOn:
+          text: "Not Now"
+          optional: true
       - extendedWaitUntil:
           visible: "Feed"
           timeout: 90000

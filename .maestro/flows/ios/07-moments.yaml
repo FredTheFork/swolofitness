@@ -8,15 +8,12 @@ appId: com.swolo.app.debug
     visible: "Moments"
     timeout: 60000
 - tapOn: "Moments"
+# Center the caption so it is not hidden behind the floating tab bar.
 - scrollUntilVisible:
     element:
       text: ".*Finished the 6am session.*"
     direction: DOWN
     timeout: 30000
-# The caption sits behind the floating tab bar when scrollUntilVisible stops.
-- swipe:
-    start: "50%, 70%"
-    end: "50%, 35%"
-    duration: 500
+    centerElement: true
 - waitForAnimationToEnd
 - takeScreenshot: moments

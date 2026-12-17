@@ -147,9 +147,13 @@ screenshots). For Android, check both `build` and `emulator`.
   run #45). The Intel image uses software GL: flows take 1–4 min each on a
   loaded host and the first Feed render can occupy the main thread past
   XCUITest's 30 s snapshot limit ("Maestro driver timed out during snapshot
-  call ... process main thread busy"; run #44). Flow 01 and
-  `subflows/sign-in.yaml` wrap the post-sign-in Feed wait in `retry`
-  (`maxRetries: 1`) for that transient timeout. The hosted simulator can also
+  call ... process main thread busy"; run #44). After the first in-app login,
+  iOS 18+ shows a system "Save Password?" sheet (button `Not Now`) over the
+  Feed; Maestro flow 01 failed with `Assertion is false: "Feed" is visible`
+  even though `/v1/feed/home` had loaded (run #46). Flow 01 and
+  `subflows/sign-in.yaml` wait for animation to settle, tap `Not Now`
+  (`optional: true`) and wrap the post-sign-in Feed wait in `retry`
+  (`maxRetries: 1`) for the transient timeout. The hosted simulator can also
   drop Maestro's XCUITest driver (`Device became unreachable` / `Unknown
   error`; runs #39 and #42). The workflow retries the Maestro step once with a
   fresh driver on driver/snapshot-timeout errors and keeps attempt 1 under
