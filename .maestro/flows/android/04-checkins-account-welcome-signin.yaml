@@ -47,8 +47,13 @@ appId: com.swolo.app.debug
       text: "Deactivate account"
     direction: DOWN
     timeout: 30000
-# "Deactivate account" sits one card below the sign-out button, so the extra
-# scroll lifts the button clear of the fixed bottom tab bar before the tap.
+# The scroll stops with the last card at the screen edge, under the fixed tab
+# bar. One more swipe reaches the end of the scroll and lifts the sign-out
+# button clear of the bar before the tap.
+- swipe:
+    direction: UP
+    duration: 600
+- waitForAnimationToEnd
 - tapOn: "Sign out on this device"
 - extendedWaitUntil:
     visible: "Create an account"
