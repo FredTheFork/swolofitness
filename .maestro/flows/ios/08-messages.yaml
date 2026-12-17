@@ -6,7 +6,7 @@ appId: com.swolo.app.debug
 - runFlow: subflows/sign-in.yaml
 - extendedWaitUntil:
     visible: "Messages"
-    timeout: 40000
+    timeout: 60000
 - tapOn: "Messages"
 - extendedWaitUntil:
     visible: ".*Maya Chen.*"

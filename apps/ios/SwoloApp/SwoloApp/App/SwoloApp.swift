@@ -23,12 +23,20 @@ final class AppDelegate: NSObject, UIApplicationDelegate, @preconcurrency UNUser
     }
 
     static func requestAuthorizationAndRegister() async {
+        #if targetEnvironment(simulator)
+        // Simulator builds cannot receive remote push tokens. Skip the system
+        // notification prompt so simulator previews stay deterministic; the
+        // hosted Maestro runs cannot reliably dismiss that system alert.
+        // Physical devices keep the normal authorization prompt.
+        return
+        #else
         let centre = UNUserNotificationCenter.current()
         let granted = (try? await centre.requestAuthorization(options: [.alert, .badge, .sound])) ?? false
         guard granted else { return }
         await MainActor.run {
             UIApplication.shared.registerForRemoteNotifications()
         }
+        #endif
     }
 
     func application(

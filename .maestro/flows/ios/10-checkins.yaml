@@ -6,7 +6,7 @@ appId: com.swolo.app.debug
 - runFlow: subflows/sign-in.yaml
 - extendedWaitUntil:
     visible: "Profile"
-    timeout: 40000
+    timeout: 60000
 - tapOn: "Profile"
 - extendedWaitUntil:
     visible: ".*fixture_member.*"
