@@ -269,9 +269,16 @@ public struct FeedView: View {
                             maxSelectionCount: 4,
                             matching: .any(of: [.images, .videos])
                         ) {
-                            SwoloChip(
+                            Label(
                                 "Add up to four photos or videos",
                                 systemImage: "photo.on.rectangle"
+                            )
+                            .font(SwoloType.label)
+                            .foregroundStyle(SwoloPalette.textPrimary)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 8)
+                            .overlay(
+                                Capsule().stroke(SwoloPalette.hairlineStrong, lineWidth: 1)
                             )
                         }
                         .onChange(of: selection) {

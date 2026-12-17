@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| Status | Phases 3–15 backend, schema and Android checks executed; the iOS simulator app builds and launches in hosted CI, but iOS tests and device flows remain unrun. Full evidence: [`QA_REPORT.md`](QA_REPORT.md) |
-| Last reviewed | 2026-12-09 |
+| Status | Phases 3–15 backend, schema and Android checks executed; the iOS simulator app builds and launches in hosted CI, and both platforms have a Maestro screen-capture preview on hosted runners. iOS XCTest targets, real devices and physical hardware remain unrun; latest run evidence is in [`PHASE_PROGRESS.md`](PHASE_PROGRESS.md) and [`QA_REPORT.md`](QA_REPORT.md) |
+| Last reviewed | 2026-12-17 |
 | Authority | What "verified" means, test layers, gates, evidence, performance methodology |
 | Companions | [`API_SPECIFICATION.md`](API_SPECIFICATION.md), [`SECURITY.md`](SECURITY.md), [`DEPLOYMENT.md`](DEPLOYMENT.md) |
 
@@ -78,6 +78,32 @@ The auth integration suite covers registration, duplicate rejection, 18+ rejecti
 
 No Compose UI test, iOS build, Android instrumentation/device launch, tunnel or fake-payment check has been executed. The Phase 4 screens exist and Android compiles; their runtime behaviour is not yet observed. The API and worker process smokes above boot real processes; the separate 2026-12-07 native run exercised migrations, the live integration suite, health, the worker heartbeat and realtime (see [`phases/PHASE_02_REPOSITORY_AND_LOCAL_ENV.md`](phases/PHASE_02_REPOSITORY_AND_LOCAL_ENV.md) §3.1). Phase 2's record lists each unrun command, and none may be reported as passed.
 
+### 2.3 Remote mobile UI preview (GitHub Actions + Maestro, 2026-12-17)
+
+The real native apps are built, launched, driven and screenshotted only on temporary GitHub-hosted runners. No SDK, JDK, emulator or Xcode is installed on the owner's PC or in a persistent agent workspace.
+
+| Platform | Workflow / job | What runs | Artifact |
+|---|---|---|---|
+| iOS | `ios.yml` → `build` | Swift package tests, Xcode Debug Simulator build, ad hoc signed when possible | `SwoloApp-ios-simulator`, `SwoloApp-ios-xcode-log` |
+| iOS | `ios.yml` → `launch` | iPhone Simulator boot, real app install, test-only fixture API on `localhost:3000`, Maestro flows `.maestro/flows/ios/*.yaml` | `ios-preview` (screenshots, JUnit, logs; 7 days) |
+| Android | `android.yml` → `build` | SDK 36, `assembleDebug`, `assembleClosedTest`, `assembleRelease`, unit tests, lint, architecture | `swolo-android-debug`, reports |
+| Android | `android.yml` → `emulator` | Gradle debug build in TEST MODE, Pixel 6 / API 36 emulator, APK install, Maestro flows `.maestro/flows/android/*.yaml` | `android-preview` (screenshots, JUnit, logs; 7 days) |
+| Both | `mobile-preview.yml` | Downloads the newest completed preview artifact per platform, builds one combined gallery, publishes the rolling release zip and deploys Pages when enabled | `mobile-preview-gallery`, `mobile-preview-latest` release |
+
+**Screens covered (14 IDs, same on both platforms):** `welcome`, `signin`, `feed`, `explore`, `explore-people`, `explore-places`, `explore-clubs`, `explore-events`, `explore-coaching`, `moments`, `messages`, `profile`, `checkins`, `account`.
+
+**Test data isolation.** The iOS Debug build already points at `http://localhost:3000`; the `launch` job starts `scripts/mobile-fixture/fake_api_server.py`, a test-only Python standard-library fixture that returns deterministic synthetic records and generated PNGs. Unmatched requests are logged as `UNMATCHED` and surfaced as workflow warning annotations. It is not part of the app, backend or production. Android uses the existing compile-time `DemoMode` (debug only, `-Pswolo.demoMode=true`), the same TEST MODE sample data used for local review; `release` and `closedTest` cannot activate it. No production auth, endpoint, schema or release behaviour changes.
+
+**What each run proves.** Maestro waits for real content (a specific post, venue, event, person, conversation, profile handle or check-in note) after each navigation, then captures a PNG with `takeScreenshot`. The combined gallery labels every screen **Passed**, **Captured · run failed**, **Failed** or **Untested** from the latest completed runs. A screenshot is one frame: it does not prove every button or error path, and it is not physical-device verification.
+
+**Manual runs.** Actions → `ios` / `android` / `mobile-preview` → Run workflow on `main` (`gh workflow run ios.yml --repo FredTheFork/swolofitness --ref main`). `mobile-preview` also runs automatically when either platform workflow completes on `main`. Both platform workflows expose `workflow_dispatch`.
+
+**Gallery.** One combined page at <https://fredthefork.github.io/swolofitness/> once the repository setting **Settings → Pages → Build and deployment → Source: GitHub Actions** is set. Without Pages, the same gallery is in the 7-day `mobile-preview-gallery` artifact and the rolling [mobile-preview-latest](https://github.com/FredTheFork/swolofitness/releases/tag/mobile-preview-latest) release (`mobile-preview.zip`; unzip and open `index.html`, it works offline). The template and generator live in `docs/preview/combined/` and `scripts/build-mobile-preview.mjs`; the older Android-only study remains in `docs/preview/` for history.
+
+**Not verified by this setup.** Real devices, physical camera/photo-library pickers, push delivery, store payments, live realtime messaging, real Apple/Google sign-in, Dynamic Type extremes, all emulator sizes and OS versions. iOS simulator builds are ad hoc or unsigned Debug builds, not device or TestFlight builds. iOS XCTest targets remain unrun.
+
+**Agent playbook.** [`.agents/skills/swolo-mobile-qa/SKILL.md`](../.agents/skills/swolo-mobile-qa/SKILL.md) (mirrored for Claude Code at [`.claude/skills/swolo-mobile-qa/SKILL.md`](../.claude/skills/swolo-mobile-qa/SKILL.md)) records the five verification levels — source inspection, compilation, launch, UI interaction, visual inspection — and the evidence required before claiming each one.
+
 ## 3. Test database policy
 
 - **Real PostgreSQL with PostGIS**, never SQLite, never an in-memory fake. The product depends on geography types, exclusion constraints, partial indexes and `citext`; a fake database tests nothing that matters.
@@ -138,8 +164,8 @@ Time bugs are the most common silent defect in scheduling products. Therefore:
 
 - Backend: typecheck, lint, unit, database integration, API integration, permission matrix and adapter contract suites for touched modules.
 - Contract: spec and JSON Schema validity today; lint, breaking-change diff, client generation and response-schema validation arrive with the generated-client work in Phase 3.
-- iOS: simulator build and launch on the free GitHub-hosted `macos-26-intel` runner; unit/UI tests and SwiftLint still require a local Mac or a later CI step. If a check cannot run, record it as not run.
-- Android: `assembleDebug`, `assembleClosedTest`, `assembleRelease`, unit tests and lint. Detekt/ktlint are added with the feature modules.
+- iOS: simulator build plus Maestro UI preview (`.maestro/flows/ios`, artifact `ios-preview`) on the free GitHub-hosted `macos-26-intel` runner; XCTest targets and SwiftLint still require a local Mac or a later CI step. If a check cannot run, record it as not run.
+- Android: `assembleDebug`, `assembleClosedTest`, `assembleRelease`, unit tests and lint, plus the Maestro emulator preview (`.maestro/flows/android`, artifact `android-preview`) in TEST MODE. Detekt/ktlint are added with the feature modules. Neither Maestro job replaces unit/UI test suites; they are screen-level smoke and visual evidence.
 - Secret scan, dependency audit.
 - Documentation check: relative links, architecture-required files and contract counts. Entity ownership and ADR-index checks are added when Phase 3 creates the entities.
 

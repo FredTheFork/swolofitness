@@ -48,6 +48,18 @@ SWOLO is built and verified without paying for hosting, developer accounts, doma
 
 The strategy, local stack, provider ports and release gates are authoritative in [`docs/COST_ZERO_DEVELOPMENT_PLAN.md`](docs/COST_ZERO_DEVELOPMENT_PLAN.md), [`docs/LOCAL_DEV_INFRASTRUCTURE.md`](docs/LOCAL_DEV_INFRASTRUCTURE.md), [`docs/PROVIDER_ADAPTERS.md`](docs/PROVIDER_ADAPTERS.md) and [`docs/RELEASE_GATES.md`](docs/RELEASE_GATES.md).
 
+## See the apps without installing a toolchain
+
+Two free GitHub-hosted workflows build the real native apps, open them on virtual phones and drive them with Maestro:
+
+- **iOS** ([`ios.yml`](.github/workflows/ios.yml), macOS runner): compiles `SwoloApp` for the iPhone Simulator, starts a test-only local fixture API (`scripts/mobile-fixture/fake_api_server.py`), then Maestro signs in with synthetic data and captures the main screens.
+- **Android** ([`android.yml`](.github/workflows/android.yml), Ubuntu runner): builds the debug APK, boots a Pixel emulator, installs the APK in the existing debug TEST MODE, then Maestro captures the same main screens.
+- **Combined preview** ([`mobile-preview.yml`](.github/workflows/mobile-preview.yml)): collects the latest screenshots, uploads a 7-day `mobile-preview-gallery` artifact, publishes the rolling `mobile-preview-latest` release (`mobile-preview.zip`) and deploys to GitHub Pages when Pages is enabled with **Source: GitHub Actions**.
+
+Gallery once Pages is enabled: <https://fredthefork.github.io/swolofitness/>. Offline fallback: download `mobile-preview.zip` from the [rolling release](https://github.com/FredTheFork/swolofitness/releases/tag/mobile-preview-latest), unzip it and open `index.html`.
+
+Start either platform workflow from **Actions → workflow → Run workflow**, or push a change under `apps/ios/**` or `apps/android/**`. No Xcode, Android Studio, JDK, SDK or emulator is installed on the owner's PC. All preview data is synthetic: the iOS Debug build talks only to the runner-local fixture, and Android uses the debug-only TEST MODE. Details: [`docs/TESTING.md`](docs/TESTING.md) §2.3, [`scripts/mobile-fixture/README.md`](scripts/mobile-fixture/README.md), and the agent skill at [`.agents/skills/swolo-mobile-qa/SKILL.md`](.agents/skills/swolo-mobile-qa/SKILL.md) (mirrored at [`.claude/skills/swolo-mobile-qa/SKILL.md`](.claude/skills/swolo-mobile-qa/SKILL.md)).
+
 ## The rules
 
 The complete, binding set — with the forbidden list and the auto-fail anti-patterns — is [`AGENTS.md`](AGENTS.md) §2, §3 and §11. The short version, which is enough to catch a bad decision early:

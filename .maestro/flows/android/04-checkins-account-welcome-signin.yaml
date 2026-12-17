@@ -1,0 +1,60 @@
+appId: com.swolo.app.debug
+---
+# Android: Check-ins and Account from Profile, then sign out to capture the real
+# Welcome and Sign in screens. TEST MODE does not auto sign in again after an
+# explicit sign-out in the same session.
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "Profile"
+    timeout: 90000
+- tapOn: "Profile"
+- extendedWaitUntil:
+    visible: ".*demo_member.*"
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      text: "Check-ins"
+    direction: DOWN
+    timeout: 25000
+- tapOn: "Check-ins"
+- scrollUntilVisible:
+    element:
+      text: ".*Leg day.*"
+    direction: DOWN
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: checkins
+- back
+- extendedWaitUntil:
+    visible: ".*demo_member.*"
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: "Account and settings"
+    direction: UP
+    timeout: 25000
+- tapOn: "Account and settings"
+- extendedWaitUntil:
+    visible: ".*this device.*"
+    timeout: 30000
+- assertVisible: ".*this device.*"
+- waitForAnimationToEnd
+- takeScreenshot: account
+- scrollUntilVisible:
+    element:
+      text: "Sign out on this device"
+    direction: DOWN
+    timeout: 30000
+- tapOn: "Sign out on this device"
+- extendedWaitUntil:
+    visible: "Create an account"
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: welcome
+- tapOn: "Sign in"
+- extendedWaitUntil:
+    visible: "Welcome back"
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: signin

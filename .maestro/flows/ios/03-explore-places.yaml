@@ -1,0 +1,23 @@
+appId: com.swolo.app.debug
+---
+# iOS: Places destination (Venues), including the seeded venue.
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "Explore"
+    timeout: 40000
+- tapOn: "Explore"
+- extendedWaitUntil:
+    visible: "Places"
+    timeout: 20000
+- tapOn: "Places"
+- extendedWaitUntil:
+    visible: "Venues"
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: ".*Riverside Strength.*"
+    direction: DOWN
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: explore-places

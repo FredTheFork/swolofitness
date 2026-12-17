@@ -1,0 +1,17 @@
+appId: com.swolo.app.debug
+---
+# iOS: Messages inbox with the seeded direct conversation.
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "Messages"
+    timeout: 40000
+- tapOn: "Messages"
+- extendedWaitUntil:
+    visible: ".*Maya Chen.*"
+    timeout: 25000
+- extendedWaitUntil:
+    visible: ".*See you at the Thursday session.*"
+    timeout: 15000
+- waitForAnimationToEnd
+- takeScreenshot: messages

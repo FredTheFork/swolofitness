@@ -1,0 +1,34 @@
+appId: com.swolo.app.debug
+---
+# Android: Moments, Messages and Profile tabs in one session.
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "Moments"
+    timeout: 90000
+- tapOn: "Moments"
+- scrollUntilVisible:
+    element:
+      text: ".*Sunrise run along the river.*"
+    direction: DOWN
+    timeout: 40000
+- waitForAnimationToEnd
+- takeScreenshot: moments
+- tapOn: "Messages"
+- extendedWaitUntil:
+    visible: ".*Maya Chen.*"
+    timeout: 30000
+- extendedWaitUntil:
+    visible: ".*See you at the gym at six.*"
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: messages
+- tapOn: "Profile"
+- extendedWaitUntil:
+    visible: ".*demo_member.*"
+    timeout: 30000
+- extendedWaitUntil:
+    visible: ".*Demo Member.*"
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: profile

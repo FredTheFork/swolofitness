@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SWOLO — mobile preview</title>
+<meta name="description" content="Real screenshots of the native SWOLO iOS and Android apps, compiled, launched and captured on GitHub Actions.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <div class="topline">
+      <p class="wordmark">SWOLO</p>
+      <p class="kicker">MOBILE PREVIEW</p>
+    </div>
+    <h1>The app,<br>screen by screen.</h1>
+    <p class="lede">
+      Real screenshots of the native iOS and Android apps. Each build is compiled,
+      launched on a virtual phone and walked through with Maestro on a GitHub-hosted
+      runner. Nothing here is a design mockup.
+    </p>
+    <dl class="build-meta" id="build-meta"></dl>
+    <p class="badge-note">
+      <span class="pill">TEST DATA</span>
+      The iOS build talks to a test-only local fixture server. The Android build uses
+      its debug TEST MODE sample data. No real account, credential or personal data
+      appears on this page.
+    </p>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="controls" aria-label="Preview controls">
+    <div class="segmented" id="platform-switch" role="group" aria-label="Choose platform"></div>
+    <div class="legend" id="legend" aria-label="Screen status legend"></div>
+  </section>
+
+  <section class="runs" id="runs" aria-label="Latest workflow runs"></section>
+
+  <section id="grid" class="grid" data-mode="both" aria-label="App screens"></section>
+
+  <section class="notes">
+    <h2>How to read this page</h2>
+    <ul>
+      <li><strong>Real app, real pixels.</strong> Every screenshot is taken from the real native build inside an iPhone Simulator or Android emulator. The layout, type and colour are the app, not a drawing of it.</li>
+      <li><strong>Built in the cloud.</strong> iOS compiles on a GitHub-hosted macOS runner and Android on a GitHub-hosted Ubuntu runner. No SDK, emulator or build tool is installed on the owner's PC.</li>
+      <li><strong>iOS fixture.</strong> The simulator build is the normal Debug build. A small test-only Python server answers its API calls on the runner with synthetic posts, people, venues, events, coaches and messages. It is never used by production.</li>
+      <li><strong>Android sample data.</strong> The Android preview runs the debug build with TEST MODE on: the same sample data the owner uses for local review, with the small “TEST MODE” pill on every screen. The release build cannot enter this mode.</li>
+      <li><strong>Status means something.</strong> “Passed” means the screenshot was captured and the latest workflow run finished successfully. “Captured · run failed” means the image exists but a later check in the same run failed. “Failed” means that screen was not captured in a failed run. “Untested” means no preview artifact exists for that platform yet.</li>
+      <li><strong>Single frames.</strong> A screenshot proves what one screen looked like at that moment. Tapping, typing and data entry are covered only where a Maestro flow exercises them; a still image does not prove every button works.</li>
+    </ul>
+  </section>
+
+  <section class="notes">
+    <h2>What is and is not verified</h2>
+    <ul>
+      <li><strong>Verified by the latest runs.</strong> The Swift app compiles, installs and launches on an iPhone Simulator. The Kotlin app builds, installs and launches on an Android emulator. Maestro signs in (iOS) or enters TEST MODE (Android), visits the main tabs and Explore destinations, waits for real content, and captures each screen listed above.</li>
+      <li><strong>Not verified.</strong> Real-device testing, physical camera and photo-library pickers, push notifications, payments, live realtime chat, Apple or Google sign-in with real accounts, and every possible gesture on every screen size. These need a real backend or real hardware.</li>
+      <li><strong>Where the evidence lives.</strong> Each platform workflow uploads a short-lived artifact (7 days) with the screenshots, JUnit report, Maestro log and fixture log. Workflow logs and run history are on the repository’s Actions tab.</li>
+    </ul>
+  </section>
+
+  <footer class="foot" id="foot"></footer>
+</main>
+
+<div class="viewer" id="viewer" hidden role="dialog" aria-modal="true" aria-label="Screenshot viewer">
+  <button class="viewer-close" id="close" aria-label="Close viewer">×</button>
+  <button class="viewer-prev" id="prev" aria-label="Previous screenshot">‹</button>
+  <figure class="viewer-stage">
+    <div class="viewer-tabs" id="viewer-tabs"></div>
+    <div class="viewer-phone"><img id="viewer-img" alt=""></div>
+    <figcaption class="viewer-caption" id="viewer-label"></figcaption>
+  </figure>
+  <button class="viewer-next" id="next" aria-label="Next screenshot">›</button>
+</div>
+
+<script>window.__SWOLO_PREVIEW__ = /*__SWOLO_PREVIEW_DATA__*/null;</script>
+<script src="app.js"></script>
+</body>
+</html>

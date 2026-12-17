@@ -308,6 +308,7 @@ struct ProfileView: View {
     /// four actions and a strip of index highlights. All of it is live data or
     /// navigation to a real screen; nothing is decorative placeholder content.
     private var headerSection: some View {
+        let photoActionTitle = model.avatarBusy ? "Uploading…" : "Change photo"
         VStack(alignment: .leading, spacing: 16) {
             HStack(spacing: 4) {
                 Text("@\(model.originalUsername)")
@@ -326,7 +327,7 @@ struct ProfileView: View {
             .overlay(alignment: .bottomTrailing) {
                 PhotosPicker(selection: $photoItem, matching: .images) {
                     Image(systemName: "plus")
-                        .swoloFont(11, weight: .semibold)
+                        .font(SwoloType.meta.weight(.semibold))
                         .foregroundStyle(SwoloPalette.tanInk)
                         .frame(width: 26, height: 26)
                         .background(SwoloPalette.tan, in: Circle())
@@ -367,8 +368,8 @@ struct ProfileView: View {
 
             HStack(spacing: 6) {
                 PhotosPicker(selection: $photoItem, matching: .images) {
-                    Text(model.avatarBusy ? "Uploading…" : "Change photo")
-                        .swoloFont(13, weight: .semibold)
+                    Text(photoActionTitle)
+                        .font(SwoloType.label.weight(.semibold))
                         .foregroundStyle(SwoloPalette.textInverse)
                         .frame(maxWidth: .infinity)
                         .frame(height: SwoloMetrics.controlHeight)
@@ -411,7 +412,20 @@ struct ProfileView: View {
                     indexHighlight("Alerts", icon: "bell", action: onOpenAlerts)
                     indexHighlight("Safety", icon: "shield", action: onOpenSafety)
                     PhotosPicker(selection: $photoItem, matching: .images) {
-                        indexHighlightLabel("Photo", icon: "camera")
+                        VStack(spacing: 7) {
+                            Image(systemName: "camera")
+                                .font(SwoloType.body)
+                                .foregroundStyle(SwoloPalette.textPrimary)
+                                .frame(width: 54, height: 54)
+                                .overlay(Circle().stroke(SwoloPalette.hairlineStrong, lineWidth: 1))
+                            Text("Photo")
+                                .font(SwoloType.meta)
+                                .textCase(.uppercase)
+                                .tracking(0.9)
+                                .foregroundStyle(SwoloPalette.textTertiary)
+                        }
+                        .frame(width: 62)
+                        .contentShape(Rectangle())
                     }
                     .disabled(model.avatarBusy)
                 }

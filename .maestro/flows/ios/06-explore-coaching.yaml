@@ -1,0 +1,23 @@
+appId: com.swolo.app.debug
+---
+# iOS: Coaching destination (Trainers).
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "Explore"
+    timeout: 40000
+- tapOn: "Explore"
+- extendedWaitUntil:
+    visible: "Coaching"
+    timeout: 20000
+- tapOn: "Coaching"
+- extendedWaitUntil:
+    visible: "Trainers"
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: ".*Coach Maya Chen.*"
+    direction: DOWN
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: explore-coaching

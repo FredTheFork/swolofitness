@@ -1,0 +1,22 @@
+appId: com.swolo.app.debug
+---
+# iOS: Explore hub and the People destination (Discover).
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "Explore"
+    timeout: 40000
+- tapOn: "Explore"
+- extendedWaitUntil:
+    visible: "People"
+    timeout: 20000
+- takeScreenshot: explore
+- tapOn: "People"
+- extendedWaitUntil:
+    visible: "Discover"
+    timeout: 20000
+- extendedWaitUntil:
+    visible: ".*Maya Chen.*"
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: explore-people

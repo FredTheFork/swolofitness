@@ -1,0 +1,23 @@
+appId: com.swolo.app.debug
+---
+# iOS: Clubs and crews destination (Communities).
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "Explore"
+    timeout: 40000
+- tapOn: "Explore"
+- extendedWaitUntil:
+    visible: "Clubs & crews"
+    timeout: 20000
+- tapOn: "Clubs & crews"
+- extendedWaitUntil:
+    visible: "Communities"
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: ".*Morning Strength Club.*"
+    direction: DOWN
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: explore-clubs

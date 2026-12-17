@@ -357,7 +357,7 @@ private struct MessageThreadView: View {
             HStack(spacing: 8) {
                 PhotosPicker(selection: $photo, matching: .any(of: [.images, .videos])) {
                     Image(systemName: "paperclip")
-                        .swoloFont(15, weight: .semibold)
+                        .font(SwoloType.callout.weight(.semibold))
                         .foregroundStyle(SwoloPalette.textSecondary)
                         .frame(width: 40, height: 40)
                         .background(SwoloPalette.glass)

@@ -1,0 +1,17 @@
+appId: com.swolo.app.debug
+---
+# iOS: Profile tab for the fixture member.
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "Profile"
+    timeout: 40000
+- tapOn: "Profile"
+- extendedWaitUntil:
+    visible: ".*fixture_member.*"
+    timeout: 25000
+- extendedWaitUntil:
+    visible: ".*Fixture Member.*"
+    timeout: 15000
+- waitForAnimationToEnd
+- takeScreenshot: profile

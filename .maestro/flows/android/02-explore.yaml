@@ -1,0 +1,94 @@
+appId: com.swolo.app.debug
+---
+# Android: Explore hub and its five destinations. Each destination is a pushed
+# route, so "back" returns to Explore between captures.
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "Explore"
+    timeout: 90000
+- tapOn: "Explore"
+- extendedWaitUntil:
+    visible: "People"
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: explore
+
+# People (Discover)
+- tapOn: "People"
+- extendedWaitUntil:
+    visible: "Discover"
+    timeout: 25000
+- extendedWaitUntil:
+    visible: ".*Jordan King.*"
+    timeout: 25000
+- waitForAnimationToEnd
+- takeScreenshot: explore-people
+- back
+- extendedWaitUntil:
+    visible: "Places"
+    timeout: 20000
+
+# Places (Venues)
+- tapOn: "Places"
+- extendedWaitUntil:
+    visible: "Find a place"
+    timeout: 25000
+- scrollUntilVisible:
+    element:
+      text: ".*The Iron Yard.*"
+    direction: DOWN
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: explore-places
+- back
+- extendedWaitUntil:
+    visible: "Clubs & crews"
+    timeout: 20000
+
+# Clubs and crews (Communities)
+- tapOn: "Clubs & crews"
+- extendedWaitUntil:
+    visible: "Communities"
+    timeout: 25000
+- scrollUntilVisible:
+    element:
+      text: ".*Iron Yard Barbell.*"
+    direction: DOWN
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: explore-clubs
+- back
+- extendedWaitUntil:
+    visible: "Activities"
+    timeout: 20000
+
+# Activities (Events)
+- tapOn: "Activities"
+- extendedWaitUntil:
+    visible: "Events"
+    timeout: 25000
+- scrollUntilVisible:
+    element:
+      text: ".*Riverside 10K Social.*"
+    direction: DOWN
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: explore-events
+- back
+- extendedWaitUntil:
+    visible: "Coaching"
+    timeout: 20000
+
+# Coaching (Trainers)
+- tapOn: "Coaching"
+- extendedWaitUntil:
+    visible: "Trainers"
+    timeout: 25000
+- scrollUntilVisible:
+    element:
+      text: ".*Maya Patel.*"
+    direction: DOWN
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: explore-coaching

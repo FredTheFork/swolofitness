@@ -1,0 +1,23 @@
+appId: com.swolo.app.debug
+---
+# iOS: Account sheet opened from the Profile index.
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "Profile"
+    timeout: 40000
+- tapOn: "Profile"
+- extendedWaitUntil:
+    visible: ".*fixture_member.*"
+    timeout: 25000
+- scrollUntilVisible:
+    element:
+      text: "Account"
+    direction: DOWN
+    timeout: 25000
+- tapOn: "Account"
+- extendedWaitUntil:
+    visible: ".*this device.*"
+    timeout: 25000
+- waitForAnimationToEnd
+- takeScreenshot: account

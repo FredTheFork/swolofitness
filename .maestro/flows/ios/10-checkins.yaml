@@ -1,0 +1,28 @@
+appId: com.swolo.app.debug
+---
+# iOS: Check-ins sheet opened from the Profile index.
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "Profile"
+    timeout: 40000
+- tapOn: "Profile"
+- extendedWaitUntil:
+    visible: ".*fixture_member.*"
+    timeout: 25000
+- scrollUntilVisible:
+    element:
+      text: "Check-ins"
+    direction: DOWN
+    timeout: 25000
+- tapOn: "Check-ins"
+- extendedWaitUntil:
+    visible: "Check-ins"
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: ".*Morning session at Riverside Strength.*"
+    direction: DOWN
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: checkins

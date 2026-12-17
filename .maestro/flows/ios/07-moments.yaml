@@ -1,0 +1,16 @@
+appId: com.swolo.app.debug
+---
+# iOS: Moments tab with the seeded moment.
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "Moments"
+    timeout: 40000
+- tapOn: "Moments"
+- scrollUntilVisible:
+    element:
+      text: ".*Finished the 6am session.*"
+    direction: DOWN
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: moments

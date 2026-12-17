@@ -1,0 +1,12 @@
+appId: com.swolo.app.debug
+---
+# Android: fresh debug launch. TEST MODE signs in automatically and the shell
+# opens on Feed with the built-in sample posts. clearState keeps this repeatable.
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: ".*Leg day done.*"
+    timeout: 90000
+- assertVisible: ".*Leg day done.*"
+- waitForAnimationToEnd
+- takeScreenshot: feed
