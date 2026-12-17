@@ -103,8 +103,8 @@ final class ProfileModel: ObservableObject {
                 checksumSha256: checksum
             )
             try await account.uploadAvatar(ticket: ticket, data: data, contentType: "image/jpeg")
-            try await account.completeAvatar(mediaId: ticket.mediaId)
-            try await account.setAvatar(mediaId: ticket.mediaId)
+            try await account.completeAvatar(mediaID: ticket.mediaId)
+            try await account.setAvatar(mediaID: ticket.mediaId)
             let profile = try await account.profile(username: originalUsername)
             avatarUrl = profile.avatarUrl
             notice = "Profile photo updated."
@@ -309,7 +309,7 @@ struct ProfileView: View {
     /// navigation to a real screen; nothing is decorative placeholder content.
     private var headerSection: some View {
         let photoActionTitle = model.avatarBusy ? "Uploading…" : "Change photo"
-        VStack(alignment: .leading, spacing: 16) {
+        return VStack(alignment: .leading, spacing: 16) {
             HStack(spacing: 4) {
                 Text("@\(model.originalUsername)")
                     .swoloFont(14, weight: .semibold)
