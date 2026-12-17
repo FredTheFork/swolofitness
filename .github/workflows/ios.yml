@@ -30,9 +30,9 @@ concurrency:
 jobs:
   build:
     name: Build simulator app
-    # Apple Silicon (arm64): hardware-accelerated simulator. The Intel image
-    # ran the simulator with software GL and made Maestro snapshots time out.
-    runs-on: macos-26
+    # Intel is the reliable free macOS runner here: the arm64 `macos-26`
+    # runner was not acquired after 15 min of capacity queueing (run #45).
+    runs-on: macos-26-intel
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -188,10 +188,10 @@ jobs:
   launch:
     name: Simulator UI test and screenshots
     needs: build
-    # Apple Silicon (arm64): hardware-accelerated simulator. The Intel image
-    # ran the simulator with software GL and made Maestro snapshots time out.
-    runs-on: macos-26
-    timeout-minutes: 65
+    # Intel is the reliable free macOS runner here: the arm64 `macos-26`
+    # runner was not acquired after 15 min of capacity queueing (run #45).
+    runs-on: macos-26-intel
+    timeout-minutes: 70
     env:
       MAESTRO_DRIVER_STARTUP_TIMEOUT: 300000
       MAESTRO_CLI_NO_ANALYTICS: 1
@@ -258,7 +258,7 @@ jobs:
           xcrun simctl install "$UDID" "$APP_PATH"
           xcrun simctl status_bar "$UDID" override --time "09:41" --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4 || true
       - name: Run Maestro flows on iPhone Simulator
-        timeout-minutes: 40
+        timeout-minutes: 45
         run: |
           set -uo pipefail
           export PATH="$HOME/.maestro/bin:$PATH"
@@ -285,7 +285,7 @@ jobs:
             # and #42) or hits the 30 s XCTest snapshot limit on a loaded runner
             # ("main thread busy"; run #44). A fresh Maestro process starts a
             # fresh driver. Retry once; real assertion or selector failures are
-            # not retried.
+            # not retried. The flow's own wait after sign-in also retries once.
             if [ "$attempt" -lt 2 ] && grep -qE 'Device became unreachable|Unknown error|Failed to connect to|ECONNREFUSED|Connection refused|Maestro driver timed out|main thread busy' "$PREVIEW_DIR/junit.xml" "$PREVIEW_DIR/maestro-console.log" 2>/dev/null; then
               mkdir -p "$PREVIEW_DIR/attempt-1"
               cp "$PREVIEW_DIR/junit.xml" "$PREVIEW_DIR/attempt-1/junit.xml" 2>/dev/null || true

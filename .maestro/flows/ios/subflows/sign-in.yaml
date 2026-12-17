@@ -26,8 +26,13 @@ appId: com.swolo.app.debug
           duration: 600
       - waitForAnimationToEnd
       - tapOn: "Sign in"
-# Maestro auto-taps the iOS notification Allow alert (see flow 01).
-- extendedWaitUntil:
-    visible: "Feed"
-    timeout: 90000
-- waitForAnimationToEnd
+# Simulator builds skip the notification prompt, so no Allow alert appears.
+# Retry the first Feed wait once for a transient XCUITest snapshot timeout
+# (see flow 01).
+- retry:
+    maxRetries: 1
+    commands:
+      - extendedWaitUntil:
+          visible: "Feed"
+          timeout: 90000
+      - waitForAnimationToEnd

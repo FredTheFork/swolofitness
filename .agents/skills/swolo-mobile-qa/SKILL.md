@@ -141,15 +141,20 @@ screenshots). For Android, check both `build` and `emulator`.
   #43), and simulators cannot receive push tokens anyway. Physical devices keep
   the normal prompt. Do not add `tapOn: "Allow"` or `setPermissions` to the
   flows.
-  Run the simulator jobs on `macos-26` (Apple Silicon, arm64), not
-  `macos-26-intel`: the Intel image uses software GL, made each Maestro flow
-  take 1–4 min, and hit the 30 s XCTest snapshot limit ("Maestro driver timed
-  out during snapshot call ... process main thread busy"; run #44). The hosted
-  simulator can also drop Maestro's XCUITest driver (`Device became
-  unreachable` / `Unknown error`; runs #39 and #42). The workflow retries the
-  Maestro step once with a fresh driver on those driver/timeout errors and
-  keeps attempt 1 under `attempt-1/` in the `ios-preview` artifact. Assertion
-  and selector failures are not retried.
+  Keep the simulator jobs on `macos-26-intel`. The arm64 `macos-26` runner
+  failed to start after 15 min in the queue ("The job was not acquired by
+  Runner of type hosted even after multiple attempts"; capacity constraints,
+  run #45). The Intel image uses software GL: flows take 1–4 min each on a
+  loaded host and the first Feed render can occupy the main thread past
+  XCUITest's 30 s snapshot limit ("Maestro driver timed out during snapshot
+  call ... process main thread busy"; run #44). Flow 01 and
+  `subflows/sign-in.yaml` wrap the post-sign-in Feed wait in `retry`
+  (`maxRetries: 1`) for that transient timeout. The hosted simulator can also
+  drop Maestro's XCUITest driver (`Device became unreachable` / `Unknown
+  error`; runs #39 and #42). The workflow retries the Maestro step once with a
+  fresh driver on driver/snapshot-timeout errors and keeps attempt 1 under
+  `attempt-1/` in the `ios-preview` artifact (step 45 min, job 70 min).
+  Assertion and selector failures are not retried.
 - **Android build failures**: read the `Gradle::` annotations and the build
   job log. The emulator job only runs after its own Gradle build succeeds.
 - **Android UI failures**: read the `android-preview` artifact's `junit.xml`,

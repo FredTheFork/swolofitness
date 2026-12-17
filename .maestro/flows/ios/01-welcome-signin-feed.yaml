@@ -55,17 +55,20 @@ appId: com.swolo.app.debug
     duration: 600
 - waitForAnimationToEnd
 - tapOn: "Sign in"
-# Maestro grants the app's permissions on launchApp: when the notification
-# prompt appears after sign-in, its XCUITest driver auto-taps Allow. Do not add
-# a conditional tapOn "Allow" here; the alert can disappear before the tap and
-# the flow fails with "Element not found: Allow" (run #41).
-- extendedWaitUntil:
-    visible: "Feed"
-    timeout: 90000
-- waitForAnimationToEnd
-- extendedWaitUntil:
-    visible: "Maya Chen"
-    timeout: 90000
+# Simulator builds skip the notification prompt, so no Allow alert appears.
+# On the hosted software-GL simulator the first Feed render can occupy the main
+# thread past XCUITest's 30 s snapshot limit (run #44), so retry this wait once
+# instead of failing the flow on a transient snapshot timeout.
+- retry:
+    maxRetries: 1
+    commands:
+      - extendedWaitUntil:
+          visible: "Feed"
+          timeout: 90000
+      - waitForAnimationToEnd
+      - extendedWaitUntil:
+          visible: "Maya Chen"
+          timeout: 90000
+      - waitForAnimationToEnd
 - assertVisible: "Maya Chen"
-- waitForAnimationToEnd
 - takeScreenshot: feed
