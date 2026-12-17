@@ -18,11 +18,12 @@ appId: com.swolo.app.debug
     direction: DOWN
     timeout: 25000
 - tapOn: "Check-ins"
-- scrollUntilVisible:
-    element:
-      text: ".*Leg day.*"
-    direction: DOWN
+- extendedWaitUntil:
+    visible: "Training now"
     timeout: 30000
+- extendedWaitUntil:
+    visible: ".*Iron Yard Gym.*"
+    timeout: 20000
 - waitForAnimationToEnd
 - takeScreenshot: checkins
 - back
