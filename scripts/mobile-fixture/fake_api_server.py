@@ -558,7 +558,9 @@ def token_bundle():
         ).encode()
     )
     return {
-        "access_token": f"{header}.{payload}.",
+        # Three non-empty parts: Swift's String.split omits empty slices, so a
+        # trailing dot would leave two parts and the app would reject the token.
+        "access_token": f"{header}.{payload}.fixture-signature",
         "refresh_token": "fixture-refresh-token",
         "token_type": "Bearer",
         "expires_in": 3600,

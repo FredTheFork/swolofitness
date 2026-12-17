@@ -6,8 +6,14 @@ appId: com.swolo.app.debug
 - stopApp
 - launchApp
 - extendedWaitUntil:
-    visible: "Create an account|Profile"
+    visible: "Create an account|Profile|Allow"
     timeout: 40000
+- runFlow:
+    when:
+      visible: "Allow"
+    commands:
+      - tapOn: "Allow"
+      - waitForAnimationToEnd
 - runFlow:
     when:
       visible: "Profile"
