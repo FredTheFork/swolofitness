@@ -21,7 +21,7 @@ appId: com.swolo.app.debug
     timeout: 20000
 - scrollUntilVisible:
     element:
-      text: ".*Morning session at Riverside Strength.*"
+      text: "Stored as.*"
     direction: DOWN
     timeout: 30000
 - waitForAnimationToEnd
